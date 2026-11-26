@@ -479,6 +479,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
       <button data-sec="nominas">📄 Nóminas</button>
       <button data-sec="trabajadores">👷 Trabajadores</button>
       <button data-sec="catalogos">🗂 Empresas y catálogos</button>
+      <button data-sec="importar">📥 Importar desde Excel</button>
     </nav>
     <div class="pie"><div id="adm-usuario"></div><button class="enlace" style="color:#fff;padding:0" id="adm-salir">Cerrar sesión</button></div>
   </aside>
@@ -527,6 +528,8 @@ const CONFIG = {
   FACE_UMBRAL: 0.5,
   // Intentos fallidos antes de permitir "fichar igualmente" para que lo revise la oficina
   FACE_INTENTOS: 3,
+  // Lector de Excel para el importador del panel
+  XLSX_LIB: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
 };
 // Utilidades compartidas por la app del trabajador y el panel de administración
 
@@ -739,13 +742,14 @@ const SECCIONES = {
   resumen: ['Resumen', verResumen], fichajes: ['Fichajes · registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
   combustible: ['Depósito de combustible', verCombustible], nominas: ['Nóminas', verNominas],
   trabajadores: ['Trabajadores', verTrabajadores], catalogos: ['Empresas y catálogos', verCatalogos],
+  importar: ['Importar desde Excel', verImportar],
 };
 $('#menu').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (b) ir(b.dataset.sec); });
 function ir(sec) {
   A.sec = sec;
   $$('#menu button').forEach((b) => b.classList.toggle('activo', b.dataset.sec === sec));
   $('#sec-titulo').textContent = SECCIONES[sec][0];
-  if (!A.empresaId && sec !== 'catalogos') {
+  if (!A.empresaId && sec !== 'catalogos' && sec !== 'importar') {
     $('#sec').innerHTML = '<div class="aviso">Primero crea una empresa en <b>Empresas y catálogos</b>.</div>'; return;
   }
   $('#sec').innerHTML = cargando();
@@ -1462,6 +1466,258 @@ async function verCatalogos() {
       cerrar(); toast(`${filas.length} registros importados`); verCatalogos();
     };
   };
+}
+
+// =====================================================================
+//  IMPORTAR DESDE EXCEL (plantilla-importacion-portal.xlsx)
+// =====================================================================
+const HOJAS = [
+  ['Empresas', ['Nombre*', 'CIF']],
+  ['Clientes', ['Empresa*', 'Nombre*', 'NIF']],
+  ['Fincas', ['Empresa*', 'Cliente*', 'Nombre*', 'Municipio', 'Polígono', 'Parcela', 'Superficie (ha)', 'Cultivo', 'Latitud', 'Longitud']],
+  ['Tareas', ['Empresa*', 'Nombre*', 'Unidad']],
+  ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo']],
+  ['Depósitos', ['Empresa*', 'Nombre*', 'Combustible', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
+  ['Trabajadores', ['Apellidos*', 'Nombre*', 'Correo*', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Contraseña inicial']],
+];
+const nk = (s) => norm(s).replace(/ /g, '');
+function cargarXLSX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = CONFIG.XLSX_LIB;
+    s.onload = () => res(window.XLSX); s.onerror = () => rej(new Error('No se pudo cargar el lector de Excel. Comprueba la conexión a internet.'));
+    document.head.appendChild(s);
+  });
+}
+const numES = (v) => {
+  if (v === '' || v == null) return null;
+  if (typeof v === 'number') return v;
+  let t = String(v).trim().replace(/\s/g, '');
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  const n = Number(t); return Number.isFinite(n) ? n : NaN;
+};
+const txt = (v) => (v == null ? '' : String(v).trim());
+
+async function verImportar() {
+  $('#sec').innerHTML = `
+    <div class="grid2" style="align-items:start">
+      <div class="card"><h3>1. Rellena la plantilla</h3>
+        <p class="suave peq">Una hoja por cada tipo de dato: Empresas, Clientes, Fincas, Tareas, Máquinas, Depósitos y Trabajadores. Las columnas con * son obligatorias.
+        La fila que empieza por «Ej.:» es un ejemplo y no se importa. Lo que ya exista (mismo nombre en la misma empresa, o mismo correo) no se duplica.</p>
+        <button class="btn mini sec" id="im-plantilla">⬇ Descargar plantilla vacía</button></div>
+      <div class="card"><h3>2. Sube el Excel relleno</h3>
+        <input type="file" accept=".xlsx,.xls,.xlsm" id="im-file">
+        <p class="suave peq">Antes de importar se muestra un resumen para revisarlo.</p></div>
+    </div><div id="im-res"></div>`;
+  $('#im-plantilla').onclick = async () => {
+    try {
+      const X = await cargarXLSX(), wb = X.utils.book_new();
+      HOJAS.forEach(([h, cols]) => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([cols]), h));
+      X.writeFile(wb, 'plantilla-importacion-portal.xlsx');
+    } catch (e) { toast(msgError(e), 'error'); }
+  };
+  $('#im-file').onchange = (e) => e.target.files[0] && analizarExcel(e.target.files[0]);
+}
+
+async function analizarExcel(file) {
+  const cont = $('#im-res'); cont.innerHTML = cargando();
+  let X, wb;
+  try { X = await cargarXLSX(); wb = X.read(await file.arrayBuffer(), { type: 'array' }); }
+  catch (e) { cont.innerHTML = err(e); return; }
+  // --- leer hojas ---
+  const datos = {};
+  for (const [hoja, cols] of HOJAS) {
+    const nombreReal = wb.SheetNames.find((n) => nk(n) === nk(hoja));
+    datos[hoja] = [];
+    if (!nombreReal) continue;
+    const filas = X.utils.sheet_to_json(wb.Sheets[nombreReal], { header: 1, defval: '', raw: true, blankrows: false });
+    const iCab = filas.findIndex((f) => f.some((c) => nk(c) === nk(cols[0].replace('*', ''))));
+    if (iCab < 0) continue;
+    const cab = filas[iCab].map((c) => nk(String(c).replace('*', '')));
+    filas.slice(iCab + 1).forEach((f, i) => {
+      if (!f.some((c) => txt(c))) return;
+      if (/^ej\.?:/i.test(txt(f.find((c) => txt(c))))) return; // fila de ejemplo
+      const o = { _fila: iCab + i + 2 };
+      cols.forEach((c) => { const j = cab.indexOf(nk(c.replace('*', ''))); o[c.replace('*', '')] = j >= 0 ? f[j] : ''; });
+      datos[hoja].push(o);
+    });
+  }
+  // --- datos existentes ---
+  const [re, rc, rf, rt, rm, rd, rp] = await Promise.all(['empresas', 'clientes', 'fincas', 'tareas', 'maquinas', 'depositos']
+    .map((t) => sb.from(t).select('*')).concat([sb.from('perfiles').select('id,email')]));
+  const ex = { empresas: re.data || [], clientes: rc.data || [], fincas: rf.data || [], tareas: rt.data || [], maquinas: rm.data || [], depositos: rd.data || [], perfiles: rp.data || [] };
+  const P = { errores: [], empresas: [], clientes: [], fincas: [], tareas: [], maquinas: [], depositos: [], trabajadores: [], existen: {} };
+  const errorEn = (hoja, fila, msg) => P.errores.push({ hoja, fila, msg });
+  const cuentaExiste = (k) => { P.existen[k] = (P.existen[k] || 0) + 1; };
+
+  // Empresas
+  const empKey = new Map(ex.empresas.map((e) => [nk(e.nombre), { id: e.id, nombre: e.nombre }]));
+  for (const r of datos.Empresas) {
+    const nom = txt(r.Nombre); if (!nom) { errorEn('Empresas', r._fila, 'Falta el nombre'); continue; }
+    if (empKey.has(nk(nom))) { cuentaExiste('Empresas'); continue; }
+    const nuevo = { nombre: nom, cif: txt(r.CIF) || null, activo: true }; empKey.set(nk(nom), { nuevo }); P.empresas.push(nuevo);
+  }
+  const empresa = (hoja, r, campo = 'Empresa') => {
+    const v = txt(r[campo]); if (!v) { errorEn(hoja, r._fila, `Falta «${campo}»`); return null; }
+    const e = empKey.get(nk(v));
+    if (!e) errorEn(hoja, r._fila, `La empresa «${v}» no existe. Añádela en la hoja Empresas o escríbela igual que: ${[...empKey.values()].map((x) => x.nombre || x.nuevo.nombre).join(' · ') || '(no hay empresas)'}`);
+    return e || null;
+  };
+  const claveE = (e) => e.id || 'nueva:' + nk(e.nuevo.nombre);
+  // Catálogos simples
+  const catalogo = (hoja, tabla, existentes, construir) => {
+    const vistos = new Set(existentes.map((x) => x.empresa_id + '|' + nk(x.nombre)));
+    for (const r of datos[hoja]) {
+      const e = empresa(hoja, r); const nom = txt(r.Nombre);
+      if (!nom) { errorEn(hoja, r._fila, 'Falta el nombre'); continue; }
+      if (!e) continue;
+      const k = claveE(e) + '|' + nk(nom);
+      if (vistos.has(k)) { cuentaExiste(hoja); continue; }
+      const extra = construir(r, hoja); if (extra === null) continue;
+      vistos.add(k); P[tabla].push({ _emp: e, nombre: nom, activo: true, ...extra });
+    }
+  };
+  catalogo('Clientes', 'clientes', ex.clientes, (r) => ({ nif: txt(r.NIF) || null }));
+  catalogo('Tareas', 'tareas', ex.tareas, (r) => ({ unidad: txt(r.Unidad) || null }));
+  catalogo('Máquinas', 'maquinas', ex.maquinas, (r) => ({ matricula: txt(r['Matrícula']) || null, tipo: txt(r.Tipo) || null }));
+  catalogo('Depósitos', 'depositos', ex.depositos, (r, h) => {
+    const cap = numES(r['Capacidad (L)']), av = numES(r['Aviso (L)']), st = numES(r['Stock inicial (L)']);
+    if ([cap, av, st].some((n) => Number.isNaN(n))) { errorEn(h, r._fila, 'Capacidad, aviso y stock deben ser números'); return null; }
+    return { combustible: txt(r.Combustible) || 'Gasóleo B', capacidad_l: cap, aviso_l: av, _stock: st };
+  });
+  // Fincas (el cliente se crea si no existe)
+  const cliKey = new Set(ex.clientes.map((c) => c.empresa_id + '|' + nk(c.nombre)).concat(P.clientes.map((c) => claveE(c._emp) + '|' + nk(c.nombre))));
+  const finVistas = new Set(ex.fincas.map((f) => f.empresa_id + '|' + f.cliente_id + '|' + nk(f.nombre)));
+  const finVistasNuevas = new Set();
+  for (const r of datos.Fincas) {
+    const e = empresa('Fincas', r); const nom = txt(r.Nombre), cli = txt(r.Cliente);
+    if (!nom) { errorEn('Fincas', r._fila, 'Falta el nombre de la finca'); continue; }
+    if (!cli) { errorEn('Fincas', r._fila, 'Falta el cliente'); continue; }
+    if (!e) continue;
+    const nums = ['Superficie (ha)', 'Latitud', 'Longitud'].map((c) => numES(r[c]));
+    if (nums.some((n) => Number.isNaN(n))) { errorEn('Fincas', r._fila, 'Superficie, latitud y longitud deben ser números'); continue; }
+    if (!cliKey.has(claveE(e) + '|' + nk(cli))) { cliKey.add(claveE(e) + '|' + nk(cli)); P.clientes.push({ _emp: e, nombre: cli, activo: true, _auto: true }); }
+    const cliEx = ex.clientes.find((c) => c.empresa_id === e.id && nk(c.nombre) === nk(cli));
+    const k = claveE(e) + '|' + nk(cli) + '|' + nk(nom);
+    if ((cliEx && finVistas.has(e.id + '|' + cliEx.id + '|' + nk(nom))) || finVistasNuevas.has(k)) { cuentaExiste('Fincas'); continue; }
+    finVistasNuevas.add(k);
+    P.fincas.push({ _emp: e, _cli: cli, nombre: nom, municipio: txt(r.Municipio) || null, poligono: txt(r['Polígono']) || null, parcela: txt(r.Parcela) || null,
+      superficie_ha: nums[0], cultivo: txt(r.Cultivo) || null, lat: nums[1], lng: nums[2], activo: true });
+  }
+  // Trabajadores
+  const correos = new Set(ex.perfiles.map((p) => (p.email || '').toLowerCase()));
+  const correosHoja = new Set();
+  for (const r of datos.Trabajadores) {
+    const ap = txt(r.Apellidos), no = txt(r.Nombre), em = txt(r.Correo).toLowerCase();
+    if (!ap || !no) { errorEn('Trabajadores', r._fila, 'Faltan los apellidos o el nombre'); continue; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { errorEn('Trabajadores', r._fila, `Correo no válido: «${txt(r.Correo)}»`); continue; }
+    if (correos.has(em)) { cuentaExiste('Trabajadores'); continue; }
+    if (correosHoja.has(em)) { errorEn('Trabajadores', r._fila, `Correo repetido en la hoja: ${em}`); continue; }
+    const e1 = empresa('Trabajadores', r, 'Empresa 1'); if (!e1) continue;
+    const e2 = txt(r['Empresa 2']) ? empresa('Trabajadores', r, 'Empresa 2') : null;
+    if (txt(r['Empresa 2']) && !e2) continue;
+    const d1 = txt(r['Drive nóminas empresa 1']), d2 = txt(r['Drive nóminas empresa 2']);
+    if ([d1, d2].some((d) => d && !/^https:\/\//.test(d))) { errorEn('Trabajadores', r._fila, 'Los enlaces de Drive deben empezar por https://'); continue; }
+    const pw = txt(r['Contraseña inicial']);
+    if (pw && pw.length < 8) { errorEn('Trabajadores', r._fila, 'La contraseña inicial debe tener al menos 8 caracteres (o déjala vacía y se genera sola)'); continue; }
+    correosHoja.add(em);
+    P.trabajadores.push({ nombre: `${ap}, ${no}`.replace(/\s+/g, ' '), email: em, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
+      password: pw || claveAleatoria(), empleos: [[e1, d1 || null], ...(e2 ? [[e2, d2 || null]] : [])] });
+  }
+  pintarPlan(P, file.name);
+}
+
+function pintarPlan(P, nombreArchivo) {
+  const filas = [['Empresas', P.empresas], ['Clientes', P.clientes], ['Fincas', P.fincas], ['Tareas', P.tareas], ['Máquinas', P.maquinas], ['Depósitos', P.depositos], ['Trabajadores', P.trabajadores]];
+  const total = filas.reduce((s, [, l]) => s + l.length, 0);
+  const errPorHoja = (h) => P.errores.filter((e) => e.hoja === h).length;
+  $('#im-res').innerHTML = `<h3 style="margin-top:1rem">Resumen de «${esc(nombreArchivo)}»</h3>
+    <table class="t" style="max-width:640px"><thead><tr><th>Hoja</th><th class="num">Se crearán</th><th class="num">Ya existen (se omiten)</th><th class="num">Con errores</th></tr></thead><tbody>
+    ${filas.map(([h, l]) => `<tr><td>${h}</td><td class="num"><b>${l.length}</b>${h === 'Clientes' && l.some((c) => c._auto) ? ` <span class="suave peq">(${l.filter((c) => c._auto).length} desde Fincas)</span>` : ''}</td>
+      <td class="num">${P.existen[h] || 0}</td><td class="num" style="color:${errPorHoja(h) ? 'var(--rojo)' : ''}">${errPorHoja(h)}</td></tr>`).join('')}
+    </tbody></table>
+    ${P.errores.length ? `<div class="aviso rojo" style="margin-top:1rem"><b>${P.errores.length} fila(s) con errores</b> (no se importarán):
+      <ul style="margin:.4rem 0 0;padding-left:1.2rem">${P.errores.slice(0, 60).map((e) => `<li>${esc(e.hoja)}, fila ${e.fila}: ${esc(e.msg)}</li>`).join('')}</ul>
+      ${P.errores.length > 60 ? `<div>…y ${P.errores.length - 60} más.</div>` : ''}<div style="margin-top:.4rem">Corrige el Excel y vuelve a subirlo, o importa el resto ignorando esas filas.</div></div>` : ''}
+    ${total ? `<label class="fila" style="margin:1rem 0 .5rem"><input type="checkbox" id="im-ok" style="width:auto;min-height:0"> He revisado el resumen${P.errores.length ? ' y quiero importar sin las filas con errores' : ''}</label>
+      <button class="btn" id="im-go" disabled>Importar ${total} registro(s)</button><div class="prog oculto" id="im-prog" style="margin-top:.7rem"><i></i></div><div id="im-log" class="peq suave" style="margin-top:.4rem"></div>`
+      : '<div class="aviso" style="margin-top:1rem">No hay nada nuevo que importar.</div>'}`;
+  if (!total) return;
+  $('#im-ok').onchange = (e) => { $('#im-go').disabled = !e.target.checked; };
+  $('#im-go').onclick = () => ejecutarImportacion(P, total);
+}
+
+async function crearCuenta(email, password, nombre) {
+  const tmp = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'alta-temporal', detectSessionInUrl: false } });
+  for (let intento = 0; intento < 6; intento++) {
+    const { data, error } = await tmp.auth.signUp({ email, password, options: { data: { nombre } } });
+    if (error && (error.status === 429 || /rate limit|too many/i.test(error.message))) { await new Promise((r) => setTimeout(r, 15000)); continue; }
+    if (error) throw error;
+    if (!data.user || (data.user.identities && data.user.identities.length === 0)) throw new Error('ese correo ya está dado de alta');
+    return data.user.id;
+  }
+  throw new Error('el servidor está limitando las altas; espera unos minutos y vuelve a importar (los ya creados se omitirán)');
+}
+
+async function ejecutarImportacion(P, total) {
+  $('#im-go').disabled = true; $('#im-ok').disabled = true; $('#im-prog').classList.remove('oculto');
+  let hechos = 0; const fallos = [], creds = [];
+  const avance = (t) => { $('#im-prog i').style.width = `${Math.round((hechos / total) * 100)}%`; if (t) $('#im-log').textContent = t; };
+  const empId = (e) => e.id || e.nuevo.id;
+  const insertar = async (tabla, lista, mapa) => {
+    if (!lista.length) return [];
+    avance(`Creando ${tabla}…`);
+    const filas = lista.map(mapa);
+    const { data, error } = await sb.from(tabla).insert(filas).select('*');
+    if (error) { fallos.push(`${tabla}: ${msgError(error)}`); return []; }
+    hechos += lista.length; avance(); return data || [];
+  };
+  try {
+    const emps = await insertar('empresas', P.empresas, (e) => ({ nombre: e.nombre, cif: e.cif, activo: true }));
+    P.empresas.forEach((e) => { e.id = emps.find((x) => x.nombre === e.nombre)?.id; });
+    const sinTmp = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_')));
+    const okEmp = (x) => !!empId(x._emp);
+    const clis = await insertar('clientes', P.clientes.filter(okEmp), (c) => ({ ...sinTmp(c), empresa_id: empId(c._emp) }));
+    const { data: todosCli } = await sb.from('clientes').select('id,empresa_id,nombre');
+    const idCli = (e, nom) => (todosCli || clis).find((c) => c.empresa_id === empId(e) && nk(c.nombre) === nk(nom))?.id;
+    const fincas = P.fincas.filter((f) => okEmp(f) && idCli(f._emp, f._cli));
+    if (fincas.length < P.fincas.length) fallos.push(`${P.fincas.length - fincas.length} finca(s) sin cliente o empresa creados`);
+    await insertar('fincas', fincas, (f) => ({ ...sinTmp(f), empresa_id: empId(f._emp), cliente_id: idCli(f._emp, f._cli) }));
+    await insertar('tareas', P.tareas.filter(okEmp), (t) => ({ ...sinTmp(t), empresa_id: empId(t._emp) }));
+    await insertar('maquinas', P.maquinas.filter(okEmp), (m) => ({ ...sinTmp(m), empresa_id: empId(m._emp) }));
+    const deps = await insertar('depositos', P.depositos.filter(okEmp), (d) => ({ ...sinTmp(d), empresa_id: empId(d._emp) }));
+    const stocks = P.depositos.filter((d) => d._stock).map((d) => ({ d, dep: deps.find((x) => x.empresa_id === empId(d._emp) && x.nombre === d.nombre) })).filter((x) => x.dep);
+    if (stocks.length) {
+      const { error } = await sb.from('recargas_deposito').insert(stocks.map(({ d, dep }) => ({ empresa_id: dep.empresa_id, deposito_id: dep.id, fecha: hoyISO(), litros: d._stock, proveedor: 'Stock inicial (importación)' })));
+      if (error) fallos.push(`Stock inicial: ${msgError(error)}`);
+    }
+    for (const t of P.trabajadores) {
+      avance(`Creando trabajador ${t.nombre}…`);
+      try {
+        const uid = await crearCuenta(t.email, t.password, t.nombre);
+        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, activo: true, rol: 'trabajador' }).eq('id', uid);
+        if (e1) throw e1;
+        const emps2 = t.empleos.filter(([e]) => empId(e));
+        if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map(([e, drive]) => ({ usuario_id: uid, empresa_id: empId(e), drive_url: drive }))); if (e2) throw e2; }
+        creds.push(t);
+      } catch (x) { fallos.push(`${t.nombre} (${t.email}): ${msgError(x)}`); }
+      hechos++; avance();
+    }
+  } catch (x) { fallos.push(msgError(x)); }
+  avance('Importación terminada.');
+  await recargarBase();
+  const url = location.href.split('#')[0].replace(/admin\.html$/, '');
+  $('#im-res').insertAdjacentHTML('beforeend', `
+    <div class="aviso ${fallos.length ? '' : 'verde'}" style="margin-top:1rem"><b>Importación terminada.</b>
+      ${fallos.length ? `<br>Incidencias:<ul style="margin:.3rem 0 0;padding-left:1.2rem">${fallos.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : 'Todo se ha creado correctamente.'}</div>
+    ${creds.length ? `<div class="card"><h3>Accesos de los ${creds.length} trabajador(es) creados</h3>
+      <p class="suave peq">Entrega a cada uno su usuario y contraseña (podrán cambiarla en «Mi cuenta»). Esta lista no se vuelve a mostrar: descárgala ahora y bórrala cuando la hayas repartido.</p>
+      <button class="btn mini" id="im-creds">⬇ Descargar accesos (CSV)</button>
+      <table class="t" style="margin-top:.6rem"><thead><tr><th>Trabajador</th><th>Usuario</th><th>Contraseña</th></tr></thead><tbody>
+      ${creds.map((t) => `<tr><td>${esc(t.nombre)}</td><td>${esc(t.email)}</td><td><code>${esc(t.password)}</code></td></tr>`).join('')}</tbody></table></div>` : ''}`);
+  if (creds.length) $('#im-creds').onclick = () => descargarCSV(`accesos-trabajadores-${hoyISO()}.csv`,
+    [['Trabajador', 'Usuario (correo)', 'Contraseña inicial', 'Dirección de la app'], ...creds.map((t) => [t.nombre, t.email, t.password, url])]);
 }
 
 window.__abrirAdmin = arrancar;
