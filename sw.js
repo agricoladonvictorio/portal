@@ -1,6 +1,6 @@
 // Service worker del Portal del Trabajador (versión GitHub Pages).
 // Guarda la app para que abra aunque no haya cobertura. Los datos van siempre al servidor.
-const VERSION = 'portal-202611271329';
+const VERSION = 'portal-202611271346';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
