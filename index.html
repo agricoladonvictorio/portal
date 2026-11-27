@@ -173,9 +173,6 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 .empresa-op .flecha{font-size:1.6rem;color:var(--verde)}
 .empresa-btn{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:.2rem .55rem;font-size:.82rem;font-weight:600;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:30px}
 #pant-empresa{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;background:linear-gradient(160deg,var(--verde-osc),var(--verde) 55%,#6f9b4b)}
-.drive-card{display:flex;gap:.8rem;align-items:center;text-decoration:none;color:inherit}
-.drive-card .ico{background:#e8f0fe;color:#1a73e8}
-.drive-card .txt b{white-space:normal}
 
 .camara img{object-fit:contain;background:#000} /* la foto hecha se ve entera, con su texto */
 
@@ -343,7 +340,6 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   <!-- NÓMINAS -->
   <main class="vista oculto" id="v-nominas">
     <h2>Mis nóminas y documentos</h2>
-    <div id="nominas-drive"></div>
     <div id="mis-contratos"></div>
     <div class="card" id="nom-selector">
       <h3>Descargar una nómina</h3>
@@ -354,7 +350,6 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
       <button type="button" class="btn bloque sec" id="nom-descargar">Descargar nómina</button>
       <div id="nom-resultado" style="margin-top:.6rem"></div>
     </div>
-    <h3>Todas mis nóminas</h3>
     <div id="lista-nominas" class="lista"></div>
   </main>
 
@@ -421,19 +416,6 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
     <button class="btn bloque" id="sf-disparar">Hacer foto y enviar</button>
     <button class="btn bloque borde" id="sf-luego" style="margin-top:.5rem">Ahora no</button>
   </div>
-</div>
-
-<!-- MODAL: correo personal (Google) -->
-<div class="modal oculto" id="m-correo">
-  <form class="hoja" id="f-correo">
-    <div class="cab"><h2>Tu correo personal</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
-    <p class="suave" style="margin-top:0">Tus nóminas y tu contrato se comparten en <b>Google Drive</b> con tu cuenta personal de Google (por ejemplo, la de Gmail de tu móvil).
-      Es distinto del correo con el que entras en esta app, que solo sirve para acceder.</p>
-    <label class="campo"><span>Correo personal de Google</span><input type="email" name="correo" required autocomplete="email" inputmode="email" placeholder="tunombre@gmail.com"></label>
-    <div id="correo-res"></div>
-    <button class="btn bloque" type="submit">Guardar</button>
-    <button type="button" class="btn bloque borde" data-cerrar style="margin-top:.5rem">Ahora no</button>
-  </form>
 </div>
 
 <!-- MODAL: permisos -->
@@ -521,7 +503,6 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   <div class="hoja">
     <div class="cab"><h2>Mi cuenta</h2><button class="cerrar" data-cerrar>×</button></div>
     <div class="card" id="perfil-datos"></div>
-    <button class="btn bloque sec" id="b-correo-personal" style="margin-bottom:.6rem">Correo personal (Google Drive)</button>
     <button class="btn bloque sec" id="b-permisos" style="margin-bottom:.6rem">Permisos de cámara y ubicación</button>
     <button class="btn bloque sec" id="b-cambiar-clave" style="margin-bottom:.6rem">Cambiar contraseña</button>
     <button class="btn bloque borde" data-accion="salir">Cerrar sesión</button>
@@ -1236,10 +1217,8 @@ async function verNominas() {
         <label class="campo"><span>PDF</span><input type="file" accept="application/pdf" id="fn-suelta"></label>
         <button class="btn mini" id="fn-subir">Subir</button></div>
     </div>
-    <details class="card" id="fn-drive-caja" ${A.abrirDrive ? 'open' : ''}><summary><b>📁 Carpetas de nóminas en Google Drive</b> <span class="suave peq" id="fn-drive-resumen"></span></summary>
-      <p class="suave peq">Pega el enlace de la carpeta de nóminas de cada trabajador. En la app le aparecerá un botón «Mis nóminas en Google Drive» que abre directamente esa carpeta.
-      Para obtenerlo: en Google Drive, botón derecho sobre la carpeta › <b>Compartir</b> › añade su <b>correo personal</b> (columna de la tabla) como <b>Lector</b> › <b>Copiar enlace</b>.</p>
-      <div id="fn-drive"></div></details>
+    <p class="aviso verde peq">Las nóminas se publican solas el <b>día 10 de cada mes</b> desde la carpeta de cada trabajador del servidor
+      (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO). Lo de esta pantalla es para subir algo a mano.</p>
     <h3>Nóminas publicadas en la app · <span id="fn-periodo"></span></h3><div id="fn-lista">${cargando()}</div>
     <h3 style="margin-top:1.4rem">Contratos publicados</h3><div id="fn-contratos">${cargando()}</div>`;
   $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Subir contrato' : 'Subir nómina'; };
@@ -1261,34 +1240,6 @@ async function verNominas() {
   };
   listarNominas(f);
   listarContratos();
-  pintarEnlacesDrive();
-}
-
-function pintarEnlacesDrive() {
-  const trab = trabajadoresEmpresa();
-  const em = (uid) => A.empleos.find((x) => x.usuario_id === uid && x.empresa_id === A.empresaId) || {};
-  const con = trab.filter((p) => em(p.id).drive_url).length;
-  $('#fn-drive-resumen').textContent = `· ${con} de ${trab.length} trabajadores con enlace`;
-  $('#fn-drive').innerHTML = trab.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Compartir con (correo personal)</th><th>Enlace de la carpeta</th><th></th></tr></thead><tbody>
-    ${trab.map((p) => `<tr><td style="white-space:nowrap">${esc(p.nombre)}</td>
-      <td>${p.correo_personal ? `<code>${esc(p.correo_personal)}</code>` : '<span class="chip ambar">sin indicar</span>'}</td>
-      <td><input data-drive="${p.id}" value="${esc(em(p.id).drive_url || '')}" placeholder="https://drive.google.com/drive/folders/…" style="min-height:36px;padding:.3rem .5rem;font-size:.85rem"></td>
-      <td>${em(p.id).drive_url ? `<a class="btn mini borde" href="${esc(em(p.id).drive_url)}" target="_blank" rel="noopener">Probar</a>` : ''}</td></tr>`).join('')}
-    </tbody></table><button class="btn mini" id="fn-drive-guardar" style="margin-top:.7rem">Guardar enlaces</button>` : '<p class="suave">No hay trabajadores en esta empresa.</p>';
-  const g = $('#fn-drive-guardar');
-  if (g) g.onclick = async () => {
-    let n = 0;
-    for (const inp of $$('[data-drive]')) {
-      const url = inp.value.trim() || null, ant = em(inp.dataset.drive).drive_url || null;
-      if (url === ant) continue;
-      if (url && !/^https:\/\//.test(url)) return toast(`Enlace no válido para ${nomTrab(inp.dataset.drive)}: debe empezar por https://`, 'error', 6000);
-      const { error } = await sb.from('empleos').update({ drive_url: url }).eq('usuario_id', inp.dataset.drive).eq('empresa_id', A.empresaId);
-      if (error) return toast(msgError(error), 'error');
-      n++;
-    }
-    await recargarBase(); A.abrirDrive = true;
-    toast(n ? `${n} enlace(s) guardado(s)` : 'No había cambios'); pintarEnlacesDrive();
-  };
 }
 
 async function publicarContrato(uid, blob, nombre, fecha) {
@@ -1458,9 +1409,9 @@ async function verTrabajadores() {
     <div class="filtros"><input id="ft-buscar" placeholder="Buscar…" style="min-width:240px">
       <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
       <span class="crecer"></span><button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div>
-    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Apellidos, Nombre</th><th>Correo de acceso</th><th>Correo personal (Drive)</th><th>DNI</th><th>Empresas</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${lista.map((p) => `<tr data-q="${esc(norm(p.nombre + ' ' + p.email + ' ' + p.dni + ' ' + (p.correo_personal || '')))}"><td><b>${esc(p.nombre || '—')}</b>${p.rol === 'admin' ? ' <span class="chip azul">admin</span>' : ''}</td><td>${esc(p.email)}</td>
-      <td>${p.correo_personal ? esc(p.correo_personal) : (p.rol !== 'admin' ? '<span class="chip">sin indicar</span>' : '')}</td><td>${esc(p.dni || '')}</td>
+    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Apellidos, Nombre</th><th>Correo de acceso</th><th>DNI</th><th>Empresas</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${lista.map((p) => `<tr data-q="${esc(norm(p.nombre + ' ' + p.email + ' ' + p.dni))}"><td><b>${esc(p.nombre || '—')}</b>${p.rol === 'admin' ? ' <span class="chip azul">admin</span>' : ''}</td><td>${esc(p.email)}</td>
+      <td>${esc(p.dni || '')}</td>
       <td class="peq">${A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ') || (p.rol === 'admin' ? '<span class="suave">—</span>' : '<span class="chip rojo">ninguna</span>')}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
         ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">⛽ Gasoil</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : ''}${p.rol !== 'admin' && !p.foto_pendiente_ruta ? (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷 Foto</span>' : ' <span class="chip ambar">Sin foto</span>') : ''}</td>
@@ -1528,8 +1479,7 @@ function fichaTrabajador(p) {
       pattern=".+,.+" title="Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN" value="${esc(p?.nombre_nomina || p?.nombre || '')}"></label>
     <div class="grid2"><label class="campo"><span>Correo (usuario de acceso)</span><input type="email" name="email" required value="${esc(p?.email || '')}" ${p ? 'disabled' : ''}></label>
     <label class="campo"><span>DNI / NIE</span><input name="dni" value="${esc(p?.dni || '')}"></label></div>
-    <div class="grid2"><label class="campo"><span>Teléfono</span><input name="telefono" value="${esc(p?.telefono || '')}"></label>
-    <label class="campo"><span>Correo personal (cuenta de Google para Drive)</span><input type="email" name="correo_personal" placeholder="lo puede indicar él desde la app" value="${esc(p?.correo_personal || '')}"></label></div>
+    <label class="campo"><span>Teléfono</span><input name="telefono" value="${esc(p?.telefono || '')}"></label>
     <div class="campo"><span class="suave peq" style="font-weight:700">Foto de referencia para el fichaje (reconocimiento facial)</span>
       <div class="fila" style="align-items:flex-start;margin-top:.35rem">
         <div id="ft-ref-caja" style="width:110px;height:130px;border-radius:12px;background:#e9ebe5;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--suave);font-size:.8rem;text-align:center">Sin foto</div>
@@ -1539,9 +1489,8 @@ function fichaTrabajador(p) {
       </div></div>
     ${p ? '' : `<label class="campo"><span>Contraseña inicial (dásela al trabajador; podrá cambiarla)</span><input name="password" required minlength="8" value="${claveAleatoria()}"></label>`}
     <div class="campo"><span class="suave peq" style="font-weight:700">Empresas en las que trabaja</span>
-      ${A.empresas.map((e) => { const em = A.empleos.find((x) => p && x.usuario_id === p.id && x.empresa_id === e.id); return `<div style="margin:.4rem 0 .7rem">
-        <label class="fila"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''} style="width:auto;min-height:0"> <b>${esc(e.nombre)}</b></label>
-        <input name="drive_${e.id}" placeholder="Enlace a su carpeta de nóminas en Google Drive (opcional)" value="${esc(em?.drive_url || '')}" style="margin-top:.3rem;min-height:40px;font-size:.88rem"></div>`; }).join('')}</div>
+      ${A.empresas.map((e) => `<div style="margin:.4rem 0 .5rem">
+        <label class="fila"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''} style="width:auto;min-height:0"> <b>${esc(e.nombre)}</b></label></div>`).join('')}</div>
     <label class="fila" style="margin:0 0 .9rem"><input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''} style="width:auto;min-height:0"> <b>⛽ Usa el apartado de gasoil</b> <span class="suave peq">(registra repostajes desde la app)</span></label>
     <div class="grid2"><label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p?.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${p && !p.activo ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></label>
     <label class="campo"><span>Rol</span><select name="rol"><option value="trabajador">Trabajador</option><option value="admin" ${p?.rol === 'admin' ? 'selected' : ''}>Administrador</option></select></label></div>
@@ -1591,7 +1540,7 @@ function fichaTrabajador(p) {
       const nomCompleto = f.nombre.value.trim().replace(/\s*,\s*/, ', ').replace(/\s+/g, ' ');
       if (!/^[^,]*\S[^,]*,\s*\S/.test(nomCompleto)) throw new Error('Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN');
       const { error: e1 } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto,
-        dni: f.dni.value.trim().toUpperCase() || null, telefono: f.telefono.value.trim() || null, correo_personal: f.correo_personal.value.trim().toLowerCase() || null, usa_gasoil: f.usa_gasoil.checked, activo: f.activo.value === 'true', rol: f.rol.value }).eq('id', uid);
+        dni: f.dni.value.trim().toUpperCase() || null, telefono: f.telefono.value.trim() || null, usa_gasoil: f.usa_gasoil.checked, activo: f.activo.value === 'true', rol: f.rol.value }).eq('id', uid);
       if (e1) throw e1;
       const quiero = new Set($$('input[name=emp]:checked', f).map((c) => c.value));
       const tengo = new Set(A.empleos.filter((x) => x.usuario_id === uid).map((x) => x.empresa_id));
@@ -1599,12 +1548,6 @@ function fichaTrabajador(p) {
       const baja = [...tengo].filter((x) => !quiero.has(x));
       if (alta.length) { const { error } = await sb.from('empleos').insert(alta); if (error) throw error; }
       if (baja.length) { const { error } = await sb.from('empleos').delete().eq('usuario_id', uid).in('empresa_id', baja); if (error) throw error; }
-      for (const empresa_id of quiero) {
-        const url = f['drive_' + empresa_id].value.trim() || null;
-        if (url && !/^https:\/\//.test(url)) throw new Error('El enlace de Google Drive debe empezar por https://');
-        const { error } = await sb.from('empleos').update({ drive_url: url }).eq('usuario_id', uid).eq('empresa_id', empresa_id);
-        if (error) throw error;
-      }
       if (ref.nueva) {
         const ruta = `${uid}/referencia.jpg`;
         const { error: eu } = await sb.storage.from('referencias').upload(ruta, ref.nueva.blob, { contentType: 'image/jpeg', upsert: true });
@@ -1734,7 +1677,7 @@ const HOJAS = [
   ['Tareas', ['Empresa*', 'Nombre*', 'Unidad']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo*']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Apellidos, Nombre*', 'Correo*', 'Correo personal (Google Drive)', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Usa gasoil (Sí/No)', 'Contraseña inicial']],
+  ['Trabajadores', ['Apellidos, Nombre*', 'Correo*', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Empresa 2', 'Usa gasoil (Sí/No)', 'Contraseña inicial']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 function cargarXLSX() {
@@ -1886,16 +1829,12 @@ async function analizarExcel(file) {
     const e1 = empresa('Trabajadores', r, 'Empresa 1'); if (!e1) continue;
     const e2 = txt(r['Empresa 2']) ? empresa('Trabajadores', r, 'Empresa 2') : null;
     if (txt(r['Empresa 2']) && !e2) continue;
-    const d1 = txt(r['Drive nóminas empresa 1']), d2 = txt(r['Drive nóminas empresa 2']);
-    if ([d1, d2].some((d) => d && !/^https:\/\//.test(d))) { errorEn('Trabajadores', r._fila, 'Los enlaces de Drive deben empezar por https://'); continue; }
-    const cp = txt(r['Correo personal (Google Drive)']).toLowerCase();
-    if (cp && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cp)) { errorEn('Trabajadores', r._fila, `Correo personal no válido: «${cp}»`); continue; }
     const pw = txt(r['Contraseña inicial']);
     if (pw && pw.length < 8) { errorEn('Trabajadores', r._fila, 'La contraseña inicial debe tener al menos 8 caracteres (o déjala vacía y se genera sola)'); continue; }
     correosHoja.add(em);
     const ug = /^(s|si|sí|x|1|true|verdadero)$/i.test(txt(r['Usa gasoil (Sí/No)']));
-    P.trabajadores.push({ usa_gasoil: ug, nombre: nomCompleto, email: em, correo_personal: cp || null, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
-      password: pw || claveAleatoria(), empleos: [[e1, d1 || null], ...(e2 ? [[e2, d2 || null]] : [])] });
+    P.trabajadores.push({ usa_gasoil: ug, nombre: nomCompleto, email: em, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
+      password: pw || claveAleatoria(), empleos: [e1, ...(e2 ? [e2] : [])] });
   }
   pintarPlan(P, file.name);
 }
@@ -1969,10 +1908,10 @@ async function ejecutarImportacion(P, total) {
       avance(`Creando trabajador ${t.nombre}…`);
       try {
         const uid = await crearCuenta(t.email, t.password, t.nombre);
-        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, correo_personal: t.correo_personal, usa_gasoil: t.usa_gasoil, activo: true, rol: 'trabajador' }).eq('id', uid);
+        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, usa_gasoil: t.usa_gasoil, activo: true, rol: 'trabajador' }).eq('id', uid);
         if (e1) throw e1;
-        const emps2 = t.empleos.filter(([e]) => empId(e));
-        if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map(([e, drive]) => ({ usuario_id: uid, empresa_id: empId(e), drive_url: drive }))); if (e2) throw e2; }
+        const emps2 = t.empleos.filter((e) => empId(e));
+        if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map((e) => ({ usuario_id: uid, empresa_id: empId(e) }))); if (e2) throw e2; }
         creds.push(t);
       } catch (x) { fallos.push(`${t.nombre} (${t.email}): ${msgError(x)}`); }
       hechos++; avance();
@@ -2012,15 +1951,14 @@ function mostrar(id) { PANTALLAS.forEach((p) => $('#' + p).classList.toggle('ocu
 function abrirModal(id) { $('#' + id).classList.remove('oculto'); }
 function cerrarModal(id) {
   $('#' + id).classList.add('oculto'); if (id === 'm-camara') pararCamara(); if (id === 'm-selfie') pararSelfie();
-  if (['m-permisos', 'm-selfie', 'm-correo'].includes(id)) setTimeout(siguienteAviso, 250);
+  if (['m-permisos', 'm-selfie'].includes(id)) setTimeout(siguienteAviso, 250);
 }
-// Al entrar se piden, una vez por sesión y en este orden: permisos, selfie de ficha y correo personal
+// Al entrar se piden, una vez por sesión y en este orden: permisos y selfie de ficha
 function siguienteAviso() {
   if (!S.perfil || !S.avisosVistos || $$('.modal:not(.oculto)').length) return;
   const toca = (k, cond) => cond && !S.avisosVistos.has(k) && S.avisosVistos.add(k);
   if (toca('permisos', !localStorage.getItem('permisos_ok_' + S.user.id))) return abrirPermisos();
   if (toca('selfie', necesitaSelfie())) return abrirSelfie();
-  if (toca('correo', !S.perfil.correo_personal)) return abrirCorreo();
 }
 let pulsadoEnFondo = null; // el fondo solo cierra si el clic empieza y termina en él
 document.addEventListener('pointerdown', (e) => { pulsadoEnFondo = e.target.classList?.contains('modal') ? e.target : null; });
@@ -2137,7 +2075,7 @@ async function iniciarSesion() {
     const [rp, re, rm] = await Promise.all([
       sb.from('perfiles').select('*').eq('id', S.user.id).maybeSingle(),
       sb.from('empresas').select('id,nombre,cif').order('nombre'),
-      sb.from('empleos').select('empresa_id,drive_url').eq('usuario_id', S.user.id),
+      sb.from('empleos').select('empresa_id').eq('usuario_id', S.user.id),
     ]);
     if (rp.error) throw rp.error; if (re.error) throw re.error;
     perfil = rp.data; empresas = re.data; empleos = rm.data || [];
@@ -2238,7 +2176,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 $('#b-perfil').addEventListener('click', () => {
   const p = S.perfil;
   $('#perfil-datos').innerHTML = `<b>${esc(p.nombre)}</b><div class="suave">Acceso: ${esc(p.email)}</div>
-    <div class="suave">Correo personal: ${p.correo_personal ? esc(p.correo_personal) : '<i>sin indicar</i>'}</div>
     ${p.dni ? `<div class="peq">DNI/NIE: ${esc(p.dni)}</div>` : ''}
     <div class="peq" style="margin-top:.4rem">Empresas: ${S.empresas.map((e) => esc(e.nombre)).join(', ')}</div>`;
   abrirModal('m-perfil');
@@ -2521,23 +2458,6 @@ $('#sf-file').addEventListener('change', async (e) => {
   enviarSelfie(await imagenDesdeBlob(blob), blob);
 });
 
-// ---------- Correo personal para Google Drive ----------
-function abrirCorreo() {
-  const f = $('#f-correo'); f.correo.value = S.perfil.correo_personal || ''; $('#correo-res').innerHTML = '';
-  abrirModal('m-correo');
-}
-$('#b-correo-personal').addEventListener('click', () => { cerrarModal('m-perfil'); abrirCorreo(); });
-$('#f-correo').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const correo = e.target.correo.value.trim().toLowerCase();
-  if (correo === (S.user.email || '').toLowerCase() && !confirm('Es el mismo correo con el que entras en la app. ¿Seguro que es tu cuenta personal de Google?')) return;
-  const { error } = await sb.rpc('guardar_correo_personal', { correo });
-  if (error) { $('#correo-res').innerHTML = `<div class="aviso rojo">${esc(msgError(error))}</div>`; return; }
-  S.perfil.correo_personal = correo;
-  const c = JSON.parse(localStorage.getItem('perfil_cache') || 'null'); if (c) { c.perfil = S.perfil; localStorage.setItem('perfil_cache', JSON.stringify(c)); }
-  toast('Correo personal guardado'); cerrarModal('m-correo'); if (S.vista === 'nominas') pintarDrive();
-});
-
 async function abrirCamara(tipo) {
   const prob = problemaEntorno();
   if (prob) return abrirPermisos();
@@ -2729,18 +2649,6 @@ async function comprobarNominasNuevas() {
   $('#punto-nominas').classList.toggle('oculto', !count);
 }
 
-function pintarDrive() {
-  const conEnlace = (S.empleos || []).filter((e) => e.drive_url);
-  $('#nominas-drive').innerHTML = conEnlace.map((e) => `
-    <a class="item drive-card" href="${esc(e.drive_url)}" target="_blank" rel="noopener" style="margin-bottom:.55rem">
-      <div class="ico"><svg width="22" height="22"><use href="#i-carpeta"/></svg></div>
-      <div class="txt"><b>Mis nóminas en Google Drive</b><span class="suave peq">${esc(S.empresas.find((x) => x.id === e.empresa_id)?.nombre || '')}</span></div>
-      <span class="chip azul">Abrir</span></a>`).join('')
-    + (conEnlace.length ? `<p class="suave peq" style="margin:.2rem 0 .8rem">Se abre Google Drive. Entra con tu cuenta personal de Google${S.perfil.correo_personal ? ` (<b>${esc(S.perfil.correo_personal)}</b>)` : ''}.
-      ${S.perfil.correo_personal ? '' : '<button type="button" class="enlace peq" style="padding:0" id="b-correo-drive">Indica tu correo personal</button>'}</p>` : '');
-  const bc = $('#b-correo-drive'); if (bc) bc.onclick = abrirCorreo;
-}
-
 // Abre un PDF del almacenamiento privado (enlace temporal)
 async function abrirPdf(bucket, ruta, nombre) {
   const win = window.__verArchivo ? null : window.open('', '_blank'); // antes del await (bloqueo de ventanas en iOS)
@@ -2764,11 +2672,11 @@ $('#mis-contratos').addEventListener('click', (e) => { const d = e.target.closes
 
 function prepararSelector(data) {
   const anios = [...new Set(data.map((n) => n.anio))].sort((a, b) => b - a);
-  const hoy = new Date(); const pas = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+  const hoy = new Date(); const ult = data[0]; // la nómina más reciente
   const selA = $('#nom-anio'), selM = $('#nom-mes');
   const previo = S.selNom; // conserva lo que el trabajador había elegido
-  const anioDef = previo && anios.includes(previo.a) ? previo.a : anios.includes(pas.getFullYear()) ? pas.getFullYear() : (anios[0] || hoy.getFullYear());
-  const mesDef = previo ? previo.m : pas.getMonth() + 1;
+  const anioDef = previo && anios.includes(previo.a) ? previo.a : (ult ? ult.anio : hoy.getFullYear());
+  const mesDef = previo && anios.includes(previo.a) ? previo.m : (ult ? ult.mes : hoy.getMonth() + 1);
   selA.innerHTML = (anios.length ? anios : [anioDef]).map((a) => `<option ${a === anioDef ? 'selected' : ''}>${a}</option>`).join('');
   selM.innerHTML = MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === mesDef ? 'selected' : ''}>${m}</option>`).join('');
   S.nominasLista = data;
@@ -2794,7 +2702,6 @@ async function abrirNomina(n) {
 }
 
 async function verNominas() {
-  pintarDrive();
   pintarContratos();
   const cont = $('#lista-nominas'); cont.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
   const { data, error } = await sb.from('nominas').select('id,anio,mes,ruta,visto,empresas(nombre)')
@@ -2802,15 +2709,15 @@ async function verNominas() {
   if (error) { cont.innerHTML = `<div class="aviso rojo">${esc(msgError(error))}</div>`; return; }
   prepararSelector(data);
   $('#nom-selector').classList.toggle('oculto', !data.length);
-  if (!data.length) { cont.innerHTML = (S.empleos || []).some((e) => e.drive_url) ? '' : '<div class="vacio">Todavía no hay nóminas disponibles</div>'; return; }
-  let anio = null;
-  cont.innerHTML = data.map((n) => {
-    const cab = n.anio !== anio ? `<h3 style="margin:.6rem 0 .1rem">${(anio = n.anio)}</h3>` : '';
-    return `${cab}<div class="item" role="button" data-nomina="${n.id}" data-ruta="${esc(n.ruta)}" style="cursor:pointer">
+  if (!data.length) { cont.innerHTML = '<div class="vacio">Todavía no hay nóminas disponibles</div>'; return; }
+  // Solo se listan las nóminas nuevas (sin abrir); el resto se busca con el selector
+  const nuevas = data.filter((n) => !n.visto);
+  cont.innerHTML = nuevas.length ? `<h3 style="margin:.6rem 0 .1rem">Nóminas nuevas</h3>` + nuevas.map((n) => {
+    return `<div class="item" role="button" data-nomina="${n.id}" data-ruta="${esc(n.ruta)}" style="cursor:pointer">
       <div class="ico"><svg width="22" height="22"><use href="#i-doc"/></svg></div>
       <div class="txt"><b>${MESES[n.mes - 1]} ${n.anio}</b><span class="suave peq">${esc(n.empresas?.nombre || '')}</span></div>
-      ${n.visto ? '<span class="suave peq">Ver</span>' : '<span class="chip rojo">Nueva</span>'}</div>`;
-  }).join('');
+      <span class="chip rojo">Nueva</span></div>`;
+  }).join('') : '';
 }
 $('#lista-nominas').addEventListener('click', async (e) => {
   const it = e.target.closest('[data-nomina]'); if (!it) return;
