@@ -1,12 +1,12 @@
 {
-  "name": "Portal del Trabajador",
-  "short_name": "Portal",
+  "name": "Portal del Trabajador · Grupo PérezDíaz",
+  "short_name": "PérezDíaz",
   "description": "Fichaje, nóminas, partes de trabajo y gasoil",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1f4a28",
+  "background_color": "#ffffff",
   "theme_color": "#1f4a28",
   "lang": "es",
   "icons": [

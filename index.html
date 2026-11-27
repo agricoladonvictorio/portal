@@ -51,7 +51,7 @@ window.PORTAL_CONFIG = {
 })();
 </script>
 
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='0' fill='%231f4a28'/><circle cx='256' cy='256' r='170' fill='%232f6b3a'/><path d='M150 360c0-120 75-205 220-220-12 150-100 220-220 220zM150 360l105-105' fill='none' stroke='%23fff' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23ffffff'/><g transform='translate(96 116) scale(2.1333)'><path d='M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z' fill='%231e8c46'/><path d='M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z' fill='%238dc63f'/><path d='M75 86 C76 62 86 40 102 26' fill='none' stroke='%235b3a1a' stroke-width='3.5' stroke-linecap='round'/><path d='M16 94 Q75 82 134 94' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M28 105 Q75 95 122 105' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M42 115 Q75 108 108 115' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/></g></svg>">
 <style>:root{
   --verde:#2f6b3a; --verde-osc:#1f4a28; --verde-cl:#e7f1e8; --tierra:#8a5a2b; --ambar:#d98e04;
   --rojo:#b3261e; --rojo-cl:#fbe9e7; --azul:#1d5fa8;
@@ -106,7 +106,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--verde);b
 #pant-login,#pant-clave,#pant-inactivo,#pant-config{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;
   background:linear-gradient(160deg,var(--verde-osc),var(--verde) 55%,#6f9b4b)}
 .acceso{background:#fff;border-radius:20px;padding:1.6rem 1.3rem;max-width:420px;width:100%;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.logo{width:64px;height:64px;border-radius:18px;background:var(--verde);display:grid;place-items:center;margin:0 auto .8rem}
+.logo{width:64px;height:64px;border-radius:18px;background:#fff;border:1px solid var(--borde);display:grid;place-items:center;margin:0 auto .8rem}
+.logo svg{width:44px!important;height:36px!important}
+.logo-grupo{display:block;width:230px;max-width:80%;height:auto;margin:-.4rem auto .4rem}
 .acceso h1{text-align:center;font-size:1.35rem} .acceso p.sub{text-align:center;color:var(--suave);margin:0 0 1.3rem}
 
 /* App principal */
@@ -232,7 +234,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   <symbol id="i-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15zM5 19l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hoja" viewBox="0 0 150 120"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></symbol>
   <symbol id="i-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="currentColor"/></symbol>
@@ -257,7 +259,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 <!-- Acceso -->
 <section id="pant-login" class="oculto">
   <form class="acceso" id="f-login" autocomplete="on">
-    <div class="logo"><svg width="34" height="34" style="color:#fff"><use href="#i-hoja"/></svg></div>
+    <img src="data:image/png;base64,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" alt="Grupo PérezDíaz · Agricultura · Trabajo mecanizado" class="logo-grupo">
     <h1>Portal del Trabajador</h1>
     <p class="sub">Entra con tu correo y contraseña</p>
     <label class="campo"><span>Correo electrónico</span><input type="email" name="email" required autocomplete="username" inputmode="email"></label>
@@ -325,6 +327,14 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
     <div id="aviso-foto"></div>
     <div id="aviso-pendientes"></div>
     <div class="card">
+      <div class="fila" style="justify-content:space-between"><h3>Descansos de hoy</h3><span class="suave peq">Se descuentan de la jornada</span></div>
+      <div id="lista-descansos"></div>
+      <div class="grid2" style="margin-top:.6rem">
+        <button type="button" class="btn sec" data-descanso="almuerzo">+ Almuerzo</button>
+        <button type="button" class="btn sec" data-descanso="comida">+ Comida</button>
+      </div>
+    </div>
+    <div class="card">
       <div class="fila" style="justify-content:space-between"><h3>Fichajes de hoy</h3><button class="enlace" id="b-historial">Historial</button></div>
       <div id="lista-hoy"></div>
     </div>
@@ -359,8 +369,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 
   <!-- GASOIL -->
   <main class="vista oculto" id="v-gasoil">
-    <h2>Depósito de combustible</h2>
-    <div id="lista-depositos"></div>
+    <h2>Repostajes de gasoil</h2>
     <button class="btn bloque ambar" id="b-nueva-salida" style="margin-bottom:1rem"><svg width="22" height="22"><use href="#i-gasoil"/></svg>Registrar repostaje</button>
     <h3>Mis últimos repostajes</h3>
     <div id="lista-salidas" class="lista"></div>
@@ -370,7 +379,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
     <button data-vista="fichar" class="activo"><svg width="24" height="24"><use href="#i-reloj"/></svg>Fichar</button>
     <button data-vista="nominas"><svg width="24" height="24"><use href="#i-doc"/></svg><span id="punto-nominas" class="punto oculto"></span>Nóminas</button>
     <button data-vista="partes"><svg width="24" height="24"><use href="#i-parte"/></svg>Partes</button>
-    <button data-vista="gasoil"><svg width="24" height="24"><use href="#i-gasoil"/></svg>Gasoil</button>
+    <button data-vista="gasoil" id="nav-gasoil"><svg width="24" height="24"><use href="#i-gasoil"/></svg>Gasoil</button>
   </nav>
 </section>
 
@@ -464,24 +473,44 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
       <label class="campo"><span>Hora inicio</span><input type="time" name="hora_inicio" required></label>
       <label class="campo"><span>Hora fin</span><input type="time" name="hora_fin" required></label>
     </div>
+    <label class="campo"><span>Desplazamiento hasta esta finca (minutos, opcional)</span><input type="number" name="desplazamiento_min" min="0" max="600" step="1" inputmode="numeric" placeholder="Ej.: 20 — cuenta como tiempo trabajado"></label>
     <label class="campo"><span id="lbl-cantidad">Cantidad (opcional)</span><input type="number" name="cantidad" step="0.01" min="0" inputmode="decimal"></label>
     <label class="campo"><span>Observaciones</span><textarea name="observaciones" maxlength="1000"></textarea></label>
     <button class="btn bloque" type="submit">Enviar parte</button>
   </form>
 </div>
 
+<!-- MODAL: descanso -->
+<div class="modal oculto" id="m-descanso">
+  <form class="hoja" id="f-descanso">
+    <div class="cab"><h2 id="desc-titulo">Añadir descanso</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
+    <p class="suave" style="margin-top:0">No hace falta fichar: indica cuánto ha durado y se descontará del tiempo trabajado de hoy.</p>
+    <input type="hidden" name="tipo">
+    <label class="campo"><span>Duración</span><select name="minutos" required>
+      <option value="15">15 minutos</option><option value="20">20 minutos</option><option value="30" selected>30 minutos</option>
+      <option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 h 30 min</option><option value="120">2 horas</option>
+    </select></label>
+    <label class="campo"><span>Hora de inicio (opcional)</span><input type="time" name="inicio"></label>
+    <button class="btn bloque" type="submit">Guardar descanso</button>
+  </form>
+</div>
+
 <!-- MODAL: salida de gasoil -->
 <div class="modal oculto" id="m-salida">
   <form class="hoja" id="f-salida">
-    <div class="cab"><h2>Repostaje del depósito</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
-    <label class="campo"><span>Depósito</span><select name="deposito_id" required></select></label>
+    <div class="cab"><h2>Registrar repostaje</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
+    <label class="campo"><span>Contador</span><select name="deposito_id" required></select></label>
     <label class="campo"><span>Máquina / vehículo</span><select name="maquina_id" required></select></label>
-    <label class="campo"><span>Litros</span><input type="number" name="litros" step="0.01" min="0.1" max="2000" required inputmode="decimal"></label>
     <div class="grid2">
-      <label class="campo"><span>Horas motor</span><input type="number" name="horas_motor" step="0.1" min="0" inputmode="decimal"></label>
-      <label class="campo"><span>Km</span><input type="number" name="km" step="1" min="0" inputmode="numeric"></label>
+      <label class="campo"><span>Lectura inicial del contador</span><input type="number" name="lectura_inicial" step="0.01" min="0" required inputmode="decimal"></label>
+      <label class="campo"><span>Lectura final del contador</span><input type="number" name="lectura_final" step="0.01" min="0" required inputmode="decimal"></label>
     </div>
-    <label class="campo"><span>Foto del contador o cuentahoras (opcional)</span><input type="file" name="foto" accept="image/*" capture="environment"></label>
+    <div id="sal-litros" class="aviso verde oculto" style="margin-top:-.3rem"></div>
+    <div class="grid2">
+      <label class="campo"><span>Horas motor (opcional)</span><input type="number" name="horas_motor" step="0.1" min="0" inputmode="decimal"></label>
+      <label class="campo"><span>Km (opcional)</span><input type="number" name="km" step="1" min="0" inputmode="numeric"></label>
+    </div>
+    <label class="campo"><span>Foto del contador (obligatoria)</span><input type="file" name="foto" accept="image/*" capture="environment" required></label>
     <label class="campo"><span>Observaciones</span><textarea name="observaciones" maxlength="500"></textarea></label>
     <button class="btn bloque ambar" type="submit">Guardar repostaje</button>
   </form>
@@ -507,7 +536,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
-    <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" style="color:#fff"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15zM5 19l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYgAAADUCAYAAACGeLQeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAEnQAABJ0Ad5mH3gAAC1HSURBVHhe7d15XFT1/sfxlyigCAMKiLK7IrlwDfWiphW2qJVrt7TU1NKszPJ2tUVLK7WulpVZueSSWmrlVpZWSotZXZWfiRrmAoIgIqgwwMgm8/tjZmDmy2GHGO3zfDx4MPP5fmf4zsJ5zznfM+c0MBqNRoQQQgiFg1oQQgghkIAQQghRFgkIIYQQmiQghBBCaJKAEEIIoUkCQgghhCYJCCGEEJokIIQQQmiSgBBCCKFJAkIIIYQmCQghhBCaJCCEEEJokoAQQgihSQJCCCGEJgkIIYQQmiQghBBCaJKAEMJOHErZrJaEqFcSEELUs5OXfmLt4QkcTdupNglRrxrIKUeFqB+ZuefYm7icExd/AMChQUOejtijdhOi3sgahLALa3//Qi1d1w6d38Ka38cWhwNAkfEqhoLLNv2EqE8SEMIurIzeSuTqR9jyx2616bqSlXeB7cdn8n38Yq4aC9VmsvLT1JIQ9UYCQtiFCzmXOX3pLNN2LuTBz5/jUMpxtcs178TFH1kX8winL+9Tm4rJGoSwJxIQot5dKcjFUHCl+PrPCYcY+slTLPh5tU2/a0VBfh4XL5yzqf1ydhU7Tswmt1BvU1flFWapJSHqjQSEqHcZudlqCYD3/reRez5+kkMpsWqT3bqcdp7nRt/KU8N6EH/8MEXGQnaceJnfktaqXTXlXy0JSiHqmwSEqHc5BQa1VCzm/AmGfvI0aw5tV5vszqULKbzy2FBSkxMAyHcwsOnYVE5c/F7tWqarRflqSYh6IwEh6l1uYcULxdlR7/PCd4vVst1IP5/EK48NJS3lLI6OTkx+/U1+znmXlKw/1K7lMiJ7nQv7IQEh6t3VoqtqSdPHMV8xZvMLZOba13b69PNJvDx5COnnk3B0dOLhefM42mQjmbm28xCV4dCgoVoSot5IQAg70EAtlOmnM9GM/OxZEjNT1KZ6YQmHy2nni8MhxmkDhoIMtWulNHJwVktC1BsJCFHvHB2q9qn5jwunGfP5C5y6dFZt+ksZsrN4bep9XE47j5NzYybOX8AR50/JrcGeSM4NXdWSEPVGAkLUu8aOVf/UfCbjHBO2vsiZjKpvxqkNRqORxbMmkpqcQIMGDZj0ykJiG2/hSjXXHCyaOLqrJSHqjQSEqHduzk3VUqUkZKQwafvLXDTUbKFcHVtWvsnRA3sBGDZhGnHu35KZV/PNXq5OXmpJiHojASHqXfPGOrVUaX+mn+GJHfPVcp36/Zc9bFvzNgA33nQHjn0yOZ9dO9/81jm3VEtC1BsJCFHvGjo0xMvFQy1X2q9nD/PMrjfUcp1ITU5gyUuPYTQa8QvuQLeJPTh56Se1W7W4ObWQvZiEXZGAEHbBT9dCLVXJ58e+44P9n6rlWlVUdJXFMyeSeyWHpm7ujHjxMQ6l1d7f9HHtoJaEqFcSEMIuBHn4qqUqe33vSn5O+D+1XGt2bfqQhJPHABjz3Gz+p6/dY0X5NA1RS0LUKwkIYRfaNQ9US9Uya88S8irxzeyqSj+fxOcrFgAQ0X8wqS0OUFDLx01q5XaDWhKiXklACLsQ6t1GLVVL/OVkXvlhqVqusQ9efpL8vFxcdR50ffBGEjIPql1qzE/XVS0JUa8kIIRd6OrTXi1V2/rDX7En7n9qudr27vyMP2P2AzD0iakcvPSx2qXGgjx60LCBo1oWol5JQAi70NLNi+BamIeweH3vKrVULdn6DNa9/SIA/+jdn5y2p9QutaKNR4RaEqLeSUAIuxERUHubWE6kn+H9/ZvUcpVt/nAhhuwsXFzd6DtpEAkZB9QutaJt85vUkhD1TgJC2I2+QTeqpRp5c99HXLySqZYrLePiBb7/wrQ56a4HH+Ow/nO1S60I9uiBztlHLQtR7yQghN24tXVPtVQjhUVX+aAGaxE7Pn6fwoICXFx1uEc4kZ2frnapFaHed6glIeyCBISwG02dmnBnu95quUZWHNzM+eyqL9izMi8RtW0dALfdN5pDF2vvC3HWXJ28CfW6XS0LYRckIIRduTvkZrVUY6v/r+qnK/3q4w/Iz8vFxVWHR2/nOjvT2z9aDlFLQtgNCQhhVwZ3vAXPGhyXScu637/kSkGeWi6TIVvPt5+b9oK6dcQojmbsULvUCudGrnRrda9aFsJuSEAIu3N/5zvVUo3kFFxhw5GdarlMP3y5gfy8XBo3aYpX37o7gU8P31E4OjRWy0LYDQkIYXceDLtLLdXYZ0e/UUtlitq+HoDeA4YSq9+lNtcKj8Z+9PR7UC0LYVckIITd8df58EDXQWq5Rv5Ii+N/SUfUciknYg5w/mwcAL43+VJYVPvHdQLoHTBBLQlhdyQghF2a1L32t81/+eePaqmUH3ZsACA4pAvnG9fNkWE7eN5CR6/+alkIuyMBIexS62Z+PBI+Qi3XyNcnTKcILUteroFfv90KQJf+vbh0JVHtUmNNGum4JXiKWhbCLklACLv1dK8Had7EXS1X20VDBnvLOV/EL99upaAgH0dHJ5p0KVKba0X/Nv+W806La4YEhLBbbs5NmdF3vFqukag401FZtfy25wsAekTeRZzhZ7W5xnr6jaaD5y1qWQi7JQEh7NqoLgNr9dvVP52JVksA5OdeIfb/fgXAv0cQRcarapca6eB5MzcFPqKWhbBrEhDC7s2JfByPxm5quVpOXUokMTNFLXNk/48UFV2lkaMjRf6X1eYa8XXrxMD2pkOGC3EtkYAQds/XzZv5t09Vy9W2P+moWuL3X6MA6PiPCM7klL0Zqqo8mwRxd4eXadigkdokhN2TgBDXhLs69OPpXqPVcrVEn/tDLfH7L7sB8A9rQ5GxUG2uFo/G/gzpOE8mpcU1SwJCXDOm9R7DvzrX/NDYv6f8aXM98dQfXE5PBaBph9o57aenSzDDQ/+LR2N/tUmIa4YEhLimvHHnM9xRw0nrP9JOk3+1oPj677/uAaCZlw9615p/98HPrQv3hr6JR2M/tUmIa4oEhLjmrBgym/5t/qmWqyQ2Lb748onDpjmHkBt7ctFQUq+OEK9I7uv0Dk2dPNUmIa45EhDimrRq2Cvc1aGfWq60kxcTii8nno4FwD2gZl/Ki/B/iLvav0SDBvJvJa4P8k4W16z375nJQ90Gq+VKibucBOZzP1y6YNrt1alV9f4dmjo2Z3DIq/QOqN0v9QlR36r3HyGEnXgl8glm3zpZLVcoMcMUCgknjxXXilpkW/WonI5e/RkTtpJ2zfuqTUJc8yQgxDVvwo3D+PT+N+jo1VptKlOS3rTXUqI5ILxbBXK5qGSzU0XcnLwZ2G4mg9q/iItjM7VZiOuCBIS4LvzTvwvfPLSUid0rdwTYlOx0sJp/8G/XntxCvdJLWw/fUYzv9jGh3rerTUJcVyQgxHVl1s2T2DxqETcFdVObbKRlXwIg8ZQpIDyDfZQepXVqMZDx/1hH36BHaeTgpDYLcd2RgBDXne6+nfj43td57+6ZdG3ZQW0G4KqxiIzcLNLOmTYrNfYqe4HfucUgxoSt5M62z9KsSYDaLMR1SwJCXLfuDunHlw++y9LBL2quUVy+oicnKxMAYxPbU4u6ODajp99oHrlxI3e0nYG3S1ubdiH+DhoYjUajWhTienQ09RRbYnfzxfEfScu5xKeD5/LuuKEADHh1OBeaHKFNs9509OovpwQVQgJC/F39eOYg+nPJbJr+OABPrPovXdsMoqljc7WrEH9bsolJ/C3dHNyd9i6miekGDRoQ0eFBCQchFBIQ4m8rK9O0J5Obe3MaNGigNgvxtyebmMQ1qaioiKyMi+gzLpJ12fw745L590X0l02/y6O/nE7ymZM0cXElOKSL2mzDxVWHm4cnOo/muHl44mb+rbO67Ny4iXozIa5pEhDCrqQmnyHtXKLVgv9SSRBYLfiz9RnqTeudc+MmxeFhCg7rIDH99vBsQavAtri46tSbC2F3JCDEXy7j4gXOJ8aRcvY058/GkXI2jvOJcaQmneHq1do5m5u9c2/uTaugtrQKbItvYFtaBrTFxy+IFv7BNGpUOyctEqKmJCBEnbiSk0VKYhznk0wL/tSkeFKTznA+KZ6sDNO2f1Gag4MDrQJNwdEyoA0t/ILx8Q/Cxy8Yr5Zydjrx15KAELUiLvYwP3/zuU0Y1MVby8VVh66Zedt/My90lnkAc03XzLRpx3K5YS19Gjdk69Fb5joup6NX5j8sm74sl68Wlpyxrra4eTSnpX9rU2j4BTH84WfULkLUKgkIUWNHD/zE2y88Qq4hR22qtAYNGhR/cm4V2BYPL586XeDXtbIC5UJyAimJp0lJPF3jNanhE/4tISHqlASEqLFdn37I+ndmq2VNumZeNkHQKrAtvkGmzSl/N9n6y6awSDAFhvVPUVGR2r2Uf/Tqz3/eWKuWhag1EhCixnKyMnl0wA3F1xs2bFQ8Aav+NHWr2Wk9/y5Sk+KLw+KcJTgSTpN5Ka24z1PzV9Dj5kE2txOiNklAiFqRrc8gNSkeN/fmtPALUpvrXFFREbmGbK4YssnNMf+2uZ5Tct2QzZWckvZGjk40cXGlSVNXGru4mi+7mS43NV23XC5pd6WRY9lHgK0rhmw9KYmn8fD0wdPHV20WolZJQAi7lp+XS2pSPOcte0GdjSc1Kd4qAHLIzckmL9eg3rTONXJ0KhUgXi39aenfGp+A1rT0b0ML30Bc3eWMc+LaJAEh6p0aAqlJ8aQmJ3AhOYH080lq92uOm4cnLQNa09K/NS0DWtPCNwhv30Ba+Aaia+aldhfCbkhAiL9Efl4uF8wL/dRzZ0y/kxO4kGy6XJlJ2euRh2cLfPxb08IviBbm0LCEh4dnxWe5E6IuSUCIOvfT15+yZdUi0lPOqk3VVrJ5x61kbsC8uUedPzC1m/ppXS8oyDfPS2RxxXp+IiebK4asCq6bbme5Xpu69bmd0VNn4+PfWm0S4i8hASHq3PRRfUlJjFPLFWrcpKlp00xAG6vfpsuuOvvcrn/+bBznz8aX/E6K4/zZONLPJ6tdK+WR5xZyyz0PqGUh/hISEKLOPTv6VpLjT6hlABo2ciwVAq38TZc9vK6fTSyFBfnFoZFiEyJxNruuqh6b/S597hiuloX4S0hAiDp39MBeft71GVkZl0uFgXerALV7ncrPyyXXZpfXHBo5OhbvidTYpSlNXFxp4PDXnSrlSk62eU2jJDQM2Vn4t+7A/Y+9oHYX4i8jASGuWRdTk4u/THY5LbV419dcQ47GZVMoVPZosc6NXYrDwjo4bC83xTe4Pb5B7Wjp3xonOR+EuM5IQAi7lmvItjoERRwpiaeLt+3X5NhPdaGFbyCtgtrhG9SOVoFt8fEPpqV/azx9/NSuQlwTJCCE3Th6YK8yuWva5HKtc/Nojm9QO3z8WuPjH4yPfzCde/TDVeehdhXCrkhACLuwbN409n79qVquEYeGDW2+5Vzqsvl3YUF+8S6r1ruvWl/Oz72i3n2NeHj5MOmFRXT95y1qkxB2QwJC2IXJAztV+jSijV2a4uNn+iRu+m36ZK4GQG3OCRRdvVoqNDIuXjB98zvZ8g3wM1xMrfzurGOefoU7//WwWhbCbkhACLuw4rVn+HHHxuLrTd3crQLAHALmy+7NvW1ua08KCwuKwyI1ueTkSanmb4xbe3nFDtre0M2mJoQ9kYAQdiM1KZ5sfQY+fsHX5QHujEYjqUlnuGLIooVvkBz6XNg9CQghhBCa/rpvAwkhhLimSEAIIYTQJAEhhBBCkwSEEEIITRIQQgghNElACCGE0CQBIYQQQpMEhBBCCE0SEEIIITRJQAghhNAkASGEEEKTBIQQQghNEhBCCCE0ydFcRbXlXUpDf9V02Vnnjc5Z7SHqSp4+DX2e6bKzize6pmoPIWpOAkJUXs5JotYtZ8Wmr9h3Wq+2grM3ne6azPQnxxHZtjJpEcXUwLFsU8sqZ2+8Q7ow7O5xjBwTSbvKLAx3TyFwwjZgKGsSlxCptpfnzDIi+73KqQpvW4fjVxXmcWrvGpYv+4itvyRizoYSjXR0umUcDz09nmFdvanMsy9ERWQTk6hYoZ7opWMJD72VcfM3FIeDs7c33q1MP7pGQF4ax7a8yrhb2xL+0DKiL6l3VE15aaTFRLF8/lgiQ7sxbmk0GvFkv2o4fv2BZYz7Z1siH3qVjZZwcFae+0I9x3YvZsbd3Wh/63R2nikVIUJUnVGI8mQeNC64y88YEGD6uXH4K8YNhy8YcwvUjkZjbuYJ454PnjDe2trcv9N9xg3xai9re4xPBvgZAwJuMS4rr19BrjHz+B7jsqduKR5Hp6f2GDPVfta+e8Lc9wnjHrWtIvFLjbdW6rZ1OH6j0Wg0ZhoPvn5n8W0CbhxsfHXTEeOFbLWfxnMfEGoc+fEJtZsQVSJrEKJshSdZ/sAQ3o0BGoXz5OY/iN78IiO7euPcSO0Mzrr2RE5eQlTs97zaVwfBkXT3V3tVQyNndCGRTHr7e45+NI4AQL9lLI9+kqb2tE/VHP+ppfcx7L2jAIQ/tZ2j/9vOrPs6462xiarkuf+FBXd5A3r2PTeEqbursq4ihC0JCFEGPVH/GcLcGEDXhwXfbWd6D53aSZtzex766BAntz1KO40gqQndrXP56Nn2AOxbsppTagc7ZzP+N1dzTO1gpt89haHzjwI6Br57iK3PhJs2JVXEOZCRH/zI1ic6A3q2TbiP5afVTkJUjgSE0HZgAVO36AEdD63exMi2aocKNHLWXMuoDe3GPWWaOE7ayc5rcOFXPP60nURpjb8wmoVPb0MP6MavY9kQb7VHBXSEP7uOBb0BjjJ35gbKX1cRQpsEhNCQx7YVa9ADzsOXMKuH2l7PmrajkzfASU7Gq43XgArGn/fVUj7SA85DWTwjXG2uJG9GvjyVAIBf3mXNn2q7EBWTgBCl5exk2y4AbyZNiLTDXSZ1uDdXa9eS8safx87tOwHwfmQykRrzDZUWMp4newMksnGbaS5DiKqQgBCl/XGQfQDOdxHZVW20A4XHOPongDPu7mrjNaDc8R8leq+pbVBkZ7Wxirzpc5vpPtIOHZHNTKLKJCBEaRczTPvaBwfQQm2zB/v3YfqMHUn4DWrjNaC88RdeIDMPIJCAqk49aAgIbme6cPIsF9RGISogASFKOXumrH1rKiuNqHemM+O56Wys6V2p9FFMnbSGPEA3fjJDa7IJpj5UNP6kROpkY1BaIqlqTYgKSECIUgKCO6mlKrrCqR0b2PjJBn5JUduqT39gGeNuHcs2PaAbyuJnqjuBWx/ySPulEuP3D6SmG5Y0eQfio9aEqIAci0mUdmAW7UesIY9RrElcWM6xiMqSyPLbezP3Txi6KonFt6ntFpZjGTnT6a7hdCm1Pd7swhH27D1KmuXoEcHjWLNtLpFlTvRaP4aKjqekocrHYip//LlnDrIv+mQlxx/Ni+2H8FEejPwoiQW3qu1Vc/bDAfR55Sj0Xkj0xlHUwlYr8TciaxCitBu60weA3UTHqI11IY9jX5nWODR/dpvDQRfOpDd2cTSqrIWrFe8A0y6eQF6h0laRtLOcBXD2oIxlvqL88W/7xRwOrfpUYvydCe9rurRnf003NqWxb7fpPry7dZFwEFUmASFKazqQoQMA0li+Kqr0kUNrnTdDX17Bsg+0fjax84Oh6AD07nQe0Lly3yj29iEQgGOcSlAby5d28qTpMYdUdpK+vPGvYON3hzgam0Ti/zYx676Kxu/MwCEDAUj7cClROWp7Ffy5mnd/AQhk5NA62XAlrnfqwZmEMBqNRuP+mcZO5oO+zdqvNlYkwbjsNtNB4578Tm2zVsmD3RkzjXueCjUdhO6upcZEtVlTyRiGrrqgNpYj17h1ovnAhK8fURsVlR1/FRUcNM7qZD6o30sH1dZKumDccL/5wH33f2KsyjMghIWsQQhtPWaweLgO0PPR+PvZqHVIiL+Mjsg31vGQDoh5lUlLT6odNAQy7AHTJHD0m+8QXdnNTKeXsXgX9fupu1E40982rTXpV4/h0e1V/QaDnuj/jmHGLwCdmTVP5h5E9UhAiDLoiJy3jknBgH4fM24fwsIDlTwyaF4aF2rrXBAWjcJ5dfsM2gHH5j9ZqQPQed/3FEOdAf0aHvrPTvQVhYQ+moVPLTAdAPC2GTwaonb46+huW8K2F0wH3Nv5ZDeGvRld8fgB8hLZ+NjN5qPA6hj47jomVfU4WkKYSUCIsjUNZ9aOTTwUbDqA3LsjbiB8xKtsjEnTnPjN058kaukUIkOHsDwNwJsWZU7GVkPbqSx/obPpAHRjFnBMYww2mkYy1zx/od8ykc63T9cee56eU19NJ/If5kOb64ayxvwJvj61m/wpG8ebZlKi3xlC538OYe6nR0nTmJcoee57M+OrNEBHn9e3V+NAf0KUkN1cRcUK9UR/OIVJ86NsD9eg8y4+N0FeWprtJ9y2o1i2ei4Dg8s7kpNlN9H2zPrpe9PaSoUSWX53b+bGgO6+tUS/UfGxovT/t4CH7l1ss5lJ18p8Ws5CPWnF+59WtAuqqjrjrzr9gWVMnfwqUdZPvrM33uYxVu+5F6JisgYhKtZIR/jktUTHfs+aF0bRx7Lg0aeRlmL60RcCuvb0eeBF1nx/msTvF9bRAiqQSSsW0gfQfzqF6ZU4IY7uxhlsjf2FNS8MpZO3aUx687gt4aDrGsmTH3zPyXJ3Qa0fuh6PsuZ/p4n66EVG9g40BVue8tw30tHptqks2HGIk3X23Iu/G1mDENWWdykN/VUAZ3TNdHV2/odaV5iH/rLetCtrQx3eza+9hWmePg29ecXH2cUbnXrIDiFqgQSEEEIITbKJSQghhCYJCCGEEJokIIQQQmiSgBBCCKFJAkIIIYQmCQghhBCaJCCEEEJokoAQQgihSQJCCCGEJgkIIYQQmiQghBBCaJKAEEIIoUkCQgghhCYJCCGEEJokIIQQQmiSgBBCCKFJAkIIIYQmOaOcsBNZxB07QHy++apLCDeF+JnOv3ydyErex/4L5vOE4kbHTj3wc1I6CWFHJCBEDeSTpc8yndtZg3NjT9wqtQDMJ+7bcQz7+U8AvAKmsejB0YS5qP3qSVE+WdllP04aueHlUv4DzYp/n0c+WsnxIqBxH54ZNY+xrd3UbkLYFQkIUX3nVzLs/feJU+tWnJsP4N9DnmNkmQtD63DwpG+/N3jttq6U1bteHJpJ2NZdatWWUwgjb5vHlIjWpcaed3YlY1e+z/Ei8Ap4lhXj76NNI6WTEHZIAkJUW97+6fTcEaWWS3MI4ZnJnzC2pdoA6P9k7+lk8gG3gJvo6VX+J/H6cHzHYO7fn6yWNXkFvMiKh4fSpnh2L4vjhw+QXHR9bjYT1zcJCFFthzffwtjDWeZrnoS170sbJ8AQx+6zMWQVWnX2e5E9jw7Fy6qUZ4jn8J/xWO7BrUUPwvzcSi9A87NIzzVPTji44eXqRN6lP9mfkIx360g6epR0tdRNvZ3xC+pBx+ZK6BRmkW6wTHaUxQk3nRvOXGTrsjuYU5wPTri5eqOzXC1MI9kyNjO/np/w9d0h5nbrv+WEm6sbzja7huSTHn+AwxmmDVhurW6iZ0sn8gwXS54/82Ou2riFqDkJCFFNyaxdPJg3081XHYayZM6L9LU0G6J4ftF0vrYsz6zbs2NYu+k/vJlw0dK7mLPrAOY8Mo9BzUtqezeEMyXWfMWjD4McDvD1pXzAj4kPf8GUIMhLj2LR+plsvFR6Aerm9zDvjXm8eE6jUms+XtP4eupo/NjHnDlT2Vqk1ktkHZrJ0K27sDwVOAxgyUvz6OsAyVEPMOgH09wK9GDOf5YyzJwuWfHreX7TW+w1WG5o4hX6OINS3mdthrlgDle3Ko1biJqT3VxFNZ0h7pLV1VZdCLW6iksIoa5W14tyTb8N+3h+8XjNcADIy97F80tnWi00k4lPteqQsc8cDgAhtPEBzq9n7JLpmuEAkJW8krEfrifOvJCPv2BZYJfNza+raSGbHk+sJRys61bcus3mmdZWhaJ44s1pEZdi9becWtPGEg5HZjJ0delwAEiPtQoHwM8vFK+qjluIWmCXaxAbP5inlkQdc3F1Z/CYKWq5bMoEtc1mFYD09Yxd/BaHLdf9XmTPo33Za725pnEfnhnxLMMCdOjPfsqcz95nv3kZ7xfxCV8PCoGiKJ6fM52vLfeDeZOLiw7nZqNZ8XBH1r4+no3m/EE3lEWjnqZnM0iLfZ0p23dh+XP9h/zKonAn0uOjOFy8AM4n+fdFvBlfEljOLaax8fHRpnkEZYK6/92/sqhn6XmS5N0PMOgnywI8hGemfMLYFvGsWHQvSyx/q/U89o8fgHNRDK9Zjxkn2oQ8wcQbnIj99UPWnrcNz0HDonmtG1UbdyXI/1n96HPHcALa2nycslt2GRDvzX5CLYk6FtAutEoBoW6mCes2j4eCTQvOtJSdbDoYRZzVHET/u39gUat1DFqxsniB3TPyC167sXFxn9hvRjHliHmBZ5mzSHifQStLboPX42x9/OHivYDyoqfTc7tlHJ6MvH8DEwMsnXPZvWEwr5lv7Ba2mp9HdLU0AhD381QmfruvePOQOslsO0HdmimPf85Ejcn2vR+HM6X4A745IHS7+Pf8mewxV9vc9Dlb72hd6rnr2O9zNt1mWQW5yMb37+C185bWEJ6Z+gljrSdvKjHuypD/s/oxeOwUCQhxfbOdoC6fV8hitj3YB73N9vgKmLelO/88mf7fHjAXS+YcLGzmJyoSupjDo/oUX42LGs/IH2KKv9/g1XYem8YMwKt4IatOUA9gySvzSuZZLIoO8Nr8yWwsnou+j7WzniXs5H+5ad2nxZPww+6PZk4ndcyRvPbCQgaV5KRt2Fjuq6S5EuMWonbIW0pUQzKHkysRDg6e9O23mm2j+pi+G2C1Ld+0R48ffmX9BITgB8SetYQD4NCDMKtwAOU+HdzwUu/H6qdvQLC5Yz5x3z7AMOuFbMhCtpVayB7ncIrVVa9Q2lhdtYiLeqskHAC3kEjCgOSzh4vDAXoQZlmzUZ8Hq3CAiyRnWl31Nj0PJpUdtxC1Q9YgRDXs4/mXppbMC+h6MCzAshjzpGOHjvh5hNEzyNNml870CtYG8jIuku/hafVFs2TWvj2YNy2T4Rp76NisyThE8tqMhQyy+gZ2VkYWbh7WX13L4vCORxm7v2RNxrKGo37BjQvruX/JWxw3X1U3UeVd+pOvv5nJnNj44hoOPZjz9FKGeZS9JqDuHjzoX5t5rYvpr6t7RJXM7VRh3ELUEgkIUXUVTVCXJWMbE99+lf2WT9AObnQM6k+oC+jT9vDzhSzC7viWFTd5mtqVCWp1AQ3Ayf/Sf92nJbuYNvKjZ+se+Dnlknx2H/v1Towc8y3PtwfIYv/m8Uw8bLVAV7/XALh1XcimASGlJqgrZr2wL2OCGuDITMI+s75f8xiK9CQbbNfMTBPUVRy3ELVEVkxFleUlHrc5vEaYXyUXSh5DmXNHn5IvyxVlcTx+G1uPbWPPBdOxjvbvnslWy0L17PGSvaCAngEdra6ZtZ/Gom5W+5gWJrP/5Da2HtvFfn2WadL3s/9yuAhI386bNgtZTMeTyk4m2erHr7np/o4nH1H6lsOlD8+ML1kTIPdPYq12VW3jF1Ly5bUu/2ZOgPWeUOYxKOEAIYQGVH3cQtQWCQhRZcet5wUsC7FK8uu9mG1jnmWQV+kNI266SCaOeJFB5m9Gp5+NKdl7idaEBpbevRScCBv2CV8PGU1PV7XdCbcW9zFnzOOEOQCp8cWbi8pm+TsXiU2u4PAaTp608RvKM//6nP0zFtsefO/sYfZbdQ3zs154ezLs4R0s6hSCm9V/oHPz+3imi1XYOoUR5lXVcQtRe2QTk6g/xUdJrcXDQ1gOR2E5PIW9Mz8HVPrIt0L8dSQghBBCaJJNTEIIITRJQAghhNAkASGEEEKTBIQQQghNEhBCCCE0SUAIIYTQJAEhhBBCkwSEEEIITRIQQgghNElACCGE0CQBIYQQQpMEhBBCCE0SEEIIITRJQAghhNAkASGEEEKTnA9CUZCdSYGzOy6OaotZgYGE49Gk5LjTqnMoQa62HQuyMzEUWq454uLhgtIDgx5cdKX/QEF2IqeOJlDQPJTQdl44WsV3qXEVFWAwgIv139eqWep6AwU2RauxFRVgyLYdU0F2Jri4lxpD+Y/NTOP+aiQvk8wrSq2RC+7Fj7MAQ4bV47NpUxQYyMxz1G5X/o5jE3dcyjiLUanXo6TFZiwuOtvn0NTF/B4q9KLtDaF4l/E3bORlYnAo/fcqfp3KeD6KCkg7FcPpS46a72NLnzJfR433WlljsalpvJZlPc8F+kxw1Xj+1NfbwQV3rTFSyccpytRwzpw5c9Ti39aVvbwz63U2p7dmYJiP2orhxHrmLtzEWV0b/Bqd4/sNS9nXsA+9ghoX9/l99fPsyGqOU84JDn/7CR99l0nnPqG4NbD0OMDK16PxvSWUkhNUGjj12Rxmf5GIZ4AvJH/DhxtOEXRrV5oX3+/j7HQYQndfcyFlO7M/z6Z/d//ie9GsAeQmE3vsBCnp+9j49i4u+TalML0AD39vGltu994JQq3G9PvqlzjkdzshVmfRrPixmSR8/jzT1/2GW49baONi21YdBeePEROXRPqBT5i7J4Vg1wLSC93w97Tc+QFWvrKDbM+GZMftZ+fWtXytv4FbO7gr92Tgtw+mMXdHKiGR4Xgr4z739Uss+8MD3dVU0pOPsmP9ck60GECYt22/8t8nl0n4/RiJ6akc/PxDEtvaPoc276EGSXy7fjk/FN7ATW3Usdo69/VLzNrrxh3d/WloKWZH8c4Lq7n8j7Jep1TS01OV5wpIi+Ld+e+xL9+bNs0zOfTpcn4y9uKfVu9jKnodU7Yz++UNGLr0J0RnKmm/Z2xrxa9leirp6fHsXvMBh71voXsrZcF9Zj3PzVvJQade9Cv1x61e7+Sj/PrNBlZ9m0hweDe8rc/Kp/E4N8X50ivMR/uDjSilVDb/nWX+sAfuncPA89/wm/qJtSiGzatS6D97AU8OjiTi5uE8OXsJ/+6r/mM7EhzWl4iIuxnx+Dwm+EbxxWGli+qP9byb0p83Zj/NPTf3pd/gp5k/ezTt1H7V1SSQrhF9iYgIxQsP2psvqyOvWCUeW1EMe4535eUJvvwUdVpprB5H/3AiIvoS0d4DmoWaLnfwsu3kbH6Md4zmyefGE/TDl8TY9oCLUexmNPNvPsfOXw1qKwBe7fua7v/m4Uy+zZfYUylql/LfJ3jRLsJ0H+2bKU1a76EXp9Fu31tsPqP01XJiExv/sFwxELNhDynmhbMty+tk/rF5rtLZs3oX3g+/xazRdxMRcTdjnnuLJ/so74bKvI6ecHDJ20Rnqw1lK34tI/oSeOEnUrrPYHI3NQAg9odYIp56At9fd5GgNmL1et88nDFT5/HawEyWrtlrtZas9TjnMSJ7OUv3ab/2ojQJCIuiGL7Y58vAXoH07wM7v1MWDOdPERsYQT9Xq1qBAUOe1fVSDKTpoanG6rO1c6dO0a5nJDb/Jnb/ymg/tsyoLZzrPoCgLv3pevxLokstQP8ChnQycCz1KTH2qz343twX31v6Q9QuzintAKd/fI9VK99j1cqFzN4GgyNb2Xao6H1SHq33kEMgvbo5EnOs4vvpOvge0jZv4lwRcHoLm53vZ2SA2gsgk4NbLI/jPfbYhM8pTuaE06+tda30+61Sr2PLe3j2Xlj71hbTmKrAcPBt/ns4nEcHB6pNcPEbNl/oxW1tu9K/Yyw7D1a8QHfpfg+9zkVbfSjQepwuhPdsR8wfsdZFUQ67Xwz9VQp+/YaD7cLx1Wdi6BCO1y9fEmv9pm8IjoUFttvxDy9n7jfqP7bln3Mhs5+bwa7mkxhxg9JF4djQkYKC8v8JSm+HrUUNKbUw1VbRYzvN7h+ge5gjmRlehHVKY+cP6dYdNESzdOpMdqWp9SrSR7N55XusWjyTp+buwXvsaEKt26/sZefxULoHZJKZF0pvzyh2HbHuYNKq+2hGjBjNiBGTePRO2Lwh2uY1r/B9Uh6t9xBAEbjrKrE+1zSSh3udYl1UDF9uTmfw8K5qDzN3Qm+zPI7R9PKzbnOEqxpjsFH519Gl+9M8GxbNsi8S1aayXfyGRZ/D2GnD8dV4XydE7YIu4ZCRiUdYVxJ3R5GpdlIVpZFR4GL1IauMx1kI7joPtSrKoPHy/B2lsCsqh14dDcQejyH2tCNhHRPYab0q6tOPfrlbWPlbRW9Vd7oPf4IJD09nQjcXvILa2a4ZaPCO6Ifhq+VE60tqaWcSsY6MoLZtOX26ZFXfcDKWgubqxvFq8gml3ZXTnLJsKiiK5Y+z3nirm0gqeGwFB78kJqg7HokxxB6PId23Ky4Hd5FQ7gI0nIcXzmFATR+KLpwRDz/BhCkT6OXsQVBr22f93He7MISFYjgeQ+zxWOjUlYTvo2yeYwCXpu64e5h+giLC8TqXQEl2VeJ9kp1OZgGAgRx17VLrPZQWxcaDvtzcvaJ3iYl75Bja7XubwzeOJtx6TUTRVFfyOGwntsO5ucNvrNp2umThmZ1IglVAV/V19B08jX4nFrDylNqioSiRL5f9RNiUp7XHf+U3dh5vR69mp0zP8SVfern8ys4ytnKZGDj12Zec7t7f6kOB1uOMZd0357itr7r6JMoiezEBHFnO9OgIFo6z+kR2ZS+LXk9gxMujCbLUsmP5ctVydp8DHArAIYiB459gQNuSf+7oZTM4d88C7vE1/zO8vgzHcfMYYJlc5jeWvnyOwbOHU1wCDCe2sHRtFAlFjlBUQNP29zNtfF+8LRFelMieJW/xheVve0Ty7H+UT2DntvDCwihymliWCF4Mfmom/YvnUX9j6ZTf6LHkacJLbgWA4chq5n4cTY6DIxRB2L3zmKAstMp/bOnsen0JTJzDAM+S2yR8NoPNvnP4d5/KLQDLdfBtxkVHsObRCKVBeU6TtjB7LTz6gvl6UQyrXvqNXq9MIrT4+TLw25I5JN+9gBHBpsq5L2Ywe2+B1Z5iLnR/cCZjupjHXon3ScEfq5m9NpocB3Dyvodp0+60eZ3V91CBcztGPvw0/ZT9ClTnvpjBF74LmNwdyCugwNm0Cc3mNTGLXjaBpfHuuFgeq/cAZk27k+IMLkonevVbrD1pKH4f3zb2Ce7p4FL51/HcFl740pf5ltci+zeWvrwFv2nqWGzHd2r9FOZGg3vxexS4YTTvjDa9IzN3zuFdpjBroNW8yZn1TN8RxPwpfc1rur+xdOpqYl0t7ylHgiLGM3lwqO2HMeVxFuBF/1EzGGF5PUWFJCCEEEJokk1MQgghNElACCGE0CQBIYQQQpMEhBBCCE0SEEIIITRJQAghhNAkASGEEEKTBIQQQghNEhBCCCE0SUAIIYTQJAEhhBBCkwSEEEIITRIQQgghNElACCGE0CQBIYQQQpMEhBBCCE0SEEIIITRJQAghhNAkASGEEEKTBIQQQghNEhBCCCE0SUAIIYTQ9P+KDZZse5t7rAAAAABJRU5ErkJggg==" alt="Grupo PérezDíaz" class="logo-grupo">
     <h1>Administración</h1>
     <p class="sub">Acceso solo para usuarios administradores</p>
     <label class="campo"><span>Correo</span><input type="email" name="email" required autocomplete="username"></label>
@@ -519,7 +548,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 
 <div id="adm" class="oculto">
   <aside>
-    <div class="marca"><i>🌿</i>Portal · Admin</div>
+    <div class="marca"><i style="background:#fff"><svg width="26" height="21" viewBox="0 0 150 120" aria-hidden="true"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></svg></i>PérezDíaz · Admin</div>
     <nav id="menu">
       <button data-sec="resumen" class="activo">📊 Resumen</button>
       <button data-sec="fichajes">⏱ Fichajes</button>
@@ -791,7 +820,7 @@ $('#adm-empresa').addEventListener('change', (e) => { A.empresaId = e.target.val
 
 const SECCIONES = {
   resumen: ['Resumen', verResumen], fichajes: ['Fichajes · registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
-  combustible: ['Depósito de combustible', verCombustible], nominas: ['Nóminas y contratos', verNominas],
+  combustible: ['Combustible · contadores', verCombustible], nominas: ['Nóminas y contratos', verNominas],
   trabajadores: ['Trabajadores', verTrabajadores], catalogos: ['Empresas y catálogos', verCatalogos],
   importar: ['Importar desde Excel', verImportar],
 };
@@ -839,10 +868,10 @@ async function verResumen() {
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>En jornada</h3>${dentro.length ? dentro.map((f) => `<div class="linea-fichaje"><span>${esc(nomTrab(f.usuario_id))}</span><span class="suave">desde ${fmtHora(f.momento)}</span></div>`).join('') : '<p class="suave">Nadie en jornada ahora mismo.</p>'}
         ${sinFichar.length ? `<h3 style="margin-top:1rem">Sin fichar hoy</h3><p class="suave peq">${sinFichar.map((p) => esc(p.nombre)).join(', ')}</p>` : ''}</div>
-      <div class="card"><h3>Depósitos</h3>${deps.length ? deps.map((d) => {
+      <div class="card"><h3>Stock por contador</h3>${deps.length ? deps.map((d) => {
         const bajo = d.aviso_l != null && Number(d.stock) <= Number(d.aviso_l);
         return `<div class="linea-fichaje"><span>${esc(d.nombre)} ${bajo ? '<span class="chip rojo">Nivel bajo</span>' : ''}</span><b>${fmtNum(d.stock, 0)} L</b></div>`;
-      }).join('') : '<p class="suave">Sin depósitos.</p>'}</div>
+      }).join('') : '<p class="suave">Sin contadores.</p>'}</div>
     </div>`;
 }
 
@@ -872,6 +901,12 @@ async function verFichajes() {
     if (f.usuario) q = q.eq('usuario_id', f.usuario);
     return q;
   });
+  // descansos (almuerzo/comida) del periodo: se restan de la jornada
+  let qd = sb.from('descansos').select('usuario_id,fecha,tipo,minutos').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
+  if (f.usuario) qd = qd.eq('usuario_id', f.usuario);
+  const { data: descansos } = await qd;
+  const desc = {};
+  (descansos || []).forEach((d) => { const k = d.usuario_id + '|' + d.fecha; (desc[k] ||= []).push(d); });
   // agrupar por trabajador y día
   const grupos = {};
   datos.forEach((x) => { const k = x.usuario_id + '|' + diaLocal(x.momento); (grupos[k] ||= []).push(x); });
@@ -893,29 +928,32 @@ async function verFichajes() {
     if (l.some((x) => x.verificacion === 'fallida')) incid.push('<span class="chip rojo">Cara no coincide</span>');
     if (l.some((x) => x.verificacion === 'no_comprobada')) incid.push('<span class="chip ambar">Identidad sin comprobar</span>');
     if (l.some((x) => x.verificacion === 'sin_referencia')) incid.push('<span class="chip">Sin foto en ficha</span>');
-    return { uid, dia, l, ms, tramos, incid };
+    const ds = desc[k] || [], minDesc = ds.reduce((t, d) => t + Number(d.minutos), 0);
+    return { uid, dia, l, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid };
   }).sort((a, b) => (b.dia.localeCompare(a.dia)) || nomTrab(a.uid).localeCompare(nomTrab(b.uid)));
   A.fichajesCache = datos;
 
   const total = filas.reduce((s, r) => s + r.ms, 0);
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
-      <th>Fecha</th><th>Trabajador</th><th>Fichajes (pulsa para ver foto y mapa)</th><th class="num">Horas</th><th>Incidencias</th></tr></thead><tbody>
+      <th>Fecha</th><th>Trabajador</th><th>Fichajes (pulsa para ver foto y mapa)</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th></tr></thead><tbody>
       ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td>${esc(nomTrab(r.uid))}</td>
         <td>${r.l.map((x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}">${x.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}</button>`).join(' ')}</td>
-        <td class="num">${fmtDuracion(r.ms)}</td><td>${r.incid.join(' ')}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td colspan="3">Total (${filas.length} jornadas)</td><td class="num">${fmtDuracion(total)}</td><td></td></tr></tfoot></table></div>`
+        <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${d.minutos}′`).join('<br>')}</td>
+        <td class="num">${fmtDuracion(r.ms)}${r.minDesc ? `<div class="peq suave">de ${fmtDuracion(r.bruto)}</div>` : ''}</td><td>${r.incid.join(' ')}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td colspan="4">Total (${filas.length} jornadas)</td><td class="num">${fmtDuracion(total)}</td><td></td></tr></tfoot></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
 
   $('#ff-res').onclick = (e) => { const b = e.target.closest('[data-fich]'); if (b) detalleFichaje(datos.find((x) => x.id === b.dataset.fich)); };
   $('#ff-csv').onclick = () => {
-    const filasCSV = [['Empresa', 'Trabajador', 'DNI', 'Fecha', 'Entrada', 'Salida', 'Horas', 'Incidencias']];
+    const filasCSV = [['Empresa', 'Trabajador', 'DNI', 'Fecha', 'Entrada', 'Salida', 'Horas tramo', 'Descansos del día (min)', 'Horas netas del día', 'Incidencias']];
     const VER = { fallida: 'cara no coincide', no_comprobada: 'identidad sin comprobar', sin_referencia: 'sin foto en ficha' };
     const emp = A.empresas.find((x) => x.id === A.empresaId)?.nombre;
     filas.slice().reverse().forEach((r) => {
       const p = A.perfiles.find((x) => x.id === r.uid) || {};
-      r.tramos.forEach(([e, s]) => filasCSV.push([emp, p.nombre, p.dni, fmtFechaCorta(r.dia + 'T12:00'),
+      r.tramos.forEach(([e, s], i) => filasCSV.push([emp, p.nombre, p.dni, fmtFechaCorta(r.dia + 'T12:00'),
         e ? fmtHora(e.momento) : '', s ? fmtHora(s.momento) : '',
         e && s ? ((new Date(s.momento) - new Date(e.momento)) / 3600000).toFixed(2).replace('.', ',') : '',
+        i === 0 ? r.minDesc : '', i === 0 ? (r.ms / 3600000).toFixed(2).replace('.', ',') : '',
         [e, s].filter(Boolean).map((x) => [x.manual && 'manual', x.sin_conexion && 'sin cobertura', x.lat == null && 'sin ubicación', VER[x.verificacion]].filter(Boolean).join('/')).filter(Boolean).join(' ')]));
     });
     descargarCSV(`registro_jornada_${f.desde}_${f.hasta}.csv`, filasCSV);
@@ -1023,23 +1061,24 @@ async function verPartes() {
   });
   const chip = { enviado: 'azul', validado: 'verde', rechazado: 'rojo' };
   const totH = datos.reduce((s, p) => s + Number(p.horas || 0), 0);
+  const totD = datos.reduce((s, p) => s + Number(p.desplazamiento_min || 0), 0);
   // resumen por cliente y finca
   const res = {};
   datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
 
   $('#fp-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" id="fp-todos" style="min-height:0;width:auto"></th>
-    <th>Fecha</th><th>Trabajador</th><th>Cliente / Finca</th><th>Tarea</th><th>Máquina</th><th>Horario</th><th class="num">Horas</th><th class="num">Cantidad</th><th>Observaciones</th><th>Estado</th><th></th></tr></thead><tbody>
+    <th>Fecha</th><th>Trabajador</th><th>Cliente / Finca</th><th>Tarea</th><th>Máquina</th><th>Horario</th><th class="num">Horas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th>Estado</th><th></th></tr></thead><tbody>
     ${datos.map((p) => `<tr><td>${p.estado !== 'validado' ? `<input type="checkbox" class="fp-sel" value="${p.id}" style="min-height:0;width:auto">` : ''}</td>
       <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td><td>${esc(nomTrab(p.usuario_id))}</td>
       <td><b>${esc(p.clientes?.nombre)}</b><div class="peq suave">${esc(p.fincas?.nombre)}${p.fincas?.municipio ? ' · ' + esc(p.fincas.municipio) : ''}</div></td>
       <td>${esc(p.tareas?.nombre)}</td><td>${esc(p.maquinas?.nombre || '')}</td>
       <td style="white-space:nowrap">${(p.hora_inicio || '').slice(0, 5)}–${(p.hora_fin || '').slice(0, 5)}</td>
-      <td class="num">${fmtNum(p.horas)}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
+      <td class="num">${fmtNum(p.horas)}</td><td class="num">${p.desplazamiento_min ? p.desplazamiento_min + '′' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
       <td class="peq">${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}</td>
       <td><span class="chip ${chip[p.estado]}">${p.estado}</span></td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}">✗</button>` : ''}</div></td></tr>`).join('')}
-    </tbody><tfoot><tr><td colspan="7">${datos.length} partes</td><td class="num">${fmtNum(totH)}</td><td colspan="4"></td></tr></tfoot></table></div>
+    </tbody><tfoot><tr><td colspan="7">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
     <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
     ${Object.entries(res).sort().map(([k, r]) => `<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${fmtNum(r.h)}</td><td class="num">${r.c ? fmtNum(r.c) + ' ' + esc(r.u) : ''}</td></tr>`).join('')}
@@ -1060,9 +1099,9 @@ async function verPartes() {
   };
   $('#fp-validar').onclick = () => { const ids = $$('.fp-sel:checked').map((c) => c.value); if (!ids.length) return toast('Selecciona partes', 'error'); cambiar(ids, 'validado'); };
   $('#fp-csv').onclick = () => descargarCSV(`partes_${f.desde}_${f.hasta}.csv`, [
-    ['Fecha', 'Trabajador', 'Cliente', 'Finca', 'Municipio', 'Tarea', 'Máquina', 'Inicio', 'Fin', 'Horas', 'Cantidad', 'Unidad', 'Observaciones', 'Estado'],
+    ['Fecha', 'Trabajador', 'Cliente', 'Finca', 'Municipio', 'Tarea', 'Máquina', 'Inicio', 'Fin', 'Horas', 'Desplazamiento (min)', 'Cantidad', 'Unidad', 'Observaciones', 'Estado'],
     ...datos.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.fincas?.municipio, p.tareas?.nombre,
-      p.maquinas?.nombre, (p.hora_inicio || '').slice(0, 5), (p.hora_fin || '').slice(0, 5), fmtNum(p.horas), p.cantidad != null ? fmtNum(p.cantidad) : '', p.tareas?.unidad, p.observaciones, p.estado]),
+      p.maquinas?.nombre, (p.hora_inicio || '').slice(0, 5), (p.hora_fin || '').slice(0, 5), fmtNum(p.horas), p.desplazamiento_min ?? '', p.cantidad != null ? fmtNum(p.cantidad) : '', p.tareas?.unidad, p.observaciones, p.estado]),
   ]);
 }
 
@@ -1083,11 +1122,11 @@ async function verCombustible() {
       const bajo = d.aviso_l != null && Number(d.stock) <= Number(d.aviso_l);
       return `<div class="kpi"><span>${esc(d.nombre)} · ${esc(d.combustible)}</span><b style="color:${bajo ? 'var(--rojo)' : 'var(--texto)'}">${fmtNum(d.stock, 0)} L</b>
         <span>${d.capacidad_l ? `de ${fmtNum(d.capacidad_l, 0)} L` : ''} ${bajo ? '· nivel bajo' : ''}</span></div>`;
-    }).join('') || '<div class="aviso">Crea un depósito en Empresas y catálogos › Depósitos.</div>'}</div>
+    }).join('') || '<div class="aviso">Crea un contador en Empresas y catálogos › Contadores.</div>'}</div>
     <div class="filtros">
       <label>Desde<input type="date" id="fc-desde" value="${f.desde}"></label>
       <label>Hasta<input type="date" id="fc-hasta" value="${f.hasta}"></label>
-      <label>Depósito<select id="fc-dep"><option value="">Todos</option>${(rd.data || []).map((d) => `<option value="${d.id}" ${d.id === f.deposito ? 'selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></label>
+      <label>Contador<select id="fc-dep"><option value="">Todos</option>${(rd.data || []).map((d) => `<option value="${d.id}" ${d.id === f.deposito ? 'selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></label>
       <button class="btn mini" id="fc-ver">Consultar</button><span class="crecer"></span>
       <button class="btn mini ambar" id="fc-recarga">+ Entrada de gasoil</button>
       <button class="btn mini borde" id="fc-csv">Exportar CSV</button>
@@ -1106,7 +1145,7 @@ async function verCombustible() {
 
   const movs = [
     ...ent.map((r) => ({ t: 'Entrada', f: new Date(r.fecha + 'T12:00'), dep: r.depositos?.nombre, quien: r.proveedor || '', maq: '', l: Number(r.litros), extra: [r.albaran && 'Albarán ' + r.albaran, r.precio_litro && fmtNum(r.precio_litro, 4) + ' €/L'].filter(Boolean).join(' · '), obs: r.observaciones, id: r.id, ent: true })),
-    ...sal.map((s) => ({ t: 'Salida', f: new Date(s.momento), dep: s.depositos?.nombre, quien: nomTrab(s.usuario_id), maq: s.maquinas?.nombre || '', l: -Number(s.litros), extra: [s.horas_motor != null && fmtNum(s.horas_motor, 1) + ' h', s.km != null && fmtNum(s.km, 0) + ' km'].filter(Boolean).join(' · '), obs: s.observaciones, foto: s.foto_ruta, sc: s.sin_conexion, id: s.id })),
+    ...sal.map((s) => ({ t: 'Salida', f: new Date(s.momento), dep: s.depositos?.nombre, quien: nomTrab(s.usuario_id), maq: s.maquinas?.nombre || '', l: -Number(s.litros), extra: [s.lectura_inicial != null && `Contador ${fmtNum(s.lectura_inicial)} → ${fmtNum(s.lectura_final)}`, s.horas_motor != null && fmtNum(s.horas_motor, 1) + ' h', s.km != null && fmtNum(s.km, 0) + ' km'].filter(Boolean).join(' · '), obs: s.observaciones, foto: s.foto_ruta, sc: s.sin_conexion, id: s.id })),
   ].sort((a, b) => b.f - a.f);
 
   // consumo por máquina
@@ -1131,7 +1170,7 @@ async function verCombustible() {
         <p class="suave peq">Para cuadrar con la varilla/medidor, registra una entrada con litros negativos como «ajuste de inventario».</p></div>
     </div>
     <h3>Movimientos</h3>
-    ${movs.length ? `<div class="scroll"><table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Depósito</th><th>Trabajador / proveedor</th><th>Máquina</th><th class="num">Litros</th><th>Detalle</th><th></th></tr></thead><tbody>
+    ${movs.length ? `<div class="scroll"><table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Contador</th><th>Trabajador / proveedor</th><th>Máquina</th><th class="num">Litros</th><th>Detalle</th><th></th></tr></thead><tbody>
     ${movs.map((m) => `<tr><td style="white-space:nowrap">${m.ent ? fmtFechaCorta(m.f) : m.f.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td>
       <td><span class="chip ${m.ent ? 'verde' : 'ambar'}">${m.t}</span>${m.sc ? ' <span class="chip">sin cobertura</span>' : ''}</td><td>${esc(m.dep)}</td><td>${esc(m.quien)}</td><td>${esc(m.maq)}</td>
       <td class="num" style="color:${m.l < 0 ? 'var(--tierra)' : 'var(--verde)'}">${m.l > 0 ? '+' : ''}${fmtNum(m.l)}</td><td class="peq">${esc(m.extra)}${m.obs ? `<div class="suave">${esc(m.obs)}</div>` : ''}</td>
@@ -1144,16 +1183,16 @@ async function verCombustible() {
     if (be && confirm('¿Borrar esta entrada de gasoil?')) { const { error } = await sb.from('recargas_deposito').delete().eq('id', be.dataset.borrarEnt); if (error) return toast(msgError(error), 'error'); verCombustible(); }
   };
   $('#fc-csv').onclick = () => descargarCSV(`combustible_${f.desde}_${f.hasta}.csv`, [
-    ['Fecha', 'Tipo', 'Depósito', 'Trabajador/Proveedor', 'Máquina', 'Litros', 'Detalle', 'Observaciones'],
+    ['Fecha', 'Tipo', 'Contador', 'Trabajador/Proveedor', 'Máquina', 'Litros', 'Detalle', 'Observaciones'],
     ...movs.slice().reverse().map((m) => [m.f.toLocaleString('es-ES'), m.t, m.dep, m.quien, m.maq, fmtNum(m.l), m.extra, m.obs]),
   ]);
   void maqs;
 }
 
 function nuevaRecarga(deps) {
-  if (!deps.length) return toast('Primero crea un depósito', 'error');
+  if (!deps.length) return toast('Primero crea un contador', 'error');
   modal(`${cabModal('Entrada de gasoil al depósito')}<form id="f-rec">
-    <label class="campo"><span>Depósito</span><select name="deposito_id" required>${deps.map((d) => `<option value="${d.id}">${esc(d.nombre)}</option>`).join('')}</select></label>
+    <label class="campo"><span>Contador / depósito</span><select name="deposito_id" required>${deps.map((d) => `<option value="${d.id}">${esc(d.nombre)}</option>`).join('')}</select></label>
     <div class="grid2"><label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${hoyISO()}" required></label>
     <label class="campo"><span>Litros (negativo = ajuste)</span><input type="number" step="0.01" name="litros" required></label></div>
     <div class="grid2"><label class="campo"><span>Precio €/L (sin IVA)</span><input type="number" step="0.0001" name="precio_litro"></label>
@@ -1424,7 +1463,7 @@ async function verTrabajadores() {
       <td>${p.correo_personal ? esc(p.correo_personal) : (p.rol !== 'admin' ? '<span class="chip">sin indicar</span>' : '')}</td><td>${esc(p.dni || '')}</td>
       <td class="peq">${A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ') || (p.rol === 'admin' ? '<span class="suave">—</span>' : '<span class="chip rojo">ninguna</span>')}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
-        ${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : ''}${p.rol !== 'admin' && !p.foto_pendiente_ruta ? (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷 Foto</span>' : ' <span class="chip ambar">Sin foto</span>') : ''}</td>
+        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">⛽ Gasoil</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : ''}${p.rol !== 'admin' && !p.foto_pendiente_ruta ? (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷 Foto</span>' : ' <span class="chip ambar">Sin foto</span>') : ''}</td>
       <td><button class="btn mini borde" data-editar="${p.id}">Editar</button></td></tr>`).join('')}
     </tbody></table></div>
     <p class="suave peq">Si un trabajador se registra por su cuenta o se le crea la cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
@@ -1503,6 +1542,7 @@ function fichaTrabajador(p) {
       ${A.empresas.map((e) => { const em = A.empleos.find((x) => p && x.usuario_id === p.id && x.empresa_id === e.id); return `<div style="margin:.4rem 0 .7rem">
         <label class="fila"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''} style="width:auto;min-height:0"> <b>${esc(e.nombre)}</b></label>
         <input name="drive_${e.id}" placeholder="Enlace a su carpeta de nóminas en Google Drive (opcional)" value="${esc(em?.drive_url || '')}" style="margin-top:.3rem;min-height:40px;font-size:.88rem"></div>`; }).join('')}</div>
+    <label class="fila" style="margin:0 0 .9rem"><input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''} style="width:auto;min-height:0"> <b>⛽ Usa el apartado de gasoil</b> <span class="suave peq">(registra repostajes desde la app)</span></label>
     <div class="grid2"><label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p?.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${p && !p.activo ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></label>
     <label class="campo"><span>Rol</span><select name="rol"><option value="trabajador">Trabajador</option><option value="admin" ${p?.rol === 'admin' ? 'selected' : ''}>Administrador</option></select></label></div>
     <button class="btn bloque">${p ? 'Guardar cambios' : 'Crear trabajador'}</button>
@@ -1551,7 +1591,7 @@ function fichaTrabajador(p) {
       const nomCompleto = f.nombre.value.trim().replace(/\s*,\s*/, ', ').replace(/\s+/g, ' ');
       if (!/^[^,]*\S[^,]*,\s*\S/.test(nomCompleto)) throw new Error('Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN');
       const { error: e1 } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto,
-        dni: f.dni.value.trim().toUpperCase() || null, telefono: f.telefono.value.trim() || null, correo_personal: f.correo_personal.value.trim().toLowerCase() || null, activo: f.activo.value === 'true', rol: f.rol.value }).eq('id', uid);
+        dni: f.dni.value.trim().toUpperCase() || null, telefono: f.telefono.value.trim() || null, correo_personal: f.correo_personal.value.trim().toLowerCase() || null, usa_gasoil: f.usa_gasoil.checked, activo: f.activo.value === 'true', rol: f.rol.value }).eq('id', uid);
       if (e1) throw e1;
       const quiero = new Set($$('input[name=emp]:checked', f).map((c) => c.value));
       const tengo = new Set(A.empleos.filter((x) => x.usuario_id === uid).map((x) => x.empresa_id));
@@ -1598,8 +1638,8 @@ const CATS = {
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
-  maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula / nº serie'], ['tipo', 'Tipo'], ['activo', 'Activa', 'bool']] },
-  depositos: { t: 'Depósitos', campos: [['nombre', 'Nombre', 'req'], ['combustible', 'Combustible'], ['capacidad_l', 'Capacidad (L)', 'num'], ['aviso_l', 'Avisar por debajo de (L)', 'num'], ['activo', 'Activo', 'bool']] },
+  maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula / nº serie'], ['tipo', 'Tipo', 'sel:Tractor/maquinaria|Camión|Coche'], ['combustible', 'Combustible (automático)', 'info'], ['activo', 'Activa', 'bool']] },
+  depositos: { t: 'Contadores', campos: [['nombre', 'Contador', 'req'], ['combustible', 'Combustible', 'sel:Gasoil A|Gasoil B'], ['capacidad_l', 'Capacidad del depósito (L)', 'num'], ['aviso_l', 'Avisar por debajo de (L)', 'num'], ['activo', 'Activo', 'bool']] },
 };
 
 async function verCatalogos() {
@@ -1628,13 +1668,15 @@ async function verCatalogos() {
 
   const form = (r = {}) => {
     modal(`${cabModal(`${r.id ? 'Editar' : 'Añadir'} · ${def.t}`)}<form id="f-cat">${def.campos.map(([k, l, tipo]) =>
-      tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false ? 'selected' : ''}>No</option></select></label>`
+      tipo === 'info' ? (r[k] ? `<p class="suave peq">${l}: <b>${esc(r[k])}</b></p>` : '')
+      : tipo?.startsWith('sel:') ? `<label class="campo"><span>${l}</span><select name="${k}" required>${tipo.slice(4).split('|').map((o) => `<option ${o === r[k] ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`
+      : tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false ? 'selected' : ''}>No</option></select></label>`
         : tipo === 'cliente' ? `<label class="campo"><span>${l}</span><select name="${k}" required><option value="">Elige…</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === r[k] ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`
           : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
       <button class="btn bloque">Guardar</button></form>`);
     $('#f-cat').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target; const d = {};
-      def.campos.forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
+      def.campos.filter(([, , tipo]) => tipo !== 'info').forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
       if (!def.global) d.empresa_id = A.empresaId;
       const { error: e2 } = r.id ? await sb.from(cat).update(d).eq('id', r.id) : await sb.from(cat).insert(d);
       if (e2) return toast(msgError(e2), 'error');
@@ -1653,7 +1695,7 @@ async function verCatalogos() {
   };
   const pegar = $('#fc-pegar');
   if (pegar) pegar.onclick = () => {
-    const cols = def.campos.filter((c) => c[2] !== 'bool');
+    const cols = def.campos.filter((c) => c[2] !== 'bool' && c[2] !== 'info');
     modal(`${cabModal(`Pegar ${def.t.toLowerCase()} desde Excel`)}
       <p class="suave peq">Copia en Excel las columnas en este orden (sin cabecera) y pégalas aquí:<br><b>${cols.map((c) => c[1]).join(' · ')}</b>
       ${cat === 'fincas' ? '<br>El cliente se busca por su nombre exacto; si no existe, se crea.' : ''}</p>
@@ -1688,11 +1730,11 @@ async function verCatalogos() {
 const HOJAS = [
   ['Empresas', ['Nombre*', 'CIF']],
   ['Clientes', ['Empresa*', 'Nombre*', 'NIF']],
-  ['Fincas', ['Empresa*', 'Cliente*', 'Nombre*', 'Municipio', 'Polígono', 'Parcela', 'Superficie (ha)', 'Cultivo', 'Latitud', 'Longitud']],
+  ['Fincas', ['Empresa*', 'Cliente*', 'Finca*']],
   ['Tareas', ['Empresa*', 'Nombre*', 'Unidad']],
-  ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo']],
-  ['Depósitos', ['Empresa*', 'Nombre*', 'Combustible', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Apellidos, Nombre*', 'Correo*', 'Correo personal (Google Drive)', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Contraseña inicial']],
+  ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo*']],
+  ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
+  ['Trabajadores', ['Apellidos, Nombre*', 'Correo*', 'Correo personal (Google Drive)', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Usa gasoil (Sí/No)', 'Contraseña inicial']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 function cargarXLSX() {
@@ -1716,7 +1758,7 @@ async function verImportar() {
   $('#sec').innerHTML = `
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>1. Rellena la plantilla</h3>
-        <p class="suave peq">Una hoja por cada tipo de dato: Empresas, Clientes, Fincas, Tareas, Máquinas, Depósitos y Trabajadores. Las columnas con * son obligatorias.
+        <p class="suave peq">Una hoja por cada tipo de dato: Empresas, Clientes, Fincas, Tareas, Máquinas, Contadores y Trabajadores. Las columnas con * son obligatorias.
         La fila que empieza por «Ej.:» es un ejemplo y no se importa. Lo que ya exista (mismo nombre en la misma empresa, o mismo correo) no se duplica.</p>
         <button class="btn mini sec" id="im-plantilla">⬇ Descargar plantilla vacía</button></div>
       <div class="card"><h3>2. Sube el Excel relleno</h3>
@@ -1741,11 +1783,11 @@ async function analizarExcel(file) {
   // --- leer hojas ---
   const datos = {};
   for (const [hoja, cols] of HOJAS) {
-    const nombreReal = wb.SheetNames.find((n) => nk(n) === nk(hoja));
+    const nombreReal = wb.SheetNames.find((n) => nk(n) === nk(hoja)) || (hoja === 'Contadores' ? wb.SheetNames.find((n) => nk(n) === nk('Depósitos')) : null);
     datos[hoja] = [];
     if (!nombreReal) continue;
     const filas = X.utils.sheet_to_json(wb.Sheets[nombreReal], { header: 1, defval: '', raw: true, blankrows: false });
-    const claves = cols.map((c) => nk(c.replace('*', ''))).concat(['APELLIDOS', 'NOMBRE']);
+    const claves = cols.map((c) => nk(c.replace('*', ''))).concat(['APELLIDOS', 'NOMBRE', 'EMPRESA']);
     const iCab = filas.findIndex((f) => f.filter((c) => claves.includes(nk(String(c).replace('*', '')))).length >= 2);
     if (iCab < 0) continue;
     const cab = filas[iCab].map((c) => nk(String(c).replace('*', '')));
@@ -1754,6 +1796,7 @@ async function analizarExcel(file) {
       if (!f.some((c) => txt(c))) return;
       if (/^ej\.?:/i.test(txt(f.find((c) => txt(c))))) return; // fila de ejemplo
       const o = { _fila: iCab + i + 2 };
+      filas[iCab].forEach((h, j) => { const n = String(h).replace('*', '').trim(); if (n) o[n] = f[j]; }); // columnas de plantillas antiguas
       cols.forEach((c) => { const j = cab.indexOf(nk(c.replace('*', ''))); o[c.replace('*', '')] = j >= 0 ? f[j] : ''; });
       if (hoja === 'Trabajadores' && !txt(o['Apellidos, Nombre']) && legado('APELLIDOS') >= 0) {
         const ap = txt(f[legado('APELLIDOS')]), no = legado('NOMBRE') >= 0 ? txt(f[legado('NOMBRE')]) : '';
@@ -1785,10 +1828,10 @@ async function analizarExcel(file) {
   };
   const claveE = (e) => e.id || 'nueva:' + nk(e.nuevo.nombre);
   // Catálogos simples
-  const catalogo = (hoja, tabla, existentes, construir) => {
+  const catalogo = (hoja, tabla, existentes, construir, campoNombre = 'Nombre') => {
     const vistos = new Set(existentes.map((x) => x.empresa_id + '|' + nk(x.nombre)));
     for (const r of datos[hoja]) {
-      const e = empresa(hoja, r); const nom = txt(r.Nombre);
+      const e = empresa(hoja, r); const nom = txt(r[campoNombre]) || txt(r.Nombre);
       if (!nom) { errorEn(hoja, r._fila, 'Falta el nombre'); continue; }
       if (!e) continue;
       const k = claveE(e) + '|' + nk(nom);
@@ -1799,18 +1842,25 @@ async function analizarExcel(file) {
   };
   catalogo('Clientes', 'clientes', ex.clientes, (r) => ({ nif: txt(r.NIF) || null }));
   catalogo('Tareas', 'tareas', ex.tareas, (r) => ({ unidad: txt(r.Unidad) || null }));
-  catalogo('Máquinas', 'maquinas', ex.maquinas, (r) => ({ matricula: txt(r['Matrícula']) || null, tipo: txt(r.Tipo) || null }));
-  catalogo('Depósitos', 'depositos', ex.depositos, (r, h) => {
+  const tipoMaq = (t) => (/^(coche|turismo|furgo)/i.test(t) ? 'Coche' : /^cami/i.test(t) ? 'Camión' : /^(tractor|maquin|cosech|apero|atomiz)/i.test(t) ? 'Tractor/maquinaria' : null);
+  catalogo('Máquinas', 'maquinas', ex.maquinas, (r, h) => {
+    const t = tipoMaq(txt(r.Tipo));
+    if (!t) { errorEn(h, r._fila, `Tipo no válido${txt(r.Tipo) ? ` («${txt(r.Tipo)}»)` : ''}: debe ser Tractor/maquinaria, Camión o Coche`); return null; }
+    return { matricula: txt(r['Matrícula']) || null, tipo: t };
+  });
+  catalogo('Contadores', 'depositos', ex.depositos, (r, h) => {
     const cap = numES(r['Capacidad (L)']), av = numES(r['Aviso (L)']), st = numES(r['Stock inicial (L)']);
     if ([cap, av, st].some((n) => Number.isNaN(n))) { errorEn(h, r._fila, 'Capacidad, aviso y stock deben ser números'); return null; }
-    return { combustible: txt(r.Combustible) || 'Gasóleo B', capacidad_l: cap, aviso_l: av, _stock: st };
-  });
+    const cb = txt(r.Combustible), comb = /\bA$/i.test(cb) ? 'Gasoil A' : /\bB$/i.test(cb) ? 'Gasoil B' : null;
+    if (!comb) { errorEn(h, r._fila, `Combustible no válido${cb ? ` («${cb}»)` : ''}: debe ser Gasoil A o Gasoil B`); return null; }
+    return { combustible: comb, capacidad_l: cap, aviso_l: av, _stock: st };
+  }, 'Contador');
   // Fincas (el cliente se crea si no existe)
   const cliKey = new Set(ex.clientes.map((c) => c.empresa_id + '|' + nk(c.nombre)).concat(P.clientes.map((c) => claveE(c._emp) + '|' + nk(c.nombre))));
   const finVistas = new Set(ex.fincas.map((f) => f.empresa_id + '|' + f.cliente_id + '|' + nk(f.nombre)));
   const finVistasNuevas = new Set();
   for (const r of datos.Fincas) {
-    const e = empresa('Fincas', r); const nom = txt(r.Nombre), cli = txt(r.Cliente);
+    const e = empresa('Fincas', r); const nom = txt(r.Finca) || txt(r.Nombre), cli = txt(r.Cliente);
     if (!nom) { errorEn('Fincas', r._fila, 'Falta el nombre de la finca'); continue; }
     if (!cli) { errorEn('Fincas', r._fila, 'Falta el cliente'); continue; }
     if (!e) continue;
@@ -1843,14 +1893,15 @@ async function analizarExcel(file) {
     const pw = txt(r['Contraseña inicial']);
     if (pw && pw.length < 8) { errorEn('Trabajadores', r._fila, 'La contraseña inicial debe tener al menos 8 caracteres (o déjala vacía y se genera sola)'); continue; }
     correosHoja.add(em);
-    P.trabajadores.push({ nombre: nomCompleto, email: em, correo_personal: cp || null, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
+    const ug = /^(s|si|sí|x|1|true|verdadero)$/i.test(txt(r['Usa gasoil (Sí/No)']));
+    P.trabajadores.push({ usa_gasoil: ug, nombre: nomCompleto, email: em, correo_personal: cp || null, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
       password: pw || claveAleatoria(), empleos: [[e1, d1 || null], ...(e2 ? [[e2, d2 || null]] : [])] });
   }
   pintarPlan(P, file.name);
 }
 
 function pintarPlan(P, nombreArchivo) {
-  const filas = [['Empresas', P.empresas], ['Clientes', P.clientes], ['Fincas', P.fincas], ['Tareas', P.tareas], ['Máquinas', P.maquinas], ['Depósitos', P.depositos], ['Trabajadores', P.trabajadores]];
+  const filas = [['Empresas', P.empresas], ['Clientes', P.clientes], ['Fincas', P.fincas], ['Tareas', P.tareas], ['Máquinas', P.maquinas], ['Contadores', P.depositos], ['Trabajadores', P.trabajadores]];
   const total = filas.reduce((s, [, l]) => s + l.length, 0);
   const errPorHoja = (h) => P.errores.filter((e) => e.hoja === h).length;
   $('#im-res').innerHTML = `<h3 style="margin-top:1rem">Resumen de «${esc(nombreArchivo)}»</h3>
@@ -1918,7 +1969,7 @@ async function ejecutarImportacion(P, total) {
       avance(`Creando trabajador ${t.nombre}…`);
       try {
         const uid = await crearCuenta(t.email, t.password, t.nombre);
-        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, correo_personal: t.correo_personal, activo: true, rol: 'trabajador' }).eq('id', uid);
+        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, correo_personal: t.correo_personal, usa_gasoil: t.usa_gasoil, activo: true, rol: 'trabajador' }).eq('id', uid);
         if (e1) throw e1;
         const emps2 = t.empleos.filter(([e]) => empId(e));
         if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map(([e, drive]) => ({ usuario_id: uid, empresa_id: empId(e), drive_url: drive }))); if (e2) throw e2; }
@@ -2130,11 +2181,20 @@ function mostrarEmpresas() {
 $('#lista-empresas').addEventListener('click', (e) => { const b = e.target.closest('[data-empresa]'); if (b) entrarEmpresa(b.dataset.empresa); });
 $('#b-empresa').addEventListener('click', () => mostrarEmpresas());
 
+// El apartado de gasoil solo aparece a quien la oficina se lo ha habilitado
+function aplicarMenu() {
+  const g = !!S.perfil?.usa_gasoil;
+  $('#nav-gasoil').classList.toggle('oculto', !g);
+  $('nav.inferior').style.gridTemplateColumns = `repeat(${g ? 4 : 3}, 1fr)`;
+  if (!g && S.vista === 'gasoil') S.vista = 'fichar';
+}
+
 async function entrarEmpresa(id) {
   S.empresaId = id; localStorage.setItem('empresa_sel', id);
   $('#h-empresa').textContent = S.empresas.find((x) => x.id === id)?.nombre || '';
   mostrar('pant-app');
   await cargarCatalogos();
+  aplicarMenu();
   irA('fichar');
   vaciarCola();
   comprobarNominasNuevas();
@@ -2149,7 +2209,7 @@ async function cargarCatalogos() {
     const q = (t, cols) => sb.from(t).select(cols).eq('empresa_id', S.empresaId).eq('activo', true).order('nombre');
     const r = await Promise.all([
       q('clientes', 'id,nombre'), q('fincas', 'id,nombre,cliente_id,municipio'), q('tareas', 'id,nombre,unidad'),
-      q('maquinas', 'id,nombre,matricula'), q('depositos', 'id,nombre,combustible'),
+      q('maquinas', 'id,nombre,matricula,tipo,combustible'), q('depositos', 'id,nombre,combustible'),
     ]);
     const err = r.find((x) => x.error); if (err) throw err.error;
     S.cat = { clientes: r[0].data, fincas: r[1].data, tareas: r[2].data, maquinas: r[3].data, depositos: r[4].data };
@@ -2170,6 +2230,7 @@ function irA(v) {
 }
 function refrescarVista() {
   if (!S.perfil) return;
+  if (S.vista === 'gasoil' && !S.perfil.usa_gasoil) S.vista = 'fichar';
   ({ fichar: verFichar, nominas: verNominas, partes: verPartes, gasoil: verGasoil })[S.vista]();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.perfil) { vaciarCola(); refrescarVista(); } });
@@ -2211,8 +2272,24 @@ async function verFichar() {
     const c = JSON.parse(localStorage.getItem('fich_hoy_' + S.empresaId) || 'null');
     S.fichajesHoy = c && c.dia === hoyISO() ? c.data : [];
   }
+  try {
+    const { data, error } = await sb.from('descansos').select('id,tipo,minutos,inicio,fecha')
+      .eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).eq('fecha', hoyISO()).order('creado');
+    if (error) throw error;
+    S.descansosHoy = data; localStorage.setItem('desc_hoy_' + S.empresaId, JSON.stringify({ dia: hoyISO(), data }));
+  } catch {
+    const c = JSON.parse(localStorage.getItem('desc_hoy_' + S.empresaId) || 'null');
+    S.descansosHoy = c && c.dia === hoyISO() ? c.data : [];
+  }
   pintarResumen();
 }
+
+function descansosDeHoyConPendientes() {
+  const pend = leerCola().filter((c) => c.tabla === 'descansos' && c.datos.empresa_id === S.empresaId && c.datos.fecha === hoyISO())
+    .map((c) => ({ ...c.datos, pendiente: true }));
+  return [...(S.descansosHoy || []), ...pend];
+}
+const NOM_DESC = { almuerzo: 'Almuerzo', comida: 'Comida' };
 
 function fichajesDeHoyConPendientes() {
   const hoy = hoyISO();
@@ -2232,7 +2309,10 @@ function calcularTrabajado(lista, hastaAhora = true) {
 
 function pintarResumen() {
   const lista = fichajesDeHoyConPendientes();
-  const { ms, abierta } = calcularTrabajado(lista);
+  const { ms: bruto, abierta } = calcularTrabajado(lista);
+  const descansos = descansosDeHoyConPendientes();
+  const minDesc = descansos.reduce((t, d) => t + Number(d.minutos || 0), 0);
+  const ms = Math.max(0, bruto - minDesc * 60000);
   const ult = lista[lista.length - 1];
   const siguiente = ult && ult.tipo === 'entrada' ? 'salida' : 'entrada';
   const b = $('#b-fichar');
@@ -2242,6 +2322,12 @@ function pintarResumen() {
   $('#r-estado').textContent = abierta ? 'Trabajando' : (lista.length ? 'Fuera de jornada' : 'Sin fichar');
   $('#r-estado').style.color = abierta ? 'var(--verde)' : '';
   $('#r-horas').textContent = fmtDuracion(ms);
+  $('#lista-descansos').innerHTML = descansos.length ? descansos.map((d) => `
+    <div class="linea-fichaje"><div><span class="chip">${NOM_DESC[d.tipo] || d.tipo}</span>${d.pendiente ? ' <span class="chip azul">Pendiente de enviar</span>' : ''}
+      ${d.inicio ? `<span class="suave peq"> desde ${String(d.inicio).slice(0, 5)}</span>` : ''}</div>
+      <div class="fila" style="gap:.3rem"><b>− ${d.minutos} min</b>${d.pendiente ? '' : `<button type="button" class="enlace peq" style="color:var(--rojo)" data-borrar-descanso="${d.id}" aria-label="Borrar descanso">✕</button>`}</div></div>`).join('')
+    + `<div class="peq suave" style="text-align:right;margin-top:.3rem">Total descansos: ${minDesc} min</div>`
+    : '<div class="suave peq">Sin descansos. Añádelos cuando pares a almorzar o comer.</div>';
   $('#lista-hoy').innerHTML = lista.length ? lista.map((f) => `
     <div class="linea-fichaje">
       <div><span class="chip ${f.tipo === 'entrada' ? 'verde' : 'ambar'}">${f.tipo === 'entrada' ? 'Entrada' : 'Salida'}</span>
@@ -2252,6 +2338,37 @@ function pintarResumen() {
 }
 
 $('#b-fichar').addEventListener('click', () => abrirCamara($('#b-fichar').dataset.tipo || 'entrada'));
+
+// ---------- Descansos (almuerzo / comida) ----------
+document.addEventListener('click', async (e) => {
+  const n = e.target.closest('[data-descanso]');
+  if (n) {
+    const f = $('#f-descanso'); f.reset(); f.tipo.value = n.dataset.descanso;
+    f.minutos.value = n.dataset.descanso === 'comida' ? '60' : '30';
+    $('#desc-titulo').textContent = `Añadir ${NOM_DESC[n.dataset.descanso].toLowerCase()}`;
+    abrirModal('m-descanso');
+  }
+  const b = e.target.closest('[data-borrar-descanso]');
+  if (b && confirm('¿Borrar este descanso?')) {
+    const { error } = await sb.from('descansos').delete().eq('id', b.dataset.borrarDescanso);
+    if (error) return toast(msgError(error), 'error');
+    toast('Descanso borrado'); verFichar();
+  }
+});
+$('#f-descanso').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target;
+  const datos = { id: uuid(), empresa_id: S.empresaId, fecha: hoyISO(), tipo: f.tipo.value, minutos: Number(f.minutos.value), inicio: f.inicio.value || null };
+  try {
+    if (!navigator.onLine) throw new Error('Failed to fetch');
+    const { error } = await sb.from('descansos').insert(datos); if (error) throw error;
+    toast(`${NOM_DESC[datos.tipo]} de ${datos.minutos} min añadido`);
+  } catch (err) {
+    if (!esErrorRed(err)) return toast(msgError(err), 'error', 6000);
+    encolar({ tabla: 'descansos', etiqueta: `${NOM_DESC[datos.tipo]} ${datos.minutos} min`, datos });
+    toast('Sin cobertura: descanso guardado en el móvil. Se enviará solo.', 'ok', 5000);
+  }
+  cerrarModal('m-descanso'); verFichar();
+});
 
 // ---------- Cámara + GPS ----------
 const C = { stream: null, blob: null, geo: null, geoPromesa: null, tipo: 'entrada', momento: null };
@@ -2584,18 +2701,22 @@ $('#b-historial').addEventListener('click', async () => {
   abrirModal('m-historial');
   const cont = $('#hist-contenido'); cont.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
   const desde = new Date(); desde.setDate(desde.getDate() - 31); desde.setHours(0, 0, 0, 0);
-  const { data, error } = await sb.from('fichajes').select('tipo,momento,sin_conexion,manual,lat')
-    .eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).gte('momento', desde.toISOString()).order('momento');
+  const [{ data, error }, rd] = await Promise.all([
+    sb.from('fichajes').select('tipo,momento,sin_conexion,manual,lat')
+      .eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).gte('momento', desde.toISOString()).order('momento'),
+    sb.from('descansos').select('fecha,minutos').eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).gte('fecha', diaLocal(desde)),
+  ]);
   if (error) { cont.innerHTML = `<div class="aviso rojo">${esc(msgError(error))}</div>`; return; }
+  const descDia = {}; (rd.data || []).forEach((d) => { descDia[d.fecha] = (descDia[d.fecha] || 0) + Number(d.minutos); });
   const dias = {};
   data.forEach((f) => (dias[diaLocal(f.momento)] ||= []).push(f));
   const claves = Object.keys(dias).sort().reverse();
   let total = 0;
   cont.innerHTML = claves.length ? claves.map((d) => {
-    const { ms, abierta } = calcularTrabajado(dias[d], d === hoyISO()); total += ms;
+    const r0 = calcularTrabajado(dias[d], d === hoyISO()), abierta = r0.abierta, ms = Math.max(0, r0.ms - (descDia[d] || 0) * 60000); total += ms;
     return `<div class="card"><div class="fila" style="justify-content:space-between"><b style="text-transform:capitalize">${fmtFecha(d + 'T12:00')}</b>
       <span class="chip ${abierta && d !== hoyISO() ? 'rojo' : 'verde'}">${abierta && d !== hoyISO() ? 'Falta salida' : fmtDuracion(ms)}</span></div>
-      <div class="peq suave" style="margin-top:.3rem">${dias[d].map((f) => `${f.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(f.momento)}${f.manual ? '*' : ''}`).join(' &nbsp; ')}</div></div>`;
+      <div class="peq suave" style="margin-top:.3rem">${dias[d].map((f) => `${f.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(f.momento)}${f.manual ? '*' : ''}`).join(' &nbsp; ')}${descDia[d] ? ` &nbsp; · descansos −${descDia[d]} min` : ''}</div></div>`;
   }).join('') + `<p class="suave peq">Total del periodo: <b>${fmtDuracion(total)}</b>. * corregido por la oficina.</p>`
     : '<div class="vacio">Sin fichajes en los últimos 31 días</div>';
 });
@@ -2727,7 +2848,7 @@ async function verPartes() {
       <div class="ico"><svg width="22" height="22"><use href="#i-parte"/></svg></div>
       <div class="txt"><b>${esc(tar)} · ${esc(fin)}</b>
         <div class="peq suave">${esc(cli)} · <span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>
-          ${p.hora_inicio ? ` · ${p.hora_inicio.slice(0, 5)}–${(p.hora_fin || '').slice(0, 5)}` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
+          ${p.hora_inicio ? ` · ${p.hora_inicio.slice(0, 5)}–${(p.hora_fin || '').slice(0, 5)}` : ''}${p.desplazamiento_min ? ` · 🚜 ${p.desplazamiento_min} min desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
         ${p.estado === 'rechazado' && p.motivo_rechazo ? `<div class="peq" style="color:var(--rojo)">Motivo: ${esc(p.motivo_rechazo)}</div>` : ''}
         <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : CHIP_ESTADO[p.estado]}
           ${!p.pendiente && p.estado !== 'validado' ? `<button class="enlace peq" data-editar="${p.id}">${p.estado === 'rechazado' ? 'Corregir' : 'Editar'}</button>` : ''}
@@ -2761,7 +2882,7 @@ function abrirParte(p = null) {
   f.maquina_id.innerHTML = opciones(S.cat.maquinas, '— Ninguna —', p?.maquina_id);
   if (p) {
     f.hora_inicio.value = (p.hora_inicio || '').slice(0, 5); f.hora_fin.value = (p.hora_fin || '').slice(0, 5);
-    f.cantidad.value = p.cantidad ?? ''; f.observaciones.value = p.observaciones || '';
+    f.cantidad.value = p.cantidad ?? ''; f.observaciones.value = p.observaciones || ''; f.desplazamiento_min.value = p.desplazamiento_min ?? '';
   } else {
     // Propuesta: horas del fichaje de hoy
     const lista = fichajesDeHoyConPendientes();
@@ -2794,6 +2915,7 @@ $('#f-parte').addEventListener('submit', async (e) => {
   const datos = {
     empresa_id: S.empresaId, fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value,
     tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null, hora_inicio: f.hora_inicio.value, hora_fin: f.hora_fin.value,
+    desplazamiento_min: f.desplazamiento_min.value === '' ? null : Math.round(Number(f.desplazamiento_min.value)),
     cantidad: f.cantidad.value === '' ? null : Number(f.cantidad.value), observaciones: f.observaciones.value.trim() || null,
   };
   b.disabled = true;
@@ -2824,78 +2946,94 @@ $('#f-parte').addEventListener('submit', async (e) => {
 //  GASOIL · DEPÓSITO PROPIO
 // =====================================================================
 async function verGasoil() {
-  const cd = $('#lista-depositos'), cs = $('#lista-salidas');
+  const cs = $('#lista-salidas');
   cs.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
   try {
-    const [rs, rl] = await Promise.all([
-      sb.rpc('stock_depositos'),
-      sb.from('salidas_combustible').select('id,momento,litros,horas_motor,km,sin_conexion,maquinas(nombre),depositos(nombre)')
-        .eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).order('momento', { ascending: false }).limit(30),
-    ]);
-    if (rs.error) throw rs.error; if (rl.error) throw rl.error;
-    const deps = rs.data.filter((d) => d.empresa_id === S.empresaId);
-    cd.innerHTML = deps.length ? deps.map((d) => {
-      const pct = d.capacidad_l ? Math.max(0, Math.min(100, (d.stock / d.capacidad_l) * 100)) : null;
-      const bajo = d.aviso_l != null && Number(d.stock) <= Number(d.aviso_l);
-      return `<div class="card deposito"><div class="tanque ${bajo ? 'bajo' : ''}"><i style="height:${pct ?? 50}%"></i></div>
-        <div class="crecer"><b>${esc(d.nombre)}</b><div class="suave peq">${esc(d.combustible)}</div>
-        <div style="font-size:1.3rem;font-weight:800">${fmtNum(d.stock, 0)} L${d.capacidad_l ? `<span class="suave peq" style="font-weight:400"> de ${fmtNum(d.capacidad_l, 0)} L</span>` : ''}</div>
-        ${bajo ? '<span class="chip rojo">Nivel bajo · avisa a la oficina</span>' : ''}</div></div>`;
-    }).join('') : '<div class="aviso">No hay depósitos dados de alta para esta empresa.</div>';
+    const { data, error } = await sb.from('salidas_combustible').select('id,momento,litros,lectura_inicial,lectura_final,horas_motor,km,sin_conexion,maquinas(nombre),depositos(nombre,combustible)')
+      .eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).order('momento', { ascending: false }).limit(30);
+    if (error) throw error;
     const pend = leerCola().filter((c) => c.tabla === 'salidas_combustible' && c.datos.empresa_id === S.empresaId)
       .map((c) => ({ ...c.datos, pendiente: true }));
-    const todos = [...pend, ...rl.data];
+    const todos = [...pend, ...data];
     cs.innerHTML = todos.length ? todos.map((s) => `<div class="item">
       <div class="ico" style="background:#fdf0d5;color:#8a5a00"><svg width="22" height="22"><use href="#i-gasoil"/></svg></div>
       <div class="txt"><b>${fmtNum(s.litros)} L · ${esc(s.maquinas?.nombre || nombreDe('maquinas', s.maquina_id))}</b>
         <span class="suave peq">${new Date(s.momento).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(s.depositos?.nombre || nombreDe('depositos', s.deposito_id))}
-        ${s.horas_motor ? ` · ${fmtNum(s.horas_motor, 1)} h` : ''}${s.km ? ` · ${fmtNum(s.km, 0)} km` : ''}</span></div>
+        ${s.lectura_inicial != null ? ` · ${fmtNum(s.lectura_inicial)} → ${fmtNum(s.lectura_final)}` : ''}${s.horas_motor ? ` · ${fmtNum(s.horas_motor, 1)} h` : ''}${s.km ? ` · ${fmtNum(s.km, 0)} km` : ''}</span></div>
       ${s.pendiente ? '<span class="chip azul">Pendiente</span>' : ''}</div>`).join('')
       : '<div class="vacio">Aún no has registrado repostajes</div>';
   } catch (e) {
-    cd.innerHTML = ''; cs.innerHTML = `<div class="aviso ${esErrorRed(e) ? '' : 'rojo'}">${esc(msgError(e))} Puedes registrar el repostaje igualmente; se enviará al recuperar la cobertura.</div>`;
+    cs.innerHTML = `<div class="aviso ${esErrorRed(e) ? '' : 'rojo'}">${esc(msgError(e))} Puedes registrar el repostaje igualmente; se enviará al recuperar la cobertura.</div>`;
   }
 }
 
+const combMaquina = (m) => m.combustible || (/^(coche|cami)/i.test(m.tipo || '') ? 'Gasoil A' : 'Gasoil B');
+function rellenarMaquinasSalida(contadorId, sel) {
+  const f = $('#f-salida'), cont = S.cat.depositos.find((d) => d.id === contadorId);
+  const lista = cont ? S.cat.maquinas.filter((m) => combMaquina(m) === cont.combustible) : [];
+  f.maquina_id.innerHTML = opciones(lista, cont ? (lista.length ? 'Elige máquina…' : `No hay máquinas de ${cont.combustible}`) : 'Elige antes el contador', lista.some((m) => m.id === sel) ? sel : null);
+}
+function litrosSalida() {
+  const f = $('#f-salida'), a = Number(f.lectura_inicial.value), b = Number(f.lectura_final.value), el = $('#sal-litros');
+  if (f.lectura_inicial.value === '' || f.lectura_final.value === '') { el.classList.add('oculto'); return null; }
+  const l = Math.round((b - a) * 100) / 100;
+  el.classList.remove('oculto'); el.className = `aviso ${l > 0 ? 'verde' : 'rojo'}`;
+  el.innerHTML = l > 0 ? `Litros repostados: <b>${fmtNum(l)} L</b>` : 'La lectura final debe ser mayor que la inicial';
+  return l > 0 ? l : null;
+}
+async function proponerLecturaInicial(contadorId) {
+  const f = $('#f-salida'); if (!contadorId) return;
+  try {
+    const { data } = await sb.rpc('ultima_lectura', { contador: contadorId });
+    if (data != null && f.deposito_id.value === contadorId) { f.lectura_inicial.value = data; litrosSalida(); }
+  } catch { /* sin cobertura: la escribe el trabajador */ }
+}
+
 $('#b-nueva-salida').addEventListener('click', () => {
-  if (!S.cat.depositos.length || !S.cat.maquinas.length) return toast('La oficina aún no ha dado de alta depósitos o máquinas para esta empresa.', 'error', 5000);
-  const f = $('#f-salida'); f.reset();
-  f.deposito_id.innerHTML = opciones(S.cat.depositos, 'Elige depósito…', S.cat.depositos.length === 1 ? S.cat.depositos[0].id : null);
-  f.maquina_id.innerHTML = opciones(S.cat.maquinas, 'Elige máquina…', localStorage.getItem('ult_maquina_' + S.empresaId));
+  if (!S.cat.depositos.length || !S.cat.maquinas.length) return toast('La oficina aún no ha dado de alta contadores o máquinas para esta empresa.', 'error', 5000);
+  const f = $('#f-salida'); f.reset(); $('#sal-litros').classList.add('oculto');
+  const cont = S.cat.depositos.length === 1 ? S.cat.depositos[0].id : (localStorage.getItem('ult_contador_' + S.empresaId) || null);
+  f.deposito_id.innerHTML = `<option value="">Elige contador…</option>` + S.cat.depositos.map((d) => `<option value="${d.id}" ${d.id === cont ? 'selected' : ''}>${esc(d.nombre)} · ${esc(d.combustible || '')}</option>`).join('');
+  rellenarMaquinasSalida(f.deposito_id.value, localStorage.getItem('ult_maquina_' + S.empresaId));
+  proponerLecturaInicial(f.deposito_id.value);
   abrirModal('m-salida');
 });
+$('#f-salida').deposito_id.addEventListener('change', (e) => { rellenarMaquinasSalida(e.target.value); $('#f-salida').lectura_inicial.value = ''; litrosSalida(); proponerLecturaInicial(e.target.value); });
+['lectura_inicial', 'lectura_final'].forEach((n) => $('#f-salida')[n].addEventListener('input', litrosSalida));
 
 $('#f-salida').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, b = f.querySelector('button[type=submit]');
-  const litros = Number(f.litros.value);
-  if (litros > 400 && !confirm(`¿Seguro que son ${litros} litros?`)) return;
+  const litros = litrosSalida();
+  if (!litros) return toast('Revisa las lecturas: la final debe ser mayor que la inicial', 'error');
+  const archivo = f.foto.files[0];
+  if (!archivo) return toast('Falta la foto del contador', 'error');
+  if (litros > 400 && !confirm(`¿Seguro que son ${fmtNum(litros)} litros?`)) return;
   b.disabled = true;
   const id = uuid(), momento = new Date();
   const datos = {
     id, empresa_id: S.empresaId, deposito_id: f.deposito_id.value, maquina_id: f.maquina_id.value, litros, momento: momento.toISOString(),
+    lectura_inicial: Number(f.lectura_inicial.value), lectura_final: Number(f.lectura_final.value),
     horas_motor: f.horas_motor.value === '' ? null : Number(f.horas_motor.value), km: f.km.value === '' ? null : Number(f.km.value),
     observaciones: f.observaciones.value.trim() || null,
   };
-  const archivo = f.foto.files[0];
-  const blob = archivo ? await comprimirImagen(archivo, 1100, 0.72) : null;
-  const ruta = blob ? `${S.user.id}/${diaLocal(momento)}/${id}.jpg` : null;
+  const blob = await comprimirImagen(archivo, 1100, 0.72);
+  const ruta = `${S.user.id}/${diaLocal(momento)}/${id}.jpg`;
   try {
     if (!navigator.onLine) throw new Error('Failed to fetch');
-    if (blob) {
-      const { error: eu } = await sb.storage.from('combustible').upload(ruta, blob, { contentType: 'image/jpeg', upsert: true });
-      if (eu) throw eu; datos.foto_ruta = ruta;
-    }
+    const { error: eu } = await sb.storage.from('combustible').upload(ruta, blob, { contentType: 'image/jpeg', upsert: true });
+    if (eu) throw eu; datos.foto_ruta = ruta;
     const { error } = await sb.from('salidas_combustible').insert(datos); if (error) throw error;
     toast(`Repostaje de ${fmtNum(litros)} L registrado`);
   } catch (err) {
     if (!esErrorRed(err)) { b.disabled = false; return toast(msgError(err), 'error', 6000); }
     delete datos.foto_ruta;
-    encolar({ tabla: 'salidas_combustible', bucket: 'combustible', ruta, foto: blob ? await blobADataURL(blob) : null,
+    encolar({ tabla: 'salidas_combustible', bucket: 'combustible', ruta, foto: await blobADataURL(blob),
       etiqueta: `Repostaje ${fmtNum(litros)} L`, datos: { ...datos, sin_conexion: true } });
     toast('Sin cobertura: repostaje guardado en el móvil. Se enviará solo.', 'ok', 5000);
   }
   localStorage.setItem('ult_maquina_' + S.empresaId, datos.maquina_id);
+  localStorage.setItem('ult_contador_' + S.empresaId, datos.deposito_id);
   b.disabled = false; cerrarModal('m-salida'); verGasoil();
 });
 
