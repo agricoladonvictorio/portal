@@ -318,6 +318,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
         <div><span class="suave peq">Trabajado hoy</span><b id="r-horas">0 h 00 min</b></div>
       </div>
     </div>
+    <div id="aviso-foto"></div>
     <div id="aviso-pendientes"></div>
     <div class="card">
       <div class="fila" style="justify-content:space-between"><h3>Fichajes de hoy</h3><button class="enlace" id="b-historial">Historial</button></div>
@@ -327,8 +328,19 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 
   <!-- NÓMINAS -->
   <main class="vista oculto" id="v-nominas">
-    <h2>Mis nóminas</h2>
+    <h2>Mis nóminas y documentos</h2>
     <div id="nominas-drive"></div>
+    <div id="mis-contratos"></div>
+    <div class="card" id="nom-selector">
+      <h3>Descargar una nómina</h3>
+      <div class="grid2">
+        <label class="campo"><span>Año</span><select id="nom-anio"></select></label>
+        <label class="campo"><span>Mes</span><select id="nom-mes"></select></label>
+      </div>
+      <button type="button" class="btn bloque sec" id="nom-descargar">Descargar nómina</button>
+      <div id="nom-resultado" style="margin-top:.6rem"></div>
+    </div>
+    <h3>Todas mis nóminas</h3>
     <div id="lista-nominas" class="lista"></div>
   </main>
 
@@ -377,6 +389,38 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
     </div>
     <button class="btn bloque" id="cam-confirmar" style="margin-top:.7rem" disabled>Confirmar fichaje</button>
   </div>
+</div>
+
+<!-- MODAL: selfie para la ficha -->
+<div class="modal oculto" id="m-selfie">
+  <div class="hoja">
+    <div class="cab"><h2>Foto para tu ficha</h2><button class="cerrar" data-cerrar>×</button></div>
+    <div id="sf-rechazo"></div>
+    <p class="suave" style="margin-top:0">Para comprobar que eres tú al fichar necesitamos una foto tuya de referencia. Ponte <b>de frente</b>, con <b>buena luz</b>, sin gorra ni gafas de sol. La oficina la revisará antes de usarla.</p>
+    <div class="camara" id="sf-caja">
+      <video id="sf-video" playsinline autoplay muted></video>
+      <img id="sf-foto" class="oculto" alt="Tu foto">
+      <div class="marco" id="sf-marco"></div>
+    </div>
+    <div id="sf-estado" class="peq suave" style="margin:.6rem 0"></div>
+    <div id="sf-sin-camara" class="aviso oculto">No se puede abrir la cámara directamente. Pulsa para hacerte la foto:
+      <input type="file" accept="image/*" capture="user" id="sf-file" style="margin-top:.5rem"></div>
+    <button class="btn bloque" id="sf-disparar">Hacer foto y enviar</button>
+    <button class="btn bloque borde" id="sf-luego" style="margin-top:.5rem">Ahora no</button>
+  </div>
+</div>
+
+<!-- MODAL: correo personal (Google) -->
+<div class="modal oculto" id="m-correo">
+  <form class="hoja" id="f-correo">
+    <div class="cab"><h2>Tu correo personal</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
+    <p class="suave" style="margin-top:0">Tus nóminas y tu contrato se comparten en <b>Google Drive</b> con tu cuenta personal de Google (por ejemplo, la de Gmail de tu móvil).
+      Es distinto del correo con el que entras en esta app, que solo sirve para acceder.</p>
+    <label class="campo"><span>Correo personal de Google</span><input type="email" name="correo" required autocomplete="email" inputmode="email" placeholder="tunombre@gmail.com"></label>
+    <div id="correo-res"></div>
+    <button class="btn bloque" type="submit">Guardar</button>
+    <button type="button" class="btn bloque borde" data-cerrar style="margin-top:.5rem">Ahora no</button>
+  </form>
 </div>
 
 <!-- MODAL: permisos -->
@@ -444,6 +488,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   <div class="hoja">
     <div class="cab"><h2>Mi cuenta</h2><button class="cerrar" data-cerrar>×</button></div>
     <div class="card" id="perfil-datos"></div>
+    <button class="btn bloque sec" id="b-correo-personal" style="margin-bottom:.6rem">Correo personal (Google Drive)</button>
     <button class="btn bloque sec" id="b-permisos" style="margin-bottom:.6rem">Permisos de cámara y ubicación</button>
     <button class="btn bloque sec" id="b-cambiar-clave" style="margin-bottom:.6rem">Cambiar contraseña</button>
     <button class="btn bloque borde" data-accion="salir">Cerrar sesión</button>
@@ -476,7 +521,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
       <button data-sec="fichajes">⏱ Fichajes</button>
       <button data-sec="partes">📋 Partes de trabajo</button>
       <button data-sec="combustible">⛽ Combustible</button>
-      <button data-sec="nominas">📄 Nóminas</button>
+      <button data-sec="nominas">📄 Nóminas y contratos</button>
       <button data-sec="trabajadores">👷 Trabajadores</button>
       <button data-sec="catalogos">🗂 Empresas y catálogos</button>
       <button data-sec="importar">📥 Importar desde Excel</button>
@@ -530,6 +575,8 @@ const CONFIG = {
   FACE_INTENTOS: 3,
   // Lector de Excel para el importador del panel
   XLSX_LIB: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  // Para descargar varias nóminas juntas en un ZIP
+  JSZIP_LIB: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
 };
 // Utilidades compartidas por la app del trabajador y el panel de administración
 
@@ -740,7 +787,7 @@ $('#adm-empresa').addEventListener('change', (e) => { A.empresaId = e.target.val
 
 const SECCIONES = {
   resumen: ['Resumen', verResumen], fichajes: ['Fichajes · registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
-  combustible: ['Depósito de combustible', verCombustible], nominas: ['Nóminas', verNominas],
+  combustible: ['Depósito de combustible', verCombustible], nominas: ['Nóminas y contratos', verNominas],
   trabajadores: ['Trabajadores', verTrabajadores], catalogos: ['Empresas y catálogos', verCatalogos],
   importar: ['Importar desde Excel', verImportar],
 };
@@ -772,6 +819,8 @@ async function verResumen() {
   const dentro = Object.values(ultimo).filter((f) => f.tipo === 'entrada');
   const fuera = Object.values(ultimo).filter((f) => f.tipo === 'salida');
   const sinFichar = trabajadoresEmpresa().filter((p) => p.activo && !ultimo[p.id]);
+  await recargarBase();
+  const fotosPend = A.perfiles.filter((p) => p.foto_pendiente_ruta).length;
   const deps = (rs.data || []).filter((d) => d.empresa_id === A.empresaId);
   $('#sec').innerHTML = `
     <div class="kpis">
@@ -780,6 +829,8 @@ async function verResumen() {
       <div class="kpi"><span>Sin fichar hoy</span><b>${sinFichar.length}</b></div>
       <div class="kpi"><span>Partes por validar</span><b style="color:var(--azul)">${rp.count ?? 0}</b></div>
       <div class="kpi"><span>Nóminas sin abrir</span><b>${rn.count ?? 0}</b></div>
+      <div class="kpi"><span>Fotos de ficha por validar</span><b style="color:${fotosPend ? 'var(--ambar)' : 'inherit'}">${fotosPend}</b>
+        ${fotosPend ? '<button class="enlace peq" style="padding:0" data-validar-fotos>Revisar</button>' : ''}</div>
     </div>
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>En jornada</h3>${dentro.length ? dentro.map((f) => `<div class="linea-fichaje"><span>${esc(nomTrab(f.usuario_id))}</span><span class="suave">desde ${fmtHora(f.momento)}</span></div>`).join('') : '<p class="suave">Nadie en jornada ahora mismo.</p>'}
@@ -804,10 +855,12 @@ async function verFichajes() {
       <button class="btn mini" id="ff-ver">Consultar</button>
       <span class="crecer"></span>
       <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
+      <button class="btn mini borde" id="ff-borrados">🗑 Fichajes borrados</button>
       <button class="btn mini borde" id="ff-csv">Exportar CSV</button>
     </div><div id="ff-res">${cargando()}</div>`;
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value }); verFichajes(); };
   $('#ff-manual').onclick = fichajeManual;
+  $('#ff-borrados').onclick = () => verBorrados(f);
 
   const datos = await todo(() => {
     let q = sb.from('fichajes').select('*').eq('empresa_id', A.empresaId)
@@ -880,7 +933,20 @@ async function detalleFichaje(x) {
         no_comprobada: '<div class="aviso">No se pudo comprobar la identidad (sin conexión o error del móvil). Revisa las fotos.</div>',
         sin_referencia: '<div class="aviso">El trabajador no tenía foto de referencia en su ficha.</div>' })[x.verificacion] || ''}
     <div class="grid2"><div><b class="peq">Foto del fichaje</b><div id="df-foto">${x.foto_ruta ? cargando() : '<p class="suave">Sin foto</p>'}</div></div>
-      <div><b class="peq">Foto de la ficha</b><div id="df-ref">${cargando()}</div></div></div>`);
+      <div><b class="peq">Foto de la ficha</b><div id="df-ref">${cargando()}</div></div></div>
+    <details style="margin-top:1rem" class="card"><summary><b style="color:var(--rojo)">🗑 Borrar este fichaje</b></summary>
+      <p class="suave peq">El registro de jornada es obligatorio. El fichaje se borrará, pero quedará una copia con el motivo, la fecha y quién lo borró en «Fichajes borrados».</p>
+      <label class="campo"><span>Motivo del borrado (obligatorio)</span><input id="df-motivo" maxlength="300" placeholder="Ej.: fichaje duplicado por error"></label>
+      <button type="button" class="btn mini peligro" id="df-borrar">Borrar fichaje</button></details>`);
+  $('#df-borrar').onclick = async () => {
+    const motivo = $('#df-motivo').value.trim();
+    if (!motivo) return toast('Escribe el motivo del borrado', 'error');
+    if (!confirm(`¿Borrar el fichaje de ${x.tipo} de ${nomTrab(x.usuario_id)} del ${new Date(x.momento).toLocaleString('es-ES')}?`)) return;
+    const { data: foto, error } = await sb.rpc('borrar_fichaje', { f: x.id, motivo });
+    if (error) return toast(msgError(error), 'error', 6000);
+    if (foto) await sb.storage.from('fichajes').remove([foto]);
+    cerrar(); toast('Fichaje borrado y registrado en «Fichajes borrados»'); verFichajes();
+  };
   if (x.foto_ruta) {
     try { $('#df-foto').innerHTML = `<img class="foto-grande" src="${await urlFirmada('fichajes', x.foto_ruta)}" alt="Foto del fichaje">`; }
     catch (e) { $('#df-foto').innerHTML = err(e); }
@@ -890,6 +956,21 @@ async function detalleFichaje(x) {
     try { $('#df-ref').innerHTML = `<img class="foto-grande" src="${await urlFirmada('referencias', pr.foto_ref_ruta)}" alt="Foto de la ficha">`; }
     catch (e) { $('#df-ref').innerHTML = err(e); }
   } else $('#df-ref').innerHTML = '<p class="suave">Sin foto de referencia</p>';
+}
+
+async function verBorrados(f) {
+  modal(`${cabModal('Fichajes borrados')}<p class="suave peq">Copia de cada fichaje borrado por un administrador (del ${fmtFechaCorta(f.desde + 'T12:00')} al ${fmtFechaCorta(f.hasta + 'T12:00')}, por fecha de borrado). Este registro no se puede modificar ni borrar.</p><div id="fb-lista">${cargando()}</div>`);
+  const { data, error } = await sb.from('fichajes_borrados').select('*').eq('empresa_id', A.empresaId)
+    .gte('borrado', iniDia(f.desde).toISOString()).lte('borrado', finDia(f.hasta).toISOString()).order('borrado', { ascending: false });
+  if (error) { $('#fb-lista').innerHTML = err(error); return; }
+  if (!data.length) { $('#fb-lista').innerHTML = '<div class="vacio">No se ha borrado ningún fichaje en este periodo</div>'; return; }
+  $('#fb-lista').innerHTML = `<div class="scroll"><table class="t"><thead><tr><th>Borrado</th><th>Por</th><th>Trabajador</th><th>Fichaje original</th><th>Motivo</th></tr></thead><tbody>
+    ${data.map((b) => `<tr><td style="white-space:nowrap">${new Date(b.borrado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(nomTrab(b.borrado_por))}</td>
+      <td>${esc(nomTrab(b.usuario_id))}</td><td style="white-space:nowrap">${esc(b.datos?.tipo || '')} · ${b.datos?.momento ? new Date(b.datos.momento).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : ''}</td>
+      <td>${esc(b.motivo)}</td></tr>`).join('')}</tbody></table></div>
+    <button class="btn mini borde" id="fb-csv" style="margin-top:.7rem">Exportar CSV</button>`;
+  $('#fb-csv').onclick = () => descargarCSV(`fichajes-borrados_${f.desde}_${f.hasta}.csv`, [['Borrado', 'Borrado por', 'Trabajador', 'Tipo', 'Hora del fichaje', 'Motivo'],
+    ...data.map((b) => [new Date(b.borrado).toLocaleString('es-ES'), nomTrab(b.borrado_por), nomTrab(b.usuario_id), b.datos?.tipo, b.datos?.momento ? new Date(b.datos.momento).toLocaleString('es-ES') : '', b.motivo])]);
 }
 
 function fichajeManual() {
@@ -1096,30 +1177,47 @@ async function verNominas() {
       <label>Año<input type="number" id="fn-anio" value="${f.anio}" style="width:100px"></label>
       <label>Mes<select id="fn-mes">${MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === f.mes ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
       <button class="btn mini" id="fn-ver">Ver</button>
+      <span class="crecer"></span>
+      <button class="btn mini sec" id="fn-zip">⬇ Descargar todas las nóminas del mes (ZIP)</button>
     </div>
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>Repartir el PDF conjunto del mes</h3>
         <p class="suave peq">Sube el PDF con todas las nóminas. Se lee cada página, se reconoce al trabajador por su <b>DNI</b> o por su <b>nombre tal como aparece en la nómina</b> (ej. «KHADI, BRAHIM») y se genera un PDF individual para cada uno.</p>
         <input type="file" accept="application/pdf" id="fn-pdf"><div id="fn-reparto" style="margin-top:.8rem"></div></div>
-      <div class="card"><h3>Subir una nómina suelta</h3>
+      <div class="card"><h3>Subir un documento suelto</h3>
         <label class="campo"><span>Trabajador</span><select id="fn-trab">${optTrab('', false)}</select></label>
+        <label class="fila" style="margin:0 0 .7rem"><input type="checkbox" id="fn-contrato" style="width:auto;min-height:0"> <b>Es el contrato</b> <span class="suave peq">(si no, es la nómina del mes elegido arriba)</span></label>
+        <div id="fn-contrato-datos" class="oculto"><div class="grid2">
+          <label class="campo"><span>Descripción</span><input id="fn-doc-nombre" value="Contrato de trabajo"></label>
+          <label class="campo"><span>Fecha del contrato</span><input type="date" id="fn-doc-fecha" value="${hoyISO()}"></label></div></div>
         <label class="campo"><span>PDF</span><input type="file" accept="application/pdf" id="fn-suelta"></label>
         <button class="btn mini" id="fn-subir">Subir</button></div>
     </div>
     <details class="card" id="fn-drive-caja" ${A.abrirDrive ? 'open' : ''}><summary><b>📁 Carpetas de nóminas en Google Drive</b> <span class="suave peq" id="fn-drive-resumen"></span></summary>
       <p class="suave peq">Pega el enlace de la carpeta de nóminas de cada trabajador. En la app le aparecerá un botón «Mis nóminas en Google Drive» que abre directamente esa carpeta.
-      Para obtenerlo: en Google Drive, botón derecho sobre la carpeta › <b>Compartir</b> › añade el <b>correo de Google del trabajador</b> como <b>Lector</b> › <b>Copiar enlace</b>.</p>
+      Para obtenerlo: en Google Drive, botón derecho sobre la carpeta › <b>Compartir</b> › añade su <b>correo personal</b> (columna de la tabla) como <b>Lector</b> › <b>Copiar enlace</b>.</p>
       <div id="fn-drive"></div></details>
-    <h3>Nóminas publicadas en la app · <span id="fn-periodo"></span></h3><div id="fn-lista">${cargando()}</div>`;
+    <h3>Nóminas publicadas en la app · <span id="fn-periodo"></span></h3><div id="fn-lista">${cargando()}</div>
+    <h3 style="margin-top:1.4rem">Contratos publicados</h3><div id="fn-contratos">${cargando()}</div>`;
+  $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Subir contrato' : 'Subir nómina'; };
+  $('#fn-zip').onclick = () => descargarZipNominas(f);
   $('#fn-ver').onclick = () => { f.anio = Number($('#fn-anio').value); f.mes = Number($('#fn-mes').value); verNominas(); };
   $('#fn-periodo').textContent = `${MESES[f.mes - 1]} ${f.anio}`;
   $('#fn-pdf').onchange = (e) => e.target.files[0] && prepararReparto(e.target.files[0], f);
+  $('#fn-subir').textContent = 'Subir nómina';
   $('#fn-subir').onclick = async () => {
     const uid = $('#fn-trab').value, file = $('#fn-suelta').files[0];
     if (!uid || !file) return toast('Elige trabajador y PDF', 'error');
-    try { await publicarNomina(uid, f, file); toast('Nómina publicada'); listarNominas(f); } catch (e) { toast(msgError(e), 'error'); }
+    try {
+      if ($('#fn-contrato').checked) {
+        await publicarContrato(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
+        toast('Contrato publicado'); listarContratos();
+      } else { await publicarNomina(uid, f, file); toast('Nómina publicada'); listarNominas(f); }
+      $('#fn-suelta').value = '';
+    } catch (e) { toast(msgError(e), 'error'); }
   };
   listarNominas(f);
+  listarContratos();
   pintarEnlacesDrive();
 }
 
@@ -1128,8 +1226,9 @@ function pintarEnlacesDrive() {
   const em = (uid) => A.empleos.find((x) => x.usuario_id === uid && x.empresa_id === A.empresaId) || {};
   const con = trab.filter((p) => em(p.id).drive_url).length;
   $('#fn-drive-resumen').textContent = `· ${con} de ${trab.length} trabajadores con enlace`;
-  $('#fn-drive').innerHTML = trab.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Enlace de la carpeta</th><th></th></tr></thead><tbody>
+  $('#fn-drive').innerHTML = trab.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Compartir con (correo personal)</th><th>Enlace de la carpeta</th><th></th></tr></thead><tbody>
     ${trab.map((p) => `<tr><td style="white-space:nowrap">${esc(p.nombre)}</td>
+      <td>${p.correo_personal ? `<code>${esc(p.correo_personal)}</code>` : '<span class="chip ambar">sin indicar</span>'}</td>
       <td><input data-drive="${p.id}" value="${esc(em(p.id).drive_url || '')}" placeholder="https://drive.google.com/drive/folders/…" style="min-height:36px;padding:.3rem .5rem;font-size:.85rem"></td>
       <td>${em(p.id).drive_url ? `<a class="btn mini borde" href="${esc(em(p.id).drive_url)}" target="_blank" rel="noopener">Probar</a>` : ''}</td></tr>`).join('')}
     </tbody></table><button class="btn mini" id="fn-drive-guardar" style="margin-top:.7rem">Guardar enlaces</button>` : '<p class="suave">No hay trabajadores en esta empresa.</p>';
@@ -1147,6 +1246,71 @@ function pintarEnlacesDrive() {
     await recargarBase(); A.abrirDrive = true;
     toast(n ? `${n} enlace(s) guardado(s)` : 'No había cambios'); pintarEnlacesDrive();
   };
+}
+
+async function publicarContrato(uid, blob, nombre, fecha) {
+  const id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+  const ruta = `${uid}/${A.empresaId}/contratos/${id}.pdf`;
+  const { error: eu } = await sb.storage.from('nominas').upload(ruta, blob, { contentType: 'application/pdf', upsert: true });
+  if (eu) throw eu;
+  const { error } = await sb.from('documentos').insert({ usuario_id: uid, empresa_id: A.empresaId, tipo: 'contrato', nombre, fecha, ruta });
+  if (error) throw error;
+}
+
+async function listarContratos() {
+  const { data, error } = await sb.from('documentos').select('*').eq('empresa_id', A.empresaId).order('subido', { ascending: false });
+  if (error) { $('#fn-contratos').innerHTML = err(error); return; }
+  const con = new Set(data.map((d) => d.usuario_id));
+  const sin = trabajadoresEmpresa().filter((p) => p.activo && !con.has(p.id));
+  $('#fn-contratos').innerHTML = (data.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Documento</th><th>Fecha</th><th>Publicado</th><th></th></tr></thead><tbody>
+    ${data.map((d) => `<tr><td>${esc(nomTrab(d.usuario_id))}</td><td>${esc(d.nombre)}</td><td>${d.fecha ? fmtFechaCorta(d.fecha + 'T12:00') : ''}</td>
+      <td>${d.subido ? new Date(d.subido).toLocaleDateString('es-ES') : ''}</td>
+      <td class="acc"><button class="btn mini borde" data-ver-doc="${esc(d.ruta)}">Ver</button><button class="btn mini peligro" data-borrar-doc="${d.id}" data-ruta="${esc(d.ruta)}">Borrar</button></td></tr>`).join('')}
+    </tbody></table>` : '<div class="vacio">Todavía no hay contratos publicados</div>')
+    + (sin.length ? `<div class="aviso" style="margin-top:.8rem">Sin contrato publicado: ${sin.map((p) => esc(p.nombre)).join(', ')}</div>` : '');
+  $('#fn-contratos').onclick = async (e) => {
+    const v = e.target.closest('[data-ver-doc]'), b = e.target.closest('[data-borrar-doc]');
+    if (v) abrirPdf(await urlFirmada('nominas', v.dataset.verDoc), 'contrato.pdf');
+    if (b && confirm('¿Borrar este contrato? El trabajador dejará de verlo.')) {
+      await sb.storage.from('nominas').remove([b.dataset.ruta]);
+      const { error: e2 } = await sb.from('documentos').delete().eq('id', b.dataset.borrarDoc);
+      if (e2) return toast(msgError(e2), 'error'); listarContratos();
+    }
+  };
+}
+
+function abrirPdf(url, nombre) {
+  if (window.__verArchivo) return window.__verArchivo(url, nombre);
+  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.click();
+}
+
+function cargarScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src.split('/').pop() + '. ¿Hay conexión a internet?')); document.head.appendChild(s); });
+}
+
+async function descargarZipNominas(f) {
+  const etiqueta = `${f.anio}-${String(f.mes).padStart(2, '0')}`;
+  const { data, error } = await sb.from('nominas').select('*').eq('empresa_id', A.empresaId).eq('anio', f.anio).eq('mes', f.mes);
+  if (error) return toast(msgError(error), 'error');
+  if (!data.length) return toast(`No hay nóminas publicadas de ${MESES[f.mes - 1]} ${f.anio}`, 'error');
+  const b = $('#fn-zip'); const txtB = b.textContent; b.disabled = true;
+  try {
+    if (!window.JSZip) await cargarScript(CONFIG.JSZIP_LIB);
+    const zip = new window.JSZip(), usados = new Set(); let n = 0;
+    for (const nom of data) {
+      b.textContent = `Preparando ${++n} de ${data.length}…`;
+      const blob = await (await fetch(await urlFirmada('nominas', nom.ruta))).blob();
+      let base = `${nomTrab(nom.usuario_id)} - ${etiqueta}`.replace(/[\\/:*?"<>|]/g, '').trim();
+      while (usados.has(base)) base += ' (2)';
+      usados.add(base); zip.file(base + '.pdf', blob);
+    }
+    const empresa = (A.empresas.find((x) => x.id === A.empresaId)?.nombre || 'empresa').replace(/[\\/:*?"<>|,.]/g, '').trim();
+    const z = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = `Nominas ${empresa} ${etiqueta}.zip`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(`${data.length} nóminas descargadas`);
+  } catch (e) { toast(msgError(e), 'error', 6000); }
+  b.disabled = false; b.textContent = txtB;
 }
 
 const rutaNomina = (uid, f) => `${uid}/${A.empresaId}/${f.anio}-${String(f.mes).padStart(2, '0')}.pdf`;
@@ -1246,15 +1410,17 @@ async function verTrabajadores() {
   const soloEmp = A.verTodos ? A.perfiles : trabajadoresEmpresa().concat(A.perfiles.filter((p) => !A.empleos.some((e) => e.usuario_id === p.id)));
   const lista = [...new Map(soloEmp.map((p) => [p.id, p])).values()].sort((a, b) => (a.nombre || a.email).localeCompare(b.nombre || b.email));
   $('#sec').innerHTML = `
+    ${A.perfiles.some((p) => p.foto_pendiente_ruta) ? `<div class="aviso fila" style="justify-content:space-between">📷 Hay ${A.perfiles.filter((p) => p.foto_pendiente_ruta).length} foto(s) de ficha enviadas por trabajadores pendientes de validar.
+      <button class="btn mini ambar" data-validar-fotos>Revisar fotos</button></div>` : ''}
     <div class="filtros"><input id="ft-buscar" placeholder="Buscar…" style="min-width:240px">
       <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
       <span class="crecer"></span><button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div>
-    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Apellidos, Nombre</th><th>Correo</th><th>DNI</th><th>Empresas</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${lista.map((p) => `<tr data-q="${esc(norm(p.nombre + ' ' + p.email + ' ' + p.dni))}"><td><b>${esc(p.nombre || '—')}</b>${p.rol === 'admin' ? ' <span class="chip azul">admin</span>' : ''}</td><td>${esc(p.email)}</td>
-      <td>${esc(p.dni || '')}</td>
+    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Apellidos, Nombre</th><th>Correo de acceso</th><th>Correo personal (Drive)</th><th>DNI</th><th>Empresas</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${lista.map((p) => `<tr data-q="${esc(norm(p.nombre + ' ' + p.email + ' ' + p.dni + ' ' + (p.correo_personal || '')))}"><td><b>${esc(p.nombre || '—')}</b>${p.rol === 'admin' ? ' <span class="chip azul">admin</span>' : ''}</td><td>${esc(p.email)}</td>
+      <td>${p.correo_personal ? esc(p.correo_personal) : (p.rol !== 'admin' ? '<span class="chip">sin indicar</span>' : '')}</td><td>${esc(p.dni || '')}</td>
       <td class="peq">${A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ') || (p.rol === 'admin' ? '<span class="suave">—</span>' : '<span class="chip rojo">ninguna</span>')}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
-        ${p.rol !== 'admin' ? (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷 Foto</span>' : ' <span class="chip ambar">Sin foto</span>') : ''}</td>
+        ${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : ''}${p.rol !== 'admin' && !p.foto_pendiente_ruta ? (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷 Foto</span>' : ' <span class="chip ambar">Sin foto</span>') : ''}</td>
       <td><button class="btn mini borde" data-editar="${p.id}">Editar</button></td></tr>`).join('')}
     </tbody></table></div>
     <p class="suave peq">Si un trabajador se registra por su cuenta o se le crea la cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
@@ -1262,6 +1428,48 @@ async function verTrabajadores() {
   $('#ft-todos').onchange = (e) => { A.verTodos = e.target.checked; verTrabajadores(); };
   $('#ft-alta').onclick = () => fichaTrabajador(null);
   $('#ft-tabla').onclick = (e) => { const b = e.target.closest('[data-editar]'); if (b) fichaTrabajador(A.perfiles.find((p) => p.id === b.dataset.editar)); };
+}
+
+// ---------- Validar selfies de ficha enviados por los trabajadores ----------
+document.addEventListener('click', (e) => { if (e.target.closest('[data-validar-fotos]')) validarFotos(); });
+async function validarFotos() {
+  await recargarBase();
+  const pend = A.perfiles.filter((p) => p.foto_pendiente_ruta);
+  modal(`${cabModal('Fotos de ficha por validar')}
+    <p class="suave peq">El trabajador se hizo esta foto desde la app. Valídala solo si es él, se le ve bien la cara de frente y sale solo. Al validarla pasa a ser su foto de referencia para comprobar la identidad al fichar.</p>
+    <div id="vf-lista">${pend.length ? '' : '<div class="vacio">No hay fotos pendientes</div>'}</div>`);
+  for (const p of pend) {
+    const div = document.createElement('div'); div.className = 'card'; div.dataset.uid = p.id;
+    div.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(p.nombre)}</b><span class="suave peq">Enviada ${p.foto_pendiente_fecha ? new Date(p.foto_pendiente_fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span></div>
+      <div class="grid2" style="margin:.7rem 0"><div><b class="peq">Foto enviada</b><div data-img="nueva">${cargando()}</div></div>
+        <div><b class="peq">Foto de ficha actual</b><div data-img="actual">${p.foto_ref_ruta ? cargando() : '<p class="suave peq">No tiene</p>'}</div></div></div>
+      <div class="fila"><button class="btn mini" data-vf-ok>✓ Validar</button><button class="btn mini peligro" data-vf-no>✗ Rechazar</button></div>`;
+    $('#vf-lista').appendChild(div);
+    urlFirmada('referencias', p.foto_pendiente_ruta).then((u) => { div.querySelector('[data-img="nueva"]').innerHTML = `<img class="foto-grande" src="${u}" alt="Foto enviada" style="max-height:260px">`; })
+      .catch((x) => { div.querySelector('[data-img="nueva"]').innerHTML = err(x); });
+    if (p.foto_ref_ruta) urlFirmada('referencias', p.foto_ref_ruta).then((u) => { div.querySelector('[data-img="actual"]').innerHTML = `<img class="foto-grande" src="${u}" alt="Foto actual" style="max-height:260px">`; }).catch(() => {});
+  }
+  $('#vf-lista').onclick = async (e) => {
+    const card = e.target.closest('[data-uid]'); if (!card) return;
+    const p = A.perfiles.find((x) => x.id === card.dataset.uid); if (!p) return;
+    if (e.target.closest('[data-vf-ok]')) {
+      const { error } = await sb.from('perfiles').update({ foto_ref_ruta: p.foto_pendiente_ruta, descriptor_facial: p.descriptor_pendiente,
+        foto_pendiente_ruta: null, descriptor_pendiente: null, foto_pendiente_fecha: null, foto_rechazo: null }).eq('id', p.id);
+      if (error) return toast(msgError(error), 'error');
+      if (p.foto_ref_ruta && p.foto_ref_ruta !== p.foto_pendiente_ruta) await sb.storage.from('referencias').remove([p.foto_ref_ruta]);
+      toast(`Foto de ${p.nombre} validada`); card.remove();
+    } else if (e.target.closest('[data-vf-no]')) {
+      const motivo = prompt('Motivo del rechazo (lo verá el trabajador). Ej.: no se ve bien la cara, sale con gafas de sol…');
+      if (!motivo) return;
+      const { error } = await sb.from('perfiles').update({ foto_pendiente_ruta: null, descriptor_pendiente: null, foto_pendiente_fecha: null, foto_rechazo: motivo }).eq('id', p.id);
+      if (error) return toast(msgError(error), 'error');
+      await sb.storage.from('referencias').remove([p.foto_pendiente_ruta]);
+      toast(`Foto de ${p.nombre} rechazada`); card.remove();
+    } else return;
+    await recargarBase();
+    if (!$('#vf-lista').querySelector('[data-uid]')) $('#vf-lista').innerHTML = '<div class="vacio">No quedan fotos pendientes</div>';
+    if (A.sec === 'trabajadores' || A.sec === 'resumen') ir(A.sec);
+  };
 }
 
 function claveAleatoria() {
@@ -1277,7 +1485,8 @@ function fichaTrabajador(p) {
       pattern=".+,.+" title="Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN" value="${esc(p?.nombre_nomina || p?.nombre || '')}"></label>
     <div class="grid2"><label class="campo"><span>Correo (usuario de acceso)</span><input type="email" name="email" required value="${esc(p?.email || '')}" ${p ? 'disabled' : ''}></label>
     <label class="campo"><span>DNI / NIE</span><input name="dni" value="${esc(p?.dni || '')}"></label></div>
-    <label class="campo"><span>Teléfono</span><input name="telefono" value="${esc(p?.telefono || '')}"></label>
+    <div class="grid2"><label class="campo"><span>Teléfono</span><input name="telefono" value="${esc(p?.telefono || '')}"></label>
+    <label class="campo"><span>Correo personal (cuenta de Google para Drive)</span><input type="email" name="correo_personal" placeholder="lo puede indicar él desde la app" value="${esc(p?.correo_personal || '')}"></label></div>
     <div class="campo"><span class="suave peq" style="font-weight:700">Foto de referencia para el fichaje (reconocimiento facial)</span>
       <div class="fila" style="align-items:flex-start;margin-top:.35rem">
         <div id="ft-ref-caja" style="width:110px;height:130px;border-radius:12px;background:#e9ebe5;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--suave);font-size:.8rem;text-align:center">Sin foto</div>
@@ -1338,7 +1547,7 @@ function fichaTrabajador(p) {
       const nomCompleto = f.nombre.value.trim().replace(/\s*,\s*/, ', ').replace(/\s+/g, ' ');
       if (!/^[^,]*\S[^,]*,\s*\S/.test(nomCompleto)) throw new Error('Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN');
       const { error: e1 } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto,
-        dni: f.dni.value.trim().toUpperCase() || null, telefono: f.telefono.value.trim() || null, activo: f.activo.value === 'true', rol: f.rol.value }).eq('id', uid);
+        dni: f.dni.value.trim().toUpperCase() || null, telefono: f.telefono.value.trim() || null, correo_personal: f.correo_personal.value.trim().toLowerCase() || null, activo: f.activo.value === 'true', rol: f.rol.value }).eq('id', uid);
       if (e1) throw e1;
       const quiero = new Set($$('input[name=emp]:checked', f).map((c) => c.value));
       const tengo = new Set(A.empleos.filter((x) => x.usuario_id === uid).map((x) => x.empresa_id));
@@ -1356,7 +1565,8 @@ function fichaTrabajador(p) {
         const ruta = `${uid}/referencia.jpg`;
         const { error: eu } = await sb.storage.from('referencias').upload(ruta, ref.nueva.blob, { contentType: 'image/jpeg', upsert: true });
         if (eu) throw eu;
-        const { error } = await sb.from('perfiles').update({ foto_ref_ruta: ruta, descriptor_facial: ref.nueva.descriptor }).eq('id', uid);
+        const { error } = await sb.from('perfiles').update({ foto_ref_ruta: ruta, descriptor_facial: ref.nueva.descriptor,
+          foto_pendiente_ruta: null, descriptor_pendiente: null, foto_pendiente_fecha: null, foto_rechazo: null }).eq('id', uid);
         if (error) throw error;
       } else if (ref.quitar && p?.foto_ref_ruta) {
         await sb.storage.from('referencias').remove([p.foto_ref_ruta]);
@@ -1478,7 +1688,7 @@ const HOJAS = [
   ['Tareas', ['Empresa*', 'Nombre*', 'Unidad']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo']],
   ['Depósitos', ['Empresa*', 'Nombre*', 'Combustible', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Apellidos*', 'Nombre*', 'Correo*', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Contraseña inicial']],
+  ['Trabajadores', ['Apellidos*', 'Nombre*', 'Correo*', 'Correo personal (Google Drive)', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Contraseña inicial']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 function cargarXLSX() {
@@ -1618,10 +1828,12 @@ async function analizarExcel(file) {
     if (txt(r['Empresa 2']) && !e2) continue;
     const d1 = txt(r['Drive nóminas empresa 1']), d2 = txt(r['Drive nóminas empresa 2']);
     if ([d1, d2].some((d) => d && !/^https:\/\//.test(d))) { errorEn('Trabajadores', r._fila, 'Los enlaces de Drive deben empezar por https://'); continue; }
+    const cp = txt(r['Correo personal (Google Drive)']).toLowerCase();
+    if (cp && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cp)) { errorEn('Trabajadores', r._fila, `Correo personal no válido: «${cp}»`); continue; }
     const pw = txt(r['Contraseña inicial']);
     if (pw && pw.length < 8) { errorEn('Trabajadores', r._fila, 'La contraseña inicial debe tener al menos 8 caracteres (o déjala vacía y se genera sola)'); continue; }
     correosHoja.add(em);
-    P.trabajadores.push({ nombre: `${ap}, ${no}`.replace(/\s+/g, ' '), email: em, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
+    P.trabajadores.push({ nombre: `${ap}, ${no}`.replace(/\s+/g, ' '), email: em, correo_personal: cp || null, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
       password: pw || claveAleatoria(), empleos: [[e1, d1 || null], ...(e2 ? [[e2, d2 || null]] : [])] });
   }
   pintarPlan(P, file.name);
@@ -1696,7 +1908,7 @@ async function ejecutarImportacion(P, total) {
       avance(`Creando trabajador ${t.nombre}…`);
       try {
         const uid = await crearCuenta(t.email, t.password, t.nombre);
-        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, activo: true, rol: 'trabajador' }).eq('id', uid);
+        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, correo_personal: t.correo_personal, activo: true, rol: 'trabajador' }).eq('id', uid);
         if (e1) throw e1;
         const emps2 = t.empleos.filter(([e]) => empId(e));
         if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map(([e, drive]) => ({ usuario_id: uid, empresa_id: empId(e), drive_url: drive }))); if (e2) throw e2; }
@@ -1737,7 +1949,18 @@ const S = {
 const PANTALLAS = ['pant-config', 'pant-login', 'pant-clave', 'pant-inactivo', 'pant-empresa', 'pant-app'];
 function mostrar(id) { PANTALLAS.forEach((p) => $('#' + p).classList.toggle('oculto', p !== id)); }
 function abrirModal(id) { $('#' + id).classList.remove('oculto'); }
-function cerrarModal(id) { $('#' + id).classList.add('oculto'); if (id === 'm-camara') pararCamara(); }
+function cerrarModal(id) {
+  $('#' + id).classList.add('oculto'); if (id === 'm-camara') pararCamara(); if (id === 'm-selfie') pararSelfie();
+  if (['m-permisos', 'm-selfie', 'm-correo'].includes(id)) setTimeout(siguienteAviso, 250);
+}
+// Al entrar se piden, una vez por sesión y en este orden: permisos, selfie de ficha y correo personal
+function siguienteAviso() {
+  if (!S.perfil || !S.avisosVistos || $$('.modal:not(.oculto)').length) return;
+  const toca = (k, cond) => cond && !S.avisosVistos.has(k) && S.avisosVistos.add(k);
+  if (toca('permisos', !localStorage.getItem('permisos_ok_' + S.user.id))) return abrirPermisos();
+  if (toca('selfie', necesitaSelfie())) return abrirSelfie();
+  if (toca('correo', !S.perfil.correo_personal)) return abrirCorreo();
+}
 let pulsadoEnFondo = null; // el fondo solo cierra si el clic empieza y termina en él
 document.addEventListener('pointerdown', (e) => { pulsadoEnFondo = e.target.classList?.contains('modal') ? e.target : null; });
 document.addEventListener('click', (e) => {
@@ -1905,7 +2128,8 @@ async function entrarEmpresa(id) {
   irA('fichar');
   vaciarCola();
   comprobarNominasNuevas();
-  if (!localStorage.getItem('permisos_ok_' + S.user.id)) abrirPermisos();
+  S.avisosVistos = new Set();
+  siguienteAviso();
 }
 
 // ---------- Catálogos (con copia local para trabajar sin cobertura) ----------
@@ -1942,7 +2166,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 
 $('#b-perfil').addEventListener('click', () => {
   const p = S.perfil;
-  $('#perfil-datos').innerHTML = `<b>${esc(p.nombre)}</b><div class="suave">${esc(p.email)}</div>
+  $('#perfil-datos').innerHTML = `<b>${esc(p.nombre)}</b><div class="suave">Acceso: ${esc(p.email)}</div>
+    <div class="suave">Correo personal: ${p.correo_personal ? esc(p.correo_personal) : '<i>sin indicar</i>'}</div>
     ${p.dni ? `<div class="peq">DNI/NIE: ${esc(p.dni)}</div>` : ''}
     <div class="peq" style="margin-top:.4rem">Empresas: ${S.empresas.map((e) => esc(e.nombre)).join(', ')}</div>`;
   abrirModal('m-perfil');
@@ -1965,7 +2190,7 @@ function pendientesFichaje() {
 }
 
 async function verFichar() {
-  tickReloj(); pintarPendientes();
+  tickReloj(); pintarPendientes(); avisoFotoFicha();
   const ini = new Date(); ini.setHours(0, 0, 0, 0);
   try {
     const { data, error } = await sb.from('fichajes').select('id,tipo,momento,lat,lng,sin_conexion,manual')
@@ -2086,12 +2311,104 @@ $('#perm-pedir').addEventListener('click', async () => {
   b.disabled = false; b.textContent = 'Permitir cámara y ubicación';
   if (cam === 'granted' && geoEst === 'granted') {
     localStorage.setItem('permisos_ok_' + S.user.id, '1');
-    $('#perm-ayuda').innerHTML = '<div class="aviso verde"><b>¡Todo listo!</b> Ya puedes fichar.</div><button class="btn bloque" data-cerrar>Continuar</button>';
+    $('#perm-ayuda').innerHTML = '<div class="aviso verde"><b>¡Todo listo!</b> Ya puedes fichar.</div><button type="button" class="btn bloque" id="perm-continuar">Continuar</button>';
   } else {
     $('#perm-ayuda').innerHTML = (geoEst === 'error' && geo?.codigo !== 1 ? `<div class="aviso">${esc(geo.error)}</div>` : '')
       + (cam === 'denied' || geoEst === 'denied' ? `<p><b>El permiso está bloqueado.</b> El teléfono ya no vuelve a preguntar solo; hay que activarlo a mano:</p>${ayudaPermisos()}` : '')
       + (cam === 'error' ? '<div class="aviso">No se encontró ninguna cámara disponible o está siendo usada por otra app.</div>' : '');
   }
+});
+
+// ---------- Selfie de referencia (lo valida la oficina) ----------
+const SF = { stream: null };
+const necesitaSelfie = () => !!S.perfil && !Array.isArray(S.perfil.descriptor_facial) && !S.perfil.foto_pendiente_ruta;
+function avisoFotoFicha() {
+  const el = $('#aviso-foto'); if (!el || !S.perfil) return;
+  const p = S.perfil;
+  if (p.foto_pendiente_ruta) el.innerHTML = '<div class="aviso">📷 Tu foto de ficha está <b>pendiente de validar</b> por la oficina. Mientras tanto puedes fichar normalmente.</div>';
+  else if (!Array.isArray(p.descriptor_facial)) el.innerHTML = `<div class="aviso ${p.foto_rechazo ? 'rojo' : ''}">📷 ${p.foto_rechazo ? `La oficina ha rechazado tu foto: <b>${esc(p.foto_rechazo)}</b>.` : 'Falta tu foto de ficha.'}
+    <button type="button" class="enlace" data-abrir-selfie>Hacer la foto ahora</button></div>`;
+  else el.innerHTML = '';
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-abrir-selfie]')) abrirSelfie();
+  if (e.target.id === 'perm-continuar') cerrarModal('m-permisos');
+});
+function pararSelfie() { if (SF.stream) { SF.stream.getTracks().forEach((t) => t.stop()); SF.stream = null; } }
+async function abrirSelfie() {
+  if (problemaEntorno()) return abrirPermisos();
+  $('#sf-rechazo').innerHTML = S.perfil.foto_rechazo ? `<div class="aviso rojo">La oficina rechazó tu foto anterior: <b>${esc(S.perfil.foto_rechazo)}</b></div>` : '';
+  $('#sf-foto').classList.add('oculto'); $('#sf-video').classList.remove('oculto'); $('#sf-marco').classList.remove('oculto');
+  $('#sf-caja').classList.remove('oculto'); $('#sf-sin-camara').classList.add('oculto');
+  $('#sf-estado').className = 'peq suave'; $('#sf-estado').textContent = '';
+  $('#sf-disparar').disabled = false; $('#sf-disparar').classList.remove('oculto');
+  abrirModal('m-selfie');
+  cargarReconocimiento().catch(() => {});
+  try {
+    SF.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false });
+    $('#sf-video').srcObject = SF.stream;
+  } catch {
+    $('#sf-caja').classList.add('oculto'); $('#sf-disparar').classList.add('oculto'); $('#sf-sin-camara').classList.remove('oculto');
+  }
+}
+$('#sf-luego').addEventListener('click', () => cerrarModal('m-selfie'));
+async function enviarSelfie(raw, mostrar) {
+  const est = $('#sf-estado'), b = $('#sf-disparar');
+  b.disabled = true; est.className = 'aviso'; est.innerHTML = '<span class="cargando"></span> Comprobando que se ve bien tu cara…';
+  let a;
+  try { a = await analizarCara(raw); } catch { est.className = 'aviso rojo'; est.textContent = 'No se pudo comprobar la foto. Revisa tu conexión a internet e inténtalo de nuevo.'; b.disabled = false; return; }
+  if (!a.caras) { est.className = 'aviso rojo'; est.innerHTML = '<b>No se ve tu cara.</b> Ponte de frente y con más luz, y vuelve a intentarlo.'; b.disabled = false; volverAVideo(); return; }
+  if (a.caras > 1) { est.className = 'aviso rojo'; est.innerHTML = '<b>Sale más de una persona.</b> Tienes que salir tú solo en la foto.'; b.disabled = false; volverAVideo(); return; }
+  est.innerHTML = '<span class="cargando"></span> Enviando a la oficina…';
+  try {
+    const ruta = `${S.user.id}/pendiente-${Date.now()}.jpg`;
+    const { error: eu } = await sb.storage.from('referencias').upload(ruta, mostrar, { contentType: 'image/jpeg' });
+    if (eu) throw eu;
+    const { error } = await sb.rpc('enviar_foto_referencia', { ruta, descriptor: a.descriptor });
+    if (error) throw error;
+    Object.assign(S.perfil, { foto_pendiente_ruta: ruta, foto_pendiente_fecha: new Date().toISOString(), foto_rechazo: null });
+    const c = JSON.parse(localStorage.getItem('perfil_cache') || 'null'); if (c) { c.perfil = S.perfil; localStorage.setItem('perfil_cache', JSON.stringify(c)); }
+    est.className = 'aviso verde'; est.innerHTML = '<b>✓ Foto enviada.</b> La oficina la revisará. Ya puedes fichar.';
+    toast('Foto de ficha enviada a la oficina');
+    setTimeout(() => { cerrarModal('m-selfie'); avisoFotoFicha(); }, 1600);
+  } catch (x) {
+    est.className = 'aviso rojo'; est.textContent = esErrorRed(x) ? 'Sin conexión: no se ha podido enviar. Inténtalo cuando tengas cobertura.' : msgError(x);
+    b.disabled = false; volverAVideo();
+  }
+}
+function volverAVideo() { if (SF.stream) { $('#sf-foto').classList.add('oculto'); $('#sf-video').classList.remove('oculto'); $('#sf-marco').classList.remove('oculto'); } }
+$('#sf-disparar').addEventListener('click', async () => {
+  const v = $('#sf-video'); if (!v.videoWidth) return toast('La cámara aún no está lista', 'error');
+  const raw = document.createElement('canvas'); raw.width = v.videoWidth; raw.height = v.videoHeight;
+  raw.getContext('2d').drawImage(v, 0, 0);
+  const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height;
+  const cx = c.getContext('2d'); cx.translate(c.width, 0); cx.scale(-1, 1); cx.drawImage(raw, 0, 0); // como se ve en pantalla
+  const blob = await comprimirImagen(c, 900, 0.85);
+  const img = $('#sf-foto'); img.src = URL.createObjectURL(blob); img.classList.remove('oculto');
+  $('#sf-video').classList.add('oculto'); $('#sf-marco').classList.add('oculto');
+  enviarSelfie(raw, blob);
+});
+$('#sf-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const blob = await comprimirImagen(f, 900, 0.85);
+  enviarSelfie(await imagenDesdeBlob(blob), blob);
+});
+
+// ---------- Correo personal para Google Drive ----------
+function abrirCorreo() {
+  const f = $('#f-correo'); f.correo.value = S.perfil.correo_personal || ''; $('#correo-res').innerHTML = '';
+  abrirModal('m-correo');
+}
+$('#b-correo-personal').addEventListener('click', () => { cerrarModal('m-perfil'); abrirCorreo(); });
+$('#f-correo').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const correo = e.target.correo.value.trim().toLowerCase();
+  if (correo === (S.user.email || '').toLowerCase() && !confirm('Es el mismo correo con el que entras en la app. ¿Seguro que es tu cuenta personal de Google?')) return;
+  const { error } = await sb.rpc('guardar_correo_personal', { correo });
+  if (error) { $('#correo-res').innerHTML = `<div class="aviso rojo">${esc(msgError(error))}</div>`; return; }
+  S.perfil.correo_personal = correo;
+  const c = JSON.parse(localStorage.getItem('perfil_cache') || 'null'); if (c) { c.perfil = S.perfil; localStorage.setItem('perfil_cache', JSON.stringify(c)); }
+  toast('Correo personal guardado'); cerrarModal('m-correo'); if (S.vista === 'nominas') pintarDrive();
 });
 
 async function abrirCamara(tipo) {
@@ -2288,15 +2605,72 @@ function pintarDrive() {
       <div class="ico"><svg width="22" height="22"><use href="#i-carpeta"/></svg></div>
       <div class="txt"><b>Mis nóminas en Google Drive</b><span class="suave peq">${esc(S.empresas.find((x) => x.id === e.empresa_id)?.nombre || '')}</span></div>
       <span class="chip azul">Abrir</span></a>`).join('')
-    + (conEnlace.length ? '<p class="suave peq" style="margin:.2rem 0 .8rem">Se abre Google Drive. Si te pide acceso, entra con la cuenta de Google que diste a la oficina.</p>' : '');
+    + (conEnlace.length ? `<p class="suave peq" style="margin:.2rem 0 .8rem">Se abre Google Drive. Entra con tu cuenta personal de Google${S.perfil.correo_personal ? ` (<b>${esc(S.perfil.correo_personal)}</b>)` : ''}.
+      ${S.perfil.correo_personal ? '' : '<button type="button" class="enlace peq" style="padding:0" id="b-correo-drive">Indica tu correo personal</button>'}</p>` : '');
+  const bc = $('#b-correo-drive'); if (bc) bc.onclick = abrirCorreo;
+}
+
+// Abre un PDF del almacenamiento privado (enlace temporal)
+async function abrirPdf(bucket, ruta, nombre) {
+  const win = window.__verArchivo ? null : window.open('', '_blank'); // antes del await (bloqueo de ventanas en iOS)
+  const { data, error } = await sb.storage.from(bucket).createSignedUrl(ruta, 300);
+  if (error) { if (win) win.close(); return toast(msgError(error), 'error'); }
+  if (window.__verArchivo) return window.__verArchivo(data.signedUrl, nombre);
+  if (win) win.location = data.signedUrl; else location.href = data.signedUrl;
+}
+
+async function pintarContratos() {
+  const c = $('#mis-contratos');
+  const { data, error } = await sb.from('documentos').select('id,nombre,fecha,ruta,empresas(nombre)').order('fecha', { ascending: false });
+  if (error || !data?.length) { c.innerHTML = ''; return; }
+  c.innerHTML = `<h3 style="margin:.2rem 0 .5rem">Mi contrato</h3><div class="lista" style="margin-bottom:.9rem">${data.map((d) => `
+    <div class="item" role="button" data-doc="${esc(d.ruta)}" style="cursor:pointer">
+      <div class="ico" style="background:#e3eefa;color:var(--azul)"><svg width="22" height="22"><use href="#i-doc"/></svg></div>
+      <div class="txt"><b>${esc(d.nombre)}</b><span class="suave peq">${esc(d.empresas?.nombre || '')}${d.fecha ? ' · ' + fmtFechaCorta(d.fecha + 'T12:00') : ''}</span></div>
+      <span class="suave peq">Ver</span></div>`).join('')}</div>`;
+}
+$('#mis-contratos').addEventListener('click', (e) => { const d = e.target.closest('[data-doc]'); if (d) abrirPdf('nominas', d.dataset.doc, 'contrato.pdf'); });
+
+function prepararSelector(data) {
+  const anios = [...new Set(data.map((n) => n.anio))].sort((a, b) => b - a);
+  const hoy = new Date(); const pas = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+  const selA = $('#nom-anio'), selM = $('#nom-mes');
+  const previo = S.selNom; // conserva lo que el trabajador había elegido
+  const anioDef = previo && anios.includes(previo.a) ? previo.a : anios.includes(pas.getFullYear()) ? pas.getFullYear() : (anios[0] || hoy.getFullYear());
+  const mesDef = previo ? previo.m : pas.getMonth() + 1;
+  selA.innerHTML = (anios.length ? anios : [anioDef]).map((a) => `<option ${a === anioDef ? 'selected' : ''}>${a}</option>`).join('');
+  selM.innerHTML = MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === mesDef ? 'selected' : ''}>${m}</option>`).join('');
+  S.nominasLista = data;
+}
+['#nom-anio', '#nom-mes'].forEach((id) => $(id).addEventListener('change', () => {
+  S.selNom = { a: Number($('#nom-anio').value), m: Number($('#nom-mes').value) }; $('#nom-resultado').innerHTML = '';
+}));
+$('#nom-descargar').addEventListener('click', () => {
+  const a = Number($('#nom-anio').value), m = Number($('#nom-mes').value);
+  S.selNom = { a, m };
+  const hay = (S.nominasLista || []).filter((n) => n.anio === a && n.mes === m);
+  const res = $('#nom-resultado');
+  if (!hay.length) { res.innerHTML = `<div class="aviso">No hay nómina de ${MESES[m - 1].toLowerCase()} de ${a}.</div>`; return; }
+  if (hay.length === 1) { res.innerHTML = ''; abrirNomina(hay[0]); return; }
+  res.innerHTML = `<p class="peq suave" style="margin:.2rem 0">Tienes ${hay.length} nóminas de ese mes:</p>` + hay.map((n) =>
+    `<button type="button" class="btn bloque borde" style="margin-top:.4rem" data-nom-emp="${n.id}">${esc(n.empresas?.nombre || 'Nómina')}</button>`).join('');
+});
+$('#nom-resultado').addEventListener('click', (e) => { const b = e.target.closest('[data-nom-emp]'); if (b) abrirNomina(S.nominasLista.find((n) => n.id === b.dataset.nomEmp)); });
+async function abrirNomina(n) {
+  await abrirPdf('nominas', n.ruta, `nomina-${n.anio}-${String(n.mes).padStart(2, '0')}.pdf`);
+  await sb.rpc('marcar_nomina_vista', { n: n.id });
+  comprobarNominasNuevas(); setTimeout(verNominas, 800);
 }
 
 async function verNominas() {
   pintarDrive();
+  pintarContratos();
   const cont = $('#lista-nominas'); cont.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
   const { data, error } = await sb.from('nominas').select('id,anio,mes,ruta,visto,empresas(nombre)')
     .order('anio', { ascending: false }).order('mes', { ascending: false });
   if (error) { cont.innerHTML = `<div class="aviso rojo">${esc(msgError(error))}</div>`; return; }
+  prepararSelector(data);
+  $('#nom-selector').classList.toggle('oculto', !data.length);
   if (!data.length) { cont.innerHTML = (S.empleos || []).some((e) => e.drive_url) ? '' : '<div class="vacio">Todavía no hay nóminas disponibles</div>'; return; }
   let anio = null;
   cont.innerHTML = data.map((n) => {
