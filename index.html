@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#1f4a28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Portal del Trabajador</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Portal">
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', function () { navigator.serviceWorker && navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
 <script>
 /* Muestra en pantalla cualquier error (en vez de quedarse en blanco) */
 (function () {
@@ -1688,7 +1692,7 @@ const HOJAS = [
   ['Tareas', ['Empresa*', 'Nombre*', 'Unidad']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo']],
   ['Depósitos', ['Empresa*', 'Nombre*', 'Combustible', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Apellidos*', 'Nombre*', 'Correo*', 'Correo personal (Google Drive)', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Contraseña inicial']],
+  ['Trabajadores', ['Apellidos, Nombre*', 'Correo*', 'Correo personal (Google Drive)', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Drive nóminas empresa 1', 'Empresa 2', 'Drive nóminas empresa 2', 'Contraseña inicial']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 function cargarXLSX() {
@@ -1741,14 +1745,20 @@ async function analizarExcel(file) {
     datos[hoja] = [];
     if (!nombreReal) continue;
     const filas = X.utils.sheet_to_json(wb.Sheets[nombreReal], { header: 1, defval: '', raw: true, blankrows: false });
-    const iCab = filas.findIndex((f) => f.some((c) => nk(c) === nk(cols[0].replace('*', ''))));
+    const claves = cols.map((c) => nk(c.replace('*', ''))).concat(['APELLIDOS', 'NOMBRE']);
+    const iCab = filas.findIndex((f) => f.filter((c) => claves.includes(nk(String(c).replace('*', '')))).length >= 2);
     if (iCab < 0) continue;
     const cab = filas[iCab].map((c) => nk(String(c).replace('*', '')));
+    const legado = (k) => cab.indexOf(k); // plantillas antiguas: Apellidos y Nombre por separado
     filas.slice(iCab + 1).forEach((f, i) => {
       if (!f.some((c) => txt(c))) return;
       if (/^ej\.?:/i.test(txt(f.find((c) => txt(c))))) return; // fila de ejemplo
       const o = { _fila: iCab + i + 2 };
       cols.forEach((c) => { const j = cab.indexOf(nk(c.replace('*', ''))); o[c.replace('*', '')] = j >= 0 ? f[j] : ''; });
+      if (hoja === 'Trabajadores' && !txt(o['Apellidos, Nombre']) && legado('APELLIDOS') >= 0) {
+        const ap = txt(f[legado('APELLIDOS')]), no = legado('NOMBRE') >= 0 ? txt(f[legado('NOMBRE')]) : '';
+        if (ap || no) o['Apellidos, Nombre'] = `${ap}, ${no}`;
+      }
       datos[hoja].push(o);
     });
   }
@@ -1818,8 +1828,8 @@ async function analizarExcel(file) {
   const correos = new Set(ex.perfiles.map((p) => (p.email || '').toLowerCase()));
   const correosHoja = new Set();
   for (const r of datos.Trabajadores) {
-    const ap = txt(r.Apellidos), no = txt(r.Nombre), em = txt(r.Correo).toLowerCase();
-    if (!ap || !no) { errorEn('Trabajadores', r._fila, 'Faltan los apellidos o el nombre'); continue; }
+    const nomCompleto = txt(r['Apellidos, Nombre']).replace(/\s*,\s*/, ', ').replace(/\s+/g, ' '), em = txt(r.Correo).toLowerCase();
+    if (!/^[^,]*\S[^,]*,\s*\S/.test(nomCompleto)) { errorEn('Trabajadores', r._fila, `Escribe los apellidos, una coma y el nombre (ej. KHADI, BRAHIM)${nomCompleto ? `: «${nomCompleto}»` : ''}`); continue; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { errorEn('Trabajadores', r._fila, `Correo no válido: «${txt(r.Correo)}»`); continue; }
     if (correos.has(em)) { cuentaExiste('Trabajadores'); continue; }
     if (correosHoja.has(em)) { errorEn('Trabajadores', r._fila, `Correo repetido en la hoja: ${em}`); continue; }
@@ -1833,7 +1843,7 @@ async function analizarExcel(file) {
     const pw = txt(r['Contraseña inicial']);
     if (pw && pw.length < 8) { errorEn('Trabajadores', r._fila, 'La contraseña inicial debe tener al menos 8 caracteres (o déjala vacía y se genera sola)'); continue; }
     correosHoja.add(em);
-    P.trabajadores.push({ nombre: `${ap}, ${no}`.replace(/\s+/g, ' '), email: em, correo_personal: cp || null, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
+    P.trabajadores.push({ nombre: nomCompleto, email: em, correo_personal: cp || null, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
       password: pw || claveAleatoria(), empleos: [[e1, d1 || null], ...(e2 ? [[e2, d2 || null]] : [])] });
   }
   pintarPlan(P, file.name);
