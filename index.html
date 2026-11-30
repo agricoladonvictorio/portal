@@ -182,15 +182,20 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 .btn.wa:hover{background:#1ebe5b}
 
 
-  #adm{background:#eef0ea}
-  #adm{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
-  aside{background:var(--verde-osc);color:#fff;padding:1rem .7rem;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
-  aside .marca{display:flex;gap:.6rem;align-items:center;font-weight:800;padding:.2rem .4rem 1rem}
-  aside .marca i{width:34px;height:34px;border-radius:10px;background:var(--verde);display:grid;place-items:center;font-style:normal}
-  aside nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#dfe9df;padding:.65rem .8rem;border-radius:10px;cursor:pointer;font-weight:600;margin-bottom:2px}
-  aside nav button:hover{background:rgba(255,255,255,.08)} aside nav button.activo{background:rgba(255,255,255,.16);color:#fff}
-  aside .pie{margin-top:auto;font-size:.82rem;color:#cfdccf;padding:.4rem}
-  .contenido{padding:1.2rem 1.6rem 3rem;min-width:0}
+  html,#adm{background:#eef0ea}
+  .adm-cab{position:sticky;top:0;z-index:40;background:var(--verde-osc);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .adm-cab .fila1{display:flex;align-items:center;gap:1rem;padding:.55rem 1.6rem .35rem}
+  .adm-cab .marca{display:flex;gap:.6rem;align-items:center;font-weight:800;font-size:1.05rem}
+  .adm-cab .marca i{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center;font-style:normal}
+  .adm-cab nav{display:flex;flex-wrap:wrap;gap:.1rem;padding:0 1.2rem}
+  .adm-cab nav button{flex:none;background:none;border:0;color:#d6e4d6;padding:.55rem .7rem .65rem;cursor:pointer;font-weight:700;font-size:.86rem;border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:.35rem}
+  .adm-cab nav button:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .adm-cab nav button.activo{color:#fff;border-bottom-color:#8dc63f}
+  .adm-usuario{position:relative;margin-left:auto}
+  .adm-usuario summary{list-style:none;cursor:pointer;padding:.35rem .7rem;border-radius:10px;background:rgba(255,255,255,.1);font-weight:600;font-size:.88rem}
+  .adm-usuario summary::-webkit-details-marker{display:none}
+  .adm-usuario .pie{position:absolute;right:0;top:calc(100% + .4rem);background:var(--verde-osc);border-radius:12px;padding:.8rem 1rem;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:.85rem;color:#cfdccf;z-index:50}
+  .contenido{padding:1.2rem 1.6rem 3rem;min-width:0;max-width:1500px;margin:0 auto}
   .top{display:flex;align-items:center;gap:1rem;margin-bottom:1.1rem;flex-wrap:wrap}
   .top h1{margin:0;font-size:1.45rem;flex:1}
   .top select{width:auto;min-height:40px}
@@ -212,11 +217,14 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   .pestanas button.activo{background:var(--verde);color:#fff}
   .modal .hoja{max-width:720px}
   .chipbtn{border:0;cursor:pointer}
+  .ficha-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.2rem}
+  @media(max-width:700px){.ficha-grid{grid-template-columns:1fr}}
+  #f-trab .card{max-width:980px}
   .foto-grande{max-width:100%;border-radius:12px;display:block;margin:0 auto}
   .acc{display:flex;gap:.3rem;flex-wrap:wrap}
   .acc button{min-height:30px;padding:.25rem .55rem;font-size:.8rem;border-radius:8px}
   #pant-adm-login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--verde-osc),var(--verde))}
-  @media(max-width:860px){#adm{grid-template-columns:1fr}aside{position:static;height:auto}aside nav{display:flex;flex-wrap:wrap}aside nav button{width:auto}.contenido{padding:1rem}}
+  @media(max-width:860px){.adm-cab .fila1{padding:.5rem 1rem .3rem}.adm-cab nav{padding:0 .5rem}.contenido{padding:1rem}}
   .prog{height:10px;background:#e6e9e2;border-radius:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--verde);width:0;transition:.2s}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
@@ -547,21 +555,25 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 </section>
 
 <div id="adm" class="oculto">
-  <aside>
-    <div class="marca"><i style="background:#fff"><svg width="26" height="21" viewBox="0 0 150 120" aria-hidden="true"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></svg></i>PérezDíaz · Admin</div>
+  <header class="adm-cab">
+    <div class="fila1">
+      <div class="marca"><i style="background:#fff"><svg width="26" height="21" viewBox="0 0 150 120" aria-hidden="true"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></svg></i>PérezDíaz · Admin</div>
+      <details class="adm-usuario"><summary>👤 <span id="adm-usuario"></span> ▾</summary>
+        <div class="pie"><button class="enlace" style="color:#fff;padding:0" id="adm-salir">Cerrar sesión</button></div>
+      </details>
+    </div>
     <nav id="menu">
       <button data-sec="resumen" class="activo">📊 Resumen</button>
       <button data-sec="fichajes">⏱ Fichajes</button>
-      <button data-sec="partes">📋 Partes de trabajo</button>
+      <button data-sec="partes">📋 Partes</button>
       <button data-sec="combustible">⛽ Combustible</button>
       <button data-sec="nominas">📄 Nóminas y contratos</button>
       <button data-sec="recibidos">📨 Documentos recibidos <span class="chip rojo oculto" id="menu-recibidos"></span></button>
       <button data-sec="trabajadores">👷 Trabajadores</button>
-      <button data-sec="catalogos">🗂 Empresas y catálogos</button>
-      <button data-sec="importar">📥 Importar desde Excel</button>
+      <button data-sec="catalogos">🗂 Catálogos</button>
+      <button data-sec="importar">📥 Importar Excel</button>
     </nav>
-    <div class="pie"><div id="adm-usuario"></div><button class="enlace" style="color:#fff;padding:0" id="adm-salir">Cerrar sesión</button></div>
-  </aside>
+  </header>
   <div class="contenido">
     <div class="top">
       <h1 id="sec-titulo">Resumen</h1>
@@ -797,9 +809,9 @@ async function arrancar() {
     await sb.auth.signOut(); $('#pant-adm-login').classList.remove('oculto');
     return toast('Este usuario no es administrador', 'error');
   }
-  A.perfil = perfil;
+  A.perfil = perfil; A.yo = perfil.id;
   $('#pant-adm-login').classList.add('oculto'); $('#adm').classList.remove('oculto');
-  $('#adm-usuario').textContent = perfil.nombre || perfil.email;
+  $('#adm-usuario').textContent = perfil.email || perfil.nombre;
   await recargarBase();
   ir('resumen');
 }
@@ -1361,7 +1373,7 @@ async function verRecibidos() {
       if (ok) {
         const nota = prompt('Nota para el trabajador (opcional). La verá en su app junto al documento:', '');
         if (nota === null) return;
-        const { error } = await sb.from('envios').update({ revisado: new Date().toISOString(), revisado_por: (await sb.auth.getSession()).data.session?.user?.id || null, nota_admin: nota.trim() || null }).eq('id', ok.dataset.recOk);
+        const { error } = await sb.from('envios').update({ revisado: new Date().toISOString(), revisado_por: A.yo || null, nota_admin: nota.trim() || null }).eq('id', ok.dataset.recOk);
         if (error) throw error; toast('Marcado como revisado'); verRecibidos(); contarRecibidos();
       }
       if (pe) {
@@ -1506,27 +1518,45 @@ function cargarPdfLib() {
 // =====================================================================
 async function verTrabajadores() {
   await recargarBase();
-  const soloEmp = A.verTodos ? A.perfiles : trabajadoresEmpresa().concat(A.perfiles.filter((p) => !A.empleos.some((e) => e.usuario_id === p.id)));
-  const lista = [...new Map(soloEmp.map((p) => [p.id, p])).values()].sort((a, b) => (a.nombre || a.email).localeCompare(b.nombre || b.email));
+  $('#sec-titulo').textContent = SECCIONES.trabajadores[0];
+  const admins = A.perfiles.filter((p) => p.rol === 'admin').sort((a, b) => (a.email || '').localeCompare(b.email || ''));
+  const trab = A.perfiles.filter((p) => p.rol !== 'admin');
+  const soloEmp = A.verTodos ? trab : trab.filter((p) => A.empleos.some((e) => e.usuario_id === p.id && e.empresa_id === A.empresaId) || !A.empleos.some((e) => e.usuario_id === p.id));
+  const lista = soloEmp.sort((a, b) => (a.nombre || a.email || '').localeCompare(b.nombre || b.email || ''));
+  const empresasDe = (p) => A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ');
   $('#sec').innerHTML = `
-    ${A.perfiles.some((p) => p.foto_pendiente_ruta) ? `<div class="aviso fila" style="justify-content:space-between">📷 Hay ${A.perfiles.filter((p) => p.foto_pendiente_ruta).length} foto(s) de ficha enviadas por trabajadores pendientes de validar.
+    ${trab.some((p) => p.foto_pendiente_ruta) ? `<div class="aviso fila" style="justify-content:space-between">📷 Hay ${trab.filter((p) => p.foto_pendiente_ruta).length} foto(s) de ficha enviadas por trabajadores pendientes de validar.
       <button class="btn mini ambar" data-validar-fotos>Revisar fotos</button></div>` : ''}
-    <div class="filtros"><input id="ft-buscar" placeholder="Buscar…" style="min-width:240px">
-      <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
-      <span class="crecer"></span><button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div>
-    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Apellidos, Nombre</th><th>Correo de acceso</th><th>DNI</th><th>Empresas</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${lista.map((p) => `<tr data-q="${esc(norm(p.nombre + ' ' + p.email + ' ' + p.dni))}"><td><b>${esc(p.nombre || '—')}</b>${p.rol === 'admin' ? ' <span class="chip azul">admin</span>' : ''}</td><td>${esc(p.email)}</td>
-      <td>${esc(p.dni || '')}</td>
-      <td class="peq">${A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ') || (p.rol === 'admin' ? '<span class="suave">—</span>' : '<span class="chip rojo">ninguna</span>')}</td>
-      <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
-        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">⛽ Gasoil</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : ''}${p.rol !== 'admin' && !p.foto_pendiente_ruta ? (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷 Foto</span>' : ' <span class="chip ambar">Sin foto</span>') : ''}</td>
-      <td><button class="btn mini borde" data-editar="${p.id}">Editar</button></td></tr>`).join('')}
+    <div class="fila" style="justify-content:space-between;margin:.2rem 0 .6rem"><h2 style="margin:0">🔐 Cuentas de administración <span class="suave peq">(${admins.length})</span></h2>
+      <button class="btn mini borde" id="fa-alta">+ Nueva cuenta de administración</button></div>
+    <div class="scroll" style="margin-bottom:1.8rem"><table class="t" id="fa-tabla"><thead><tr><th>Nombre</th><th>Correo de acceso</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${admins.map((p) => `<tr><td><b>ADMIN</b>${p.id === A.yo ? ' <span class="chip azul">tú</span>' : ''}</td><td>${esc(p.email || '')}</td>
+        <td>${p.activo ? '<span class="chip verde">Activa</span>' : '<span class="chip rojo">Desactivada</span>'}</td>
+        <td style="text-align:right"><button class="btn mini borde" data-editar-admin="${p.id}">Editar</button></td></tr>`).join('')}
     </tbody></table></div>
-    <p class="suave peq">Si un trabajador se registra por su cuenta o se le crea la cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
-  $('#ft-buscar').oninput = (e) => { const q = norm(e.target.value); $$('#ft-tabla tbody tr').forEach((tr) => { tr.style.display = tr.dataset.q.includes(q) ? '' : 'none'; }); };
+
+    <div class="fila" style="justify-content:space-between;margin:.2rem 0 .6rem;flex-wrap:wrap;gap:.6rem"><h2 style="margin:0">👷 Trabajadores <span class="suave peq">(${lista.length})</span></h2>
+      <div class="fila" style="gap:.6rem;flex-wrap:wrap"><input id="ft-buscar" placeholder="Buscar por nombre, NIF, ref…" style="width:260px;min-height:38px">
+      <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
+      <button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div></div>
+    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Correo de acceso</th><th>Empresa</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${lista.map((p) => `<tr data-q="${esc(norm([p.ref, p.nombre, p.email, p.dni, p.telefono].join(' ')))}" data-editar="${p.id}" style="cursor:pointer">
+      <td>${esc(p.ref || '')}</td><td><b>${esc(p.nombre || '—')}</b></td><td>${esc(p.dni || '')}</td><td style="white-space:nowrap">${esc(p.telefono || '')}</td><td>${esc(p.email || '')}</td>
+      <td class="peq">${empresasDe(p) || '<span class="chip rojo">ninguna</span>'}</td>
+      <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
+        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">⛽</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
+      <td style="text-align:right"><button class="btn mini borde">Editar</button></td></tr>`).join('') || '<tr><td colspan="8" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
+    </tbody></table></div>
+    <p class="suave peq">Si un trabajador se registra por su cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
+  $('#ft-buscar').oninput = (e) => { const q = norm(e.target.value); $$('#ft-tabla tbody tr[data-q]').forEach((tr) => { tr.style.display = tr.dataset.q.includes(q) ? '' : 'none'; }); };
   $('#ft-todos').onchange = (e) => { A.verTodos = e.target.checked; verTrabajadores(); };
   $('#ft-alta').onclick = () => fichaTrabajador(null);
-  $('#ft-tabla').onclick = (e) => { const b = e.target.closest('[data-editar]'); if (b) fichaTrabajador(A.perfiles.find((p) => p.id === b.dataset.editar)); };
+  $('#fa-alta').onclick = () => fichaAdmin(null);
+  $('#ft-tabla').onclick = (e) => {
+    if (e.target.closest('[data-validar-fotos]')) return;
+    const tr = e.target.closest('[data-editar]'); if (tr) fichaTrabajador(A.perfiles.find((p) => p.id === tr.dataset.editar));
+  };
+  $('#fa-tabla').onclick = (e) => { const b = e.target.closest('[data-editar-admin]'); if (b) fichaAdmin(A.perfiles.find((p) => p.id === b.dataset.editarAdmin)); };
 }
 
 // ---------- Validar selfies de ficha enviados por los trabajadores ----------
@@ -1576,32 +1606,81 @@ function claveAleatoria() {
   crypto.getRandomValues(new Uint32Array(10)).forEach((n) => { s += c[n % c.length]; }); return s;
 }
 
+// ---------- Comprobaciones de NIF e IBAN ----------
+function nifValido(v) {
+  const s = String(v || '').toUpperCase().replace(/[\s.-]/g, '');
+  const L = 'TRWAGMYFPDXBNJZSQVHLCKE';
+  let m = s.match(/^(\d{8})([A-Z])$/); if (m) return L[Number(m[1]) % 23] === m[2];
+  m = s.match(/^([XYZ])(\d{7})([A-Z])$/); if (m) return L[Number('XYZ'.indexOf(m[1]) + m[2]) % 23] === m[3];
+  return /^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/.test(s); // CIF / NIF de entidad: solo formato
+}
+const ibanLimpio = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function ibanValido(v) {
+  const s = ibanLimpio(v); if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
+  const r = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let resto = 0; for (const d of r) resto = (resto * 10 + Number(d)) % 97; return resto === 1;
+}
+const ibanBonito = (v) => ibanLimpio(v).replace(/(.{4})/g, '$1 ').trim();
+
+function mostrarCredenciales(titulo, email, clave) {
+  modal(`${cabModal(titulo)}<p>Facilita estos datos:</p>
+    <div class="card"><div>App: <b>${esc(location.href.split('#')[0])}</b></div><div>Usuario: <b>${esc(email)}</b></div><div>Contraseña: <b>${esc(clave)}</b></div></div>
+    <button class="btn bloque" data-cerrar>Hecho</button>`);
+}
+// Crea la cuenta sin cerrar la sesión del administrador y la deja confirmada
+async function nuevaCuenta(email, clave, nombre) {
+  const uid = await crearCuenta(email, clave, nombre);
+  await sb.rpc('admin_cambiar_clave', { u: uid, clave }).then(() => {}, () => {});
+  return uid;
+}
+
+// ---------- Ficha del trabajador (pantalla completa) ----------
 function fichaTrabajador(p) {
-  const misEmp = new Set(A.empleos.filter((e) => p && e.usuario_id === p.id).map((e) => e.empresa_id));
-  if (!p) misEmp.add(A.empresaId);
-  modal(`${cabModal(p ? 'Editar trabajador' : 'Alta de trabajador')}<form id="f-trab">
-    <label class="campo"><span>Apellidos, Nombre (tal como sale en la nómina)</span><input name="nombre" required placeholder="KHADI, BRAHIM"
-      pattern=".+,.+" title="Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN" value="${esc(p?.nombre_nomina || p?.nombre || '')}"></label>
-    <div class="grid2"><label class="campo"><span>Correo (usuario de acceso)</span><input type="email" name="email" required value="${esc(p?.email || '')}" ${p ? 'disabled' : ''}></label>
-    <label class="campo"><span>DNI / NIE</span><input name="dni" value="${esc(p?.dni || '')}"></label></div>
-    <label class="campo"><span>Teléfono</span><input name="telefono" value="${esc(p?.telefono || '')}"></label>
-    <div class="campo"><span class="suave peq" style="font-weight:700">Foto de referencia para el fichaje (reconocimiento facial)</span>
-      <div class="fila" style="align-items:flex-start;margin-top:.35rem">
-        <div id="ft-ref-caja" style="width:110px;height:130px;border-radius:12px;background:#e9ebe5;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--suave);font-size:.8rem;text-align:center">Sin foto</div>
-        <div class="crecer"><input type="file" accept="image/*" capture="user" id="ft-ref-file">
-          <div id="ft-ref-estado" class="peq" style="margin-top:.4rem">Foto de frente, con buena luz, sin gafas de sol ni gorra. Solo debe salir el trabajador.</div>
-          ${p?.foto_ref_ruta ? '<button type="button" class="enlace peq" id="ft-ref-quitar" style="color:var(--rojo);padding-left:0">Quitar la foto de referencia</button>' : ''}</div>
-      </div></div>
-    ${p ? '' : `<label class="campo"><span>Contraseña inicial (dásela al trabajador; podrá cambiarla)</span><input name="password" required minlength="8" value="${claveAleatoria()}"></label>`}
-    <div class="campo"><span class="suave peq" style="font-weight:700">Empresas en las que trabaja</span>
-      ${A.empresas.map((e) => `<div style="margin:.4rem 0 .5rem">
-        <label class="fila"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''} style="width:auto;min-height:0"> <b>${esc(e.nombre)}</b></label></div>`).join('')}</div>
-    <label class="fila" style="margin:0 0 .9rem"><input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''} style="width:auto;min-height:0"> <b>⛽ Usa el apartado de gasoil</b> <span class="suave peq">(registra repostajes desde la app)</span></label>
-    <div class="grid2"><label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p?.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${p && !p.activo ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></label>
-    <label class="campo"><span>Rol</span><select name="rol"><option value="trabajador">Trabajador</option><option value="admin" ${p?.rol === 'admin' ? 'selected' : ''}>Administrador</option></select></label></div>
-    <button class="btn bloque">${p ? 'Guardar cambios' : 'Crear trabajador'}</button>
-    ${p ? '<button type="button" class="btn bloque borde" id="ft-reset" style="margin-top:.5rem">Enviarle enlace para crear nueva contraseña</button>' : ''}
-  </form>`);
+  const misEmp = A.empleos.filter((e) => p && e.usuario_id === p.id).map((e) => e.empresa_id)
+    .sort((a, b) => (b === A.empresaId) - (a === A.empresaId));
+  const emp1 = misEmp[0] || (p ? '' : A.empresaId), emp2 = misEmp[1] || '';
+  const optsEmp = (sel, vacia) => `<option value="">${vacia}</option>` + A.empresas.map((e) => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('');
+  $('#sec-titulo').textContent = p ? (p.nombre || 'Trabajador') : 'Alta de trabajador';
+  window.scrollTo(0, 0);
+  $('#sec').innerHTML = `
+    <button type="button" class="btn mini borde" id="ft-volver" style="margin-bottom:1rem">← Volver a trabajadores</button>
+    <form id="f-trab" autocomplete="off">
+      <div class="card"><h3 style="margin-top:0">Datos del trabajador</h3>
+        <div class="ficha-grid">
+          <label class="campo"><span>Ref.</span><input name="ref" value="${esc(p?.ref || '')}" placeholder="Nº de trabajador"></label>
+          <label class="campo"><span>Apellidos y nombre *</span><input name="nombre" required placeholder="KHADI, BRAHIM" pattern=".+,.+"
+            title="Apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN" value="${esc(p?.nombre_nomina || p?.nombre || '')}"></label>
+          <label class="campo"><span>NIF</span><input name="dni" value="${esc(p?.dni || '')}" placeholder="12345678Z / X1234567L"></label>
+          <label class="campo"><span>CCC</span><input name="ccc" value="${esc(p?.ccc || '')}" inputmode="numeric"></label>
+          <label class="campo"><span>IBAN</span><input name="iban" value="${esc(p?.iban ? ibanBonito(p.iban) : '')}" placeholder="ES00 0000 0000 0000 0000 0000"></label>
+          <label class="campo"><span>Teléfono</span><input name="telefono" type="tel" value="${esc(p?.telefono || '')}" placeholder="600 000 000"></label>
+          <label class="campo"><span>Correo de acceso *</span><input type="email" name="email" required value="${esc(p?.email || '')}" ${p ? 'disabled title="El correo de acceso no se puede cambiar"' : ''}></label>
+          <label class="campo"><span>Contraseña ${p ? '' : '*'}</span><div class="fila" style="gap:.4rem">
+            <input name="password" ${p ? 'placeholder="Déjala vacía para no cambiarla"' : `required value="${claveAleatoria()}"`} minlength="8" style="flex:1">
+            <button type="button" class="btn mini borde" id="ft-generar" title="Generar una contraseña">🎲</button></div></label>
+          <label class="campo"><span>Empresa en alta *</span><select name="emp1" required>${optsEmp(emp1, 'Elige…')}</select></label>
+          ${A.empresas.length > 1 ? `<label class="campo"><span>Segunda empresa (si también está de alta)</span><select name="emp2">${optsEmp(emp2, '— ninguna —')}</select></label>` : ''}
+        </div></div>
+
+      <div class="card"><h3 style="margin-top:0">Fichaje y app</h3>
+        <div class="campo"><span class="suave peq" style="font-weight:700">Foto de referencia para el fichaje (reconocimiento facial)</span>
+          <div class="fila" style="align-items:flex-start;margin-top:.35rem">
+            <div id="ft-ref-caja" style="width:110px;height:130px;border-radius:12px;background:#e9ebe5;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--suave);font-size:.8rem;text-align:center">Sin foto</div>
+            <div class="crecer"><input type="file" accept="image/*" capture="user" id="ft-ref-file">
+              <div id="ft-ref-estado" class="peq" style="margin-top:.4rem">Foto de frente, con buena luz, sin gafas de sol ni gorra. Solo debe salir el trabajador.</div>
+              ${p?.foto_ref_ruta ? '<button type="button" class="enlace peq" id="ft-ref-quitar" style="color:var(--rojo);padding-left:0">Quitar la foto de referencia</button>' : ''}</div>
+          </div></div>
+        <div class="ficha-grid">
+          <label class="fila" style="margin:.4rem 0"><input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''} style="width:auto;min-height:0"> <b>⛽ Usa el apartado de gasoil</b></label>
+          <label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p?.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${p && !p.activo ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></label>
+        </div></div>
+      <div class="fila" style="gap:.6rem;margin-top:.4rem"><button class="btn" type="submit">${p ? 'Guardar cambios' : 'Crear trabajador'}</button>
+        <button type="button" class="btn borde" id="ft-cancelar">Cancelar</button></div>
+    </form>`;
+  const f = $('#f-trab');
+  $('#ft-volver').onclick = $('#ft-cancelar').onclick = () => verTrabajadores();
+  $('#ft-generar').onclick = () => { f.password.value = claveAleatoria(); };
+  f.iban.onblur = () => { if (f.iban.value.trim()) f.iban.value = ibanBonito(f.iban.value); };
   // ---- foto de referencia ----
   const ref = { nueva: null, quitar: false };
   const pintarRef = (url) => { $('#ft-ref-caja').innerHTML = url ? `<img src="${url}" style="width:100%;height:100%;object-fit:cover">` : 'Sin foto'; };
@@ -1624,56 +1703,82 @@ function fichaTrabajador(p) {
   };
   if ($('#ft-ref-quitar')) $('#ft-ref-quitar').onclick = () => { ref.quitar = true; ref.nueva = null; pintarRef(null); $('#ft-ref-estado').textContent = 'La foto se quitará al guardar.'; };
 
-  if (p) $('#ft-reset').onclick = async () => {
-    const { error } = await sb.auth.resetPasswordForEmail(p.email, { redirectTo: location.href.split('#')[0] });
-    toast(error ? msgError(error) : 'Correo enviado', error ? 'error' : 'ok');
-  };
-  $('#f-trab').onsubmit = async (e) => {
-    e.preventDefault(); const f = e.target, b = f.querySelector('button.btn'); b.disabled = true;
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const b = f.querySelector('button[type=submit]');
     try {
-      let uid = p?.id;
-      if (!p) {
-        // Cliente temporal: crea la cuenta sin cerrar la sesión del administrador
-        const tmp = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY,
-          { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'alta-temporal', detectSessionInUrl: false } });
-        const { data, error } = await tmp.auth.signUp({ email: f.email.value.trim(), password: f.password.value,
-          options: { data: { nombre: f.nombre.value }, emailRedirectTo: location.href.split('#')[0] } });
-        if (error) throw error;
-        if (!data.user || (data.user.identities && data.user.identities.length === 0)) throw new Error('Ese correo ya está dado de alta.');
-        uid = data.user.id;
-      }
-      const nomCompleto = f.nombre.value.trim().replace(/\s*,\s*/, ', ').replace(/\s+/g, ' ');
+      const nomCompleto = f.nombre.value.trim().replace(/\s*,\s*/, ', ').replace(/\s+/g, ' ').toUpperCase();
       if (!/^[^,]*\S[^,]*,\s*\S/.test(nomCompleto)) throw new Error('Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN');
-      const { error: e1 } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto,
-        dni: f.dni.value.trim().toUpperCase() || null, telefono: f.telefono.value.trim() || null, usa_gasoil: f.usa_gasoil.checked, activo: f.activo.value === 'true', rol: f.rol.value }).eq('id', uid);
-      if (e1) throw e1;
-      const quiero = new Set($$('input[name=emp]:checked', f).map((c) => c.value));
+      const nif = f.dni.value.toUpperCase().replace(/[\s.-]/g, '');
+      if (nif && !nifValido(nif) && !confirm(`El NIF «${nif}» no parece correcto (la letra no cuadra). ¿Guardar igualmente?`)) return;
+      const iban = ibanLimpio(f.iban.value);
+      if (iban && !ibanValido(iban)) throw new Error('El IBAN no es correcto: revisa los números (los dígitos de control no cuadran).');
+      const clave = f.password.value.trim();
+      if (clave && clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
+      const e1 = f.emp1.value, e2 = f.emp2?.value || '';
+      if (!e1) throw new Error('Elige la empresa en la que está de alta');
+      b.disabled = true;
+      const uid = p ? p.id : await nuevaCuenta(f.email.value.trim().toLowerCase(), clave, nomCompleto);
+      const { error } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto, ref: f.ref.value.trim() || null,
+        dni: nif || null, ccc: f.ccc.value.trim() || null, iban: iban || null, telefono: f.telefono.value.trim() || null,
+        usa_gasoil: f.usa_gasoil.checked, activo: f.activo.value === 'true', rol: 'trabajador' }).eq('id', uid);
+      if (error) throw error;
+      // empresas
+      const quiero = new Set([e1, e2].filter(Boolean));
       const tengo = new Set(A.empleos.filter((x) => x.usuario_id === uid).map((x) => x.empresa_id));
       const alta = [...quiero].filter((x) => !tengo.has(x)).map((empresa_id) => ({ usuario_id: uid, empresa_id }));
       const baja = [...tengo].filter((x) => !quiero.has(x));
-      if (alta.length) { const { error } = await sb.from('empleos').insert(alta); if (error) throw error; }
-      if (baja.length) { const { error } = await sb.from('empleos').delete().eq('usuario_id', uid).in('empresa_id', baja); if (error) throw error; }
+      if (alta.length) { const { error: ea } = await sb.from('empleos').insert(alta); if (ea) throw ea; }
+      if (baja.length) { const { error: eb } = await sb.from('empleos').delete().eq('usuario_id', uid).in('empresa_id', baja); if (eb) throw eb; }
+      // contraseña nueva (trabajador existente)
+      if (p && clave) { const { error: ec } = await sb.rpc('admin_cambiar_clave', { u: uid, clave }); if (ec) throw ec; }
+      // foto de referencia
       if (ref.nueva) {
         const ruta = `${uid}/referencia.jpg`;
         const { error: eu } = await sb.storage.from('referencias').upload(ruta, ref.nueva.blob, { contentType: 'image/jpeg', upsert: true });
         if (eu) throw eu;
-        const { error } = await sb.from('perfiles').update({ foto_ref_ruta: ruta, descriptor_facial: ref.nueva.descriptor,
+        const { error: ef } = await sb.from('perfiles').update({ foto_ref_ruta: ruta, descriptor_facial: ref.nueva.descriptor,
           foto_pendiente_ruta: null, descriptor_pendiente: null, foto_pendiente_fecha: null, foto_rechazo: null }).eq('id', uid);
-        if (error) throw error;
+        if (ef) throw ef;
       } else if (ref.quitar && p?.foto_ref_ruta) {
         await sb.storage.from('referencias').remove([p.foto_ref_ruta]);
-        const { error } = await sb.from('perfiles').update({ foto_ref_ruta: null, descriptor_facial: null }).eq('id', uid);
-        if (error) throw error;
+        const { error: eq } = await sb.from('perfiles').update({ foto_ref_ruta: null, descriptor_facial: null }).eq('id', uid);
+        if (eq) throw eq;
       }
-      cerrar();
-      if (!p) {
-        modal(`${cabModal('Trabajador creado')}<p>Facilita estos datos al trabajador:</p>
-          <div class="card"><div>App: <b>${esc(location.href.split('#')[0])}</b></div><div>Usuario: <b>${esc(f.email.value)}</b></div><div>Contraseña: <b>${esc(f.password.value)}</b></div></div>
-          <p class="suave peq">Si en Supabase tienes activada la confirmación de correo, el trabajador deberá pulsar antes el enlace que le llega por email.</p>
-          <button class="btn bloque" data-cerrar>Hecho</button>`);
-      } else toast('Datos guardados');
-      verTrabajadores();
-    } catch (x) { toast(msgError(x), 'error', 6000); b.disabled = false; }
+      await verTrabajadores();
+      if (!p) mostrarCredenciales('Trabajador creado', f.email.value.trim().toLowerCase(), clave);
+      else if (clave) mostrarCredenciales('Contraseña cambiada', p.email, clave);
+      else toast('Datos guardados');
+    } catch (x) { toast(msgError(x), 'error', 7000); b.disabled = false; }
+  };
+}
+
+// ---------- Cuentas de administración (nombre ADMIN, sin datos personales) ----------
+function fichaAdmin(p) {
+  const yo = p && p.id === A.yo;
+  modal(`${cabModal(p ? 'Cuenta de administración' : 'Nueva cuenta de administración')}<form id="f-admin" autocomplete="off">
+    <p class="suave peq" style="margin-top:0">Las cuentas de administración se llaman <b>ADMIN</b> y no llevan datos personales. Entran en el panel de administración.</p>
+    <label class="campo"><span>Correo de acceso</span><input type="email" name="email" required value="${esc(p?.email || '')}" ${p ? 'disabled' : ''}></label>
+    <label class="campo"><span>Contraseña</span><div class="fila" style="gap:.4rem"><input name="password" minlength="8" style="flex:1"
+      ${p ? 'placeholder="Déjala vacía para no cambiarla"' : `required value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="fa-generar">🎲</button></div></label>
+    ${p && !yo ? `<label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p.activo ? 'selected' : ''}>Activa</option><option value="false" ${!p.activo ? 'selected' : ''}>Desactivada (no puede entrar)</option></select></label>` : ''}
+    <button class="btn bloque">${p ? 'Guardar' : 'Crear cuenta'}</button></form>`);
+  const f = $('#f-admin');
+  $('#fa-generar').onclick = () => { f.password.value = claveAleatoria(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const b = f.querySelector('button.btn.bloque'); b.disabled = true;
+    try {
+      const clave = f.password.value.trim();
+      if (clave && clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
+      const email = p ? p.email : f.email.value.trim().toLowerCase();
+      const uid = p ? p.id : await nuevaCuenta(email, clave, 'ADMIN');
+      const datos = { nombre: 'ADMIN', nombre_nomina: null, rol: 'admin' };
+      datos.activo = p && !yo && f.activo ? f.activo.value === 'true' : true;
+      const { error } = await sb.from('perfiles').update(datos).eq('id', uid); if (error) throw error;
+      if (p && clave) { const { error: ec } = await sb.rpc('admin_cambiar_clave', { u: uid, clave }); if (ec) throw ec; }
+      cerrar(); await verTrabajadores();
+      if (!p || clave) mostrarCredenciales(p ? 'Contraseña cambiada' : 'Cuenta de administración creada', email, clave);
+      else toast('Guardado');
+    } catch (x) { toast(msgError(x), 'error', 7000); b.disabled = false; }
   };
 }
 
@@ -1782,7 +1887,7 @@ const HOJAS = [
   ['Tareas', ['Empresa*', 'Nombre*', 'Unidad']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo*']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Apellidos, Nombre*', 'Correo*', 'DNI/NIE', 'Teléfono', 'Empresa 1*', 'Empresa 2', 'Usa gasoil (Sí/No)', 'Contraseña inicial']],
+  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'CCC', 'IBAN', 'Teléfono', 'Correo*', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Usa gasoil (Sí/No)']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 function cargarXLSX() {
@@ -1936,9 +2041,12 @@ async function analizarExcel(file) {
     if (txt(r['Empresa 2']) && !e2) continue;
     const pw = txt(r['Contraseña inicial']);
     if (pw && pw.length < 8) { errorEn('Trabajadores', r._fila, 'La contraseña inicial debe tener al menos 8 caracteres (o déjala vacía y se genera sola)'); continue; }
+    const iban = ibanLimpio(txt(r.IBAN));
+    if (iban && !ibanValido(iban)) { errorEn('Trabajadores', r._fila, `IBAN no válido: «${txt(r.IBAN)}»`); continue; }
     correosHoja.add(em);
     const ug = /^(s|si|sí|x|1|true|verdadero)$/i.test(txt(r['Usa gasoil (Sí/No)']));
-    P.trabajadores.push({ usa_gasoil: ug, nombre: nomCompleto, email: em, dni: txt(r['DNI/NIE']).toUpperCase() || null, telefono: txt(r['Teléfono']) || null,
+    P.trabajadores.push({ usa_gasoil: ug, nombre: nomCompleto.toUpperCase(), email: em, ref: txt(r['Ref.']) || null, dni: (txt(r.NIF) || txt(r['DNI/NIE'])).toUpperCase().replace(/[\s.-]/g, '') || null,
+      ccc: txt(r.CCC) || null, iban: iban || null, telefono: txt(r['Teléfono']) || null,
       password: pw || claveAleatoria(), empleos: [e1, ...(e2 ? [e2] : [])] });
   }
   pintarPlan(P, file.name);
@@ -2012,8 +2120,8 @@ async function ejecutarImportacion(P, total) {
     for (const t of P.trabajadores) {
       avance(`Creando trabajador ${t.nombre}…`);
       try {
-        const uid = await crearCuenta(t.email, t.password, t.nombre);
-        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, dni: t.dni, telefono: t.telefono, usa_gasoil: t.usa_gasoil, activo: true, rol: 'trabajador' }).eq('id', uid);
+        const uid = await nuevaCuenta(t.email, t.password, t.nombre);
+        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, ref: t.ref, dni: t.dni, ccc: t.ccc, iban: t.iban, telefono: t.telefono, usa_gasoil: t.usa_gasoil, activo: true, rol: 'trabajador' }).eq('id', uid);
         if (e1) throw e1;
         const emps2 = t.empleos.filter((e) => empId(e));
         if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map((e) => ({ usuario_id: uid, empresa_id: empId(e) }))); if (e2) throw e2; }
