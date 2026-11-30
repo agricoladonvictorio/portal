@@ -217,6 +217,13 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   .pestanas button.activo{background:var(--verde);color:#fff}
   .modal .hoja{max-width:720px}
   .chipbtn{border:0;cursor:pointer}
+  .insignia{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e53935;color:#fff;font-size:.72rem;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--verde-osc)}
+  .subpestanas{display:flex;gap:.3rem;margin:-.3rem 0 1rem;border-bottom:2px solid var(--borde);flex-wrap:wrap}
+  .subpestanas button{border:0;background:none;padding:.55rem 1rem;font-weight:700;cursor:pointer;color:var(--suave);border-bottom:3px solid transparent;margin-bottom:-2px;font-size:.92rem}
+  .subpestanas button.activo{color:var(--verde-osc);border-bottom-color:var(--verde)}
+  .sinfichar{margin-bottom:1rem} .sinfichar summary{cursor:pointer;list-style:none;display:flex;gap:.5rem;align-items:center}
+  .sinfichar-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:.4rem .9rem;margin-top:.7rem}
+  .sinfichar-item{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid #eef0eb}
   .ficha-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.2rem}
   @media(max-width:700px){.ficha-grid{grid-template-columns:1fr}}
   #f-trab .card{max-width:980px}
@@ -401,7 +408,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
     <button data-vista="fichar" class="activo"><svg width="24" height="24"><use href="#i-reloj"/></svg>Fichar</button>
     <button data-vista="partes"><svg width="24" height="24"><use href="#i-parte"/></svg>Partes</button>
     <button data-vista="gasoil" id="nav-gasoil"><svg width="24" height="24"><use href="#i-gasoil"/></svg>Gasoil</button>
-    <button data-vista="nominas"><svg width="24" height="24"><use href="#i-carpeta"/></svg><span id="punto-nominas" class="punto oculto"></span>Mis documentos</button>
+    <button data-vista="nominas"><svg width="24" height="24"><use href="#i-carpeta"/></svg>Mis documentos</button>
   </nav>
 </section>
 
@@ -563,22 +570,20 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
       </details>
     </div>
     <nav id="menu">
-      <button data-sec="resumen" class="activo">📊 Resumen</button>
-      <button data-sec="fichajes">⏱ Fichajes</button>
+      <button data-sec="fichajes" class="activo">⏱ Fichajes</button>
       <button data-sec="partes">📋 Partes</button>
       <button data-sec="combustible">⛽ Combustible</button>
-      <button data-sec="nominas">📄 Nóminas y contratos</button>
-      <button data-sec="recibidos">📨 Documentos recibidos <span class="chip rojo oculto" id="menu-recibidos"></span></button>
+      <button data-sec="recibidos">📨 Documentos recibidos <span class="insignia oculto" id="menu-recibidos"></span></button>
       <button data-sec="trabajadores">👷 Trabajadores</button>
-      <button data-sec="catalogos">🗂 Catálogos</button>
-      <button data-sec="importar">📥 Importar Excel</button>
+      <button data-sec="basedatos">🗄 Base de datos</button>
     </nav>
   </header>
   <div class="contenido">
     <div class="top">
-      <h1 id="sec-titulo">Resumen</h1>
+      <h1 id="sec-titulo">Fichajes</h1>
       <label class="suave peq" style="font-weight:700">Empresa <select id="adm-empresa"></select></label>
     </div>
+    <div id="subnav"></div>
     <div id="sec"></div>
   </div>
 </div>
@@ -813,7 +818,8 @@ async function arrancar() {
   $('#pant-adm-login').classList.add('oculto'); $('#adm').classList.remove('oculto');
   $('#adm-usuario').textContent = perfil.email || perfil.nombre;
   await recargarBase();
-  ir('resumen');
+  ir('fichajes');
+  setInterval(contarRecibidos, 60000); // insignia de documentos recibidos
 }
 
 async function recargarBase() {
@@ -832,69 +838,35 @@ async function recargarBase() {
 $('#adm-empresa').addEventListener('change', (e) => { A.empresaId = e.target.value; localStorage.setItem('adm_empresa', A.empresaId); ir(A.sec); });
 
 const SECCIONES = {
-  resumen: ['Resumen', verResumen], fichajes: ['Fichajes · registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
-  combustible: ['Combustible · contadores', verCombustible], nominas: ['Nóminas y contratos', verNominas],
+  fichajes: ['Fichajes · registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
+  combustible: ['Combustible · contadores', verCombustible],
   recibidos: ['Documentos recibidos de los trabajadores', verRecibidos],
-  trabajadores: ['Trabajadores', verTrabajadores], catalogos: ['Empresas y catálogos', verCatalogos],
-  importar: ['Importar desde Excel', verImportar],
+  trabajadores: ['Trabajadores', () => (A.sub.trabajadores === 'nominas' ? verNominas() : verTrabajadores())],
+  basedatos: ['Base de datos', () => (A.sub.basedatos === 'importar' ? verImportar() : verCatalogos())],
 };
-$('#menu').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (b) ir(b.dataset.sec); });
+// Subpestañas dentro de Trabajadores y Base de datos
+const SUBS = {
+  trabajadores: [['lista', '👷 Trabajadores', 'Trabajadores', () => verTrabajadores()], ['nominas', '📄 Nóminas y contratos', 'Nóminas y contratos', () => verNominas()]],
+  basedatos: [['catalogos', '🗂 Empresas y catálogos', 'Base de datos · empresas y catálogos', () => verCatalogos()], ['importar', '📥 Importar desde Excel', 'Base de datos · importar desde Excel', () => verImportar()]],
+};
+function subnav(sec, sub) {
+  A.sub[sec] = sub;
+  const def = SUBS[sec].find((x) => x[0] === sub);
+  $('#sec-titulo').textContent = def[2];
+  $('#subnav').innerHTML = `<div class="subpestanas">${SUBS[sec].map(([k, t]) => `<button type="button" data-sub="${k}" class="${k === sub ? 'activo' : ''}">${t}</button>`).join('')}</div>`;
+  $('#subnav').onclick = (e) => { const b = e.target.closest('[data-sub]'); if (!b) return; $('#sec').innerHTML = cargando(); SUBS[sec].find((x) => x[0] === b.dataset.sub)[3]().catch((x) => { $('#sec').innerHTML = err(x); }); };
+}
+$('#menu').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (b) { (A.sub ||= {})[b.dataset.sec] = null; ir(b.dataset.sec); } });
 function ir(sec) {
-  A.sec = sec;
+  A.sec = sec; A.sub ||= {}; $('#subnav').innerHTML = ''; document.querySelector('.adm-usuario')?.removeAttribute('open');
   $$('#menu button').forEach((b) => b.classList.toggle('activo', b.dataset.sec === sec));
   $('#sec-titulo').textContent = SECCIONES[sec][0];
-  if (!A.empresaId && sec !== 'catalogos' && sec !== 'importar') {
-    $('#sec').innerHTML = '<div class="aviso">Primero crea una empresa en <b>Empresas y catálogos</b>.</div>'; return;
+  if (!A.empresaId && sec !== 'basedatos') {
+    $('#sec').innerHTML = '<div class="aviso">Primero crea una empresa en <b>Base de datos › Empresas y catálogos</b>.</div>'; return;
   }
   contarRecibidos();
   $('#sec').innerHTML = cargando();
   SECCIONES[sec][1]().catch((e) => { $('#sec').innerHTML = err(e); });
-}
-
-// =====================================================================
-//  RESUMEN
-// =====================================================================
-async function verResumen() {
-  const ini = iniDia(hoyISO());
-  const [rf, rp, rs, rn, rr] = await Promise.all([
-    sb.from('fichajes').select('usuario_id,tipo,momento').eq('empresa_id', A.empresaId).gte('momento', ini.toISOString()).order('momento'),
-    sb.from('partes').select('id', { count: 'exact', head: true }).eq('empresa_id', A.empresaId).eq('estado', 'enviado'),
-    sb.rpc('stock_depositos'),
-    sb.from('nominas').select('id', { count: 'exact', head: true }).eq('empresa_id', A.empresaId).is('visto', null),
-    sb.from('envios').select('id', { count: 'exact', head: true }).eq('empresa_id', A.empresaId).is('revisado', null),
-  ]);
-  const ultimo = {};
-  (rf.data || []).forEach((f) => { ultimo[f.usuario_id] = f; });
-  const dentro = Object.values(ultimo).filter((f) => f.tipo === 'entrada');
-  const fuera = Object.values(ultimo).filter((f) => f.tipo === 'salida');
-  const sinFichar = trabajadoresEmpresa().filter((p) => p.activo && !ultimo[p.id]);
-  await recargarBase();
-  const fotosPend = A.perfiles.filter((p) => p.foto_pendiente_ruta).length;
-  const deps = (rs.data || []).filter((d) => d.empresa_id === A.empresaId);
-  $('#sec').innerHTML = `
-    <div class="kpis">
-      <div class="kpi"><span>Trabajando ahora</span><b style="color:var(--verde)">${dentro.length}</b></div>
-      <div class="kpi"><span>Han terminado hoy</span><b>${fuera.length}</b></div>
-      <div class="kpi"><span>Sin fichar hoy</span><b>${sinFichar.length}</b></div>
-      <div class="kpi"><span>Partes por validar</span><b style="color:var(--azul)">${rp.count ?? 0}</b></div>
-      <div class="kpi"><span>Nóminas sin abrir</span><b>${rn.count ?? 0}</b></div>
-      <div class="kpi"><span>Documentos recibidos por revisar</span><b style="color:${rr.count ? 'var(--rojo)' : 'inherit'}">${rr.count ?? 0}</b>
-        ${rr.count ? '<button class="enlace peq" style="padding:0" data-ir="recibidos">Ver</button>' : ''}</div>
-      <div class="kpi"><span>Fotos de ficha por validar</span><b style="color:${fotosPend ? 'var(--ambar)' : 'inherit'}">${fotosPend}</b>
-        ${fotosPend ? '<button class="enlace peq" style="padding:0" data-validar-fotos>Revisar</button>' : ''}</div>
-    </div>
-    <div class="grid2" style="align-items:start">
-      <div class="card"><h3>En jornada</h3>${dentro.length ? dentro.map((f) => `<div class="linea-fichaje"><span>${esc(nomTrab(f.usuario_id))}</span><span class="suave">desde ${fmtHora(f.momento)}</span></div>`).join('') : '<p class="suave">Nadie en jornada ahora mismo.</p>'}
-</div>
-      <div class="card"><h3>Sin fichar hoy <span class="suave peq">(${sinFichar.length})</span></h3>
-        ${sinFichar.length ? sinFichar.map((p) => { const wa = enlaceWhatsApp(p); return `<div class="linea-fichaje"><span>${esc(p.nombre)}</span>
-          ${wa ? `<a class="btn mini wa" href="${wa}" target="_blank" rel="noopener" title="${esc(p.telefono)}">WhatsApp</a>` : '<span class="chip" title="Añade su teléfono en Trabajadores">sin teléfono</span>'}</div>`; }).join('')
-          : '<p class="suave">Todos han fichado hoy. 👍</p>'}</div>
-      <div class="card"><h3>Stock por contador</h3>${deps.length ? deps.map((d) => {
-        const bajo = d.aviso_l != null && Number(d.stock) <= Number(d.aviso_l);
-        return `<div class="linea-fichaje"><span>${esc(d.nombre)} ${bajo ? '<span class="chip rojo">Nivel bajo</span>' : ''}</span><b>${fmtNum(d.stock, 0)} L</b></div>`;
-      }).join('') : '<p class="suave">Sin contadores.</p>'}</div>
-    </div>`;
 }
 
 // WhatsApp: abre conversación con el trabajador con un mensaje ya escrito
@@ -914,6 +886,17 @@ function enlaceWhatsApp(p) {
 // =====================================================================
 //  FICHAJES
 // =====================================================================
+// Trabajadores activos de la empresa que hoy no han fichado, con acceso directo a WhatsApp
+async function pintarSinFichar() {
+  const { data } = await sb.from('fichajes').select('usuario_id').eq('empresa_id', A.empresaId).gte('momento', iniDia(hoyISO()).toISOString());
+  const han = new Set((data || []).map((x) => x.usuario_id));
+  const sin = trabajadoresEmpresa().filter((p) => p.activo && p.rol !== 'admin' && !han.has(p.id));
+  const c = $('#ff-sinfichar'); if (!c) return;
+  c.innerHTML = `<details class="card sinfichar" ${sin.length ? 'open' : ''}><summary><b>Sin fichar hoy</b> <span class="chip ${sin.length ? 'rojo' : 'verde'}">${sin.length}</span></summary>
+    ${sin.length ? `<div class="sinfichar-lista">${sin.map((p) => { const wa = enlaceWhatsApp(p); return `<div class="sinfichar-item"><span>${esc(p.nombre)}</span>
+      ${wa ? `<a class="btn mini wa" href="${wa}" target="_blank" rel="noopener" title="${esc(p.telefono)}">WhatsApp</a>` : '<span class="chip" title="Añade su teléfono en su ficha">sin teléfono</span>'}</div>`; }).join('')}</div>`
+      : '<p class="suave" style="margin:.5rem 0 0">Todos han fichado hoy. 👍</p>'}</details>`;
+}
 async function verFichajes() {
   const f = A.filtFich ||= { desde: primeroDeMes(), hasta: hoyISO(), usuario: '' };
   $('#sec').innerHTML = `
@@ -926,7 +909,8 @@ async function verFichajes() {
       <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
       <button class="btn mini borde" id="ff-borrados">🗑 Fichajes borrados</button>
       <button class="btn mini borde" id="ff-csv">Exportar CSV</button>
-    </div><div id="ff-res">${cargando()}</div>`;
+    </div><div id="ff-sinfichar"></div><div id="ff-res">${cargando()}</div>`;
+  pintarSinFichar();
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value }); verFichajes(); };
   $('#ff-manual').onclick = fichajeManual;
   $('#ff-borrados').onclick = () => verBorrados(f);
@@ -1083,6 +1067,7 @@ async function verPartes() {
       <label>Estado<select id="fp-est">${['', 'enviado', 'validado', 'rechazado'].map((s) => `<option value="${s}" ${s === f.estado ? 'selected' : ''}>${s ? s[0].toUpperCase() + s.slice(1) : 'Todos'}</option>`).join('')}</select></label>
       <button class="btn mini" id="fp-ver">Consultar</button><span class="crecer"></span>
       <button class="btn mini sec" id="fp-validar">✓ Validar seleccionados</button>
+      <button class="btn mini borde" id="fp-eliminar">🗑 Eliminar seleccionados</button>
       <button class="btn mini borde" id="fp-csv">Exportar CSV</button>
     </div><div id="fp-res">${cargando()}</div>`;
   $('#fp-ver').onclick = () => { Object.assign(f, { desde: $('#fp-desde').value, hasta: $('#fp-hasta').value, usuario: $('#fp-usu').value, cliente: $('#fp-cli').value, estado: $('#fp-est').value }); verPartes(); };
@@ -1113,7 +1098,8 @@ async function verPartes() {
       <td class="peq">${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}</td>
       <td><span class="chip ${chip[p.estado]}">${p.estado}</span></td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
-        ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}">✗</button>` : ''}</div></td></tr>`).join('')}
+        ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
+        <button class="btn mini borde" data-borrar-parte="${p.id}" title="Eliminar el parte">🗑</button></div></td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="7">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
     <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
@@ -1126,12 +1112,27 @@ async function verPartes() {
     if (error) return toast(msgError(error), 'error');
     toast(`${ids.length} parte(s) ${estado === 'enviado' ? 'reabiertos' : estado + 's'}`); verPartes();
   };
+  $('#fp-res').addEventListener('click', async (e) => {
+    const bp = e.target.closest('[data-borrar-parte]'); if (!bp) return;
+    const p = datos.find((x) => x.id === bp.dataset.borrarParte);
+    if (!confirm(`¿Eliminar el parte de ${nomTrab(p.usuario_id)} del ${fmtFechaCorta(p.fecha + 'T12:00')}? No se puede deshacer.`)) return;
+    const { error } = await sb.from('partes').delete().eq('id', p.id);
+    if (error) return toast(msgError(error), 'error');
+    toast('Parte eliminado'); verPartes();
+  });
   $('#fp-res').onclick = (e) => {
     const v = e.target.closest('[data-val]'), r = e.target.closest('[data-rech]'), a = e.target.closest('[data-reabrir]');
     if (v) cambiar([v.dataset.val], 'validado');
     if (a) cambiar([a.dataset.reabrir], 'enviado');
     if (r) { const m = prompt('Motivo del rechazo (lo verá el trabajador):'); if (m) cambiar([r.dataset.rech], 'rechazado', m); }
     if (e.target.id === 'fp-todos') $$('.fp-sel').forEach((c) => { c.checked = e.target.checked; });
+  };
+  $('#fp-eliminar').onclick = async () => {
+    const ids = $$('.fp-sel:checked').map((c) => c.value); if (!ids.length) return toast('Selecciona partes', 'error');
+    if (!confirm(`¿Eliminar ${ids.length} parte(s)? No se puede deshacer.`)) return;
+    const { error } = await sb.from('partes').delete().in('id', ids);
+    if (error) return toast(msgError(error), 'error');
+    toast(`${ids.length} parte(s) eliminado(s)`); verPartes();
   };
   $('#fp-validar').onclick = () => { const ids = $$('.fp-sel:checked').map((c) => c.value); if (!ids.length) return toast('Selecciona partes', 'error'); cambiar(ids, 'validado'); };
   $('#fp-csv').onclick = () => descargarCSV(`partes_${f.desde}_${f.hasta}.csv`, [
@@ -1148,17 +1149,24 @@ async function verCombustible() {
   const f = A.filtComb ||= { desde: primeroDeMes(), hasta: hoyISO(), deposito: '' };
   const [rs, rd, rm] = await Promise.all([
     sb.rpc('stock_depositos'),
-    sb.from('depositos').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre'),
+    sb.from('depositos').select('*').eq('empresa_id', A.empresaId).order('nombre'),
     sb.from('maquinas').select('id,nombre,matricula').eq('empresa_id', A.empresaId).order('nombre'),
   ]);
   const deps = (rs.data || []).filter((d) => d.empresa_id === A.empresaId);
   const maqs = rm.data || [];
+  const stock = (id) => deps.find((d) => d.id === id);
   $('#sec').innerHTML = `
-    <div class="kpis">${deps.map((d) => {
-      const bajo = d.aviso_l != null && Number(d.stock) <= Number(d.aviso_l);
-      return `<div class="kpi"><span>${esc(d.nombre)} · ${esc(d.combustible)}</span><b style="color:${bajo ? 'var(--rojo)' : 'var(--texto)'}">${fmtNum(d.stock, 0)} L</b>
-        <span>${d.capacidad_l ? `de ${fmtNum(d.capacidad_l, 0)} L` : ''} ${bajo ? '· nivel bajo' : ''}</span></div>`;
-    }).join('') || '<div class="aviso">Crea un contador en Empresas y catálogos › Contadores.</div>'}</div>
+    <div class="card" style="margin-bottom:1rem"><div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem"><h3 style="margin:0">Contadores</h3>
+      <button class="btn mini" id="fc-nuevo-cont">+ Añadir contador</button></div>
+      ${(rd.data || []).length ? `<div class="scroll" style="margin-top:.7rem"><table class="t" id="fc-conts"><thead><tr><th>Contador</th><th>Combustible</th><th class="num">Stock</th><th class="num">Capacidad</th><th class="num">Aviso por debajo de</th><th>Estado</th><th></th></tr></thead><tbody>
+        ${(rd.data || []).map((c) => { const st = stock(c.id); const bajo = st && c.aviso_l != null && Number(st.stock) <= Number(c.aviso_l);
+          return `<tr><td><b>${esc(c.nombre)}</b></td><td><span class="chip ${c.combustible === 'Gasoil A' ? 'azul' : 'verde'}">${esc(c.combustible || '')}</span></td>
+          <td class="num" style="color:${bajo ? 'var(--rojo)' : 'inherit'};font-weight:700">${st ? fmtNum(st.stock, 0) + ' L' : '—'}${bajo ? ' <span class="chip rojo">bajo</span>' : ''}</td>
+          <td class="num">${c.capacidad_l ? fmtNum(c.capacidad_l, 0) + ' L' : ''}</td><td class="num">${c.aviso_l != null ? fmtNum(c.aviso_l, 0) + ' L' : ''}</td>
+          <td>${c.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip">Inactivo</span>'}</td>
+          <td class="acc"><button class="btn mini borde" data-ed-cont="${c.id}">Editar</button><button class="btn mini peligro" data-del-cont="${c.id}">Borrar</button></td></tr>`; }).join('')}
+      </tbody></table></div>` : '<p class="suave" style="margin:.6rem 0 0">Todavía no hay contadores. Añade el primero.</p>'}
+      <p class="suave peq" style="margin:.5rem 0 0">Los trabajadores eligen el contador al repostar y solo ven las máquinas que usan ese gasoil (A: coches y camiones · B: tractores y maquinaria). El stock solo lo ve administración.</p></div>
     <div class="filtros">
       <label>Desde<input type="date" id="fc-desde" value="${f.desde}"></label>
       <label>Hasta<input type="date" id="fc-hasta" value="${f.hasta}"></label>
@@ -1168,7 +1176,18 @@ async function verCombustible() {
       <button class="btn mini borde" id="fc-csv">Exportar CSV</button>
     </div><div id="fc-res">${cargando()}</div>`;
   $('#fc-ver').onclick = () => { Object.assign(f, { desde: $('#fc-desde').value, hasta: $('#fc-hasta').value, deposito: $('#fc-dep').value }); verCombustible(); };
-  $('#fc-recarga').onclick = () => nuevaRecarga(rd.data || []);
+  $('#fc-recarga').onclick = () => nuevaRecarga((rd.data || []).filter((d) => d.activo));
+  $('#fc-nuevo-cont').onclick = () => formContador();
+  const tc = $('#fc-conts');
+  if (tc) tc.onclick = async (e) => {
+    const ed = e.target.closest('[data-ed-cont]'), de = e.target.closest('[data-del-cont]');
+    if (ed) formContador((rd.data || []).find((c) => c.id === ed.dataset.edCont));
+    if (de && confirm('¿Borrar este contador? Si ya tiene repostajes o entradas no se podrá; en ese caso, desactívalo.')) {
+      const { error } = await sb.from('depositos').delete().eq('id', de.dataset.delCont);
+      if (error) return toast(/foreign key|violates|asociad/i.test(error.message) ? 'Tiene movimientos: edítalo y márcalo como inactivo.' : msgError(error), 'error', 6000);
+      toast('Contador borrado'); verCombustible();
+    }
+  };
 
   const [ent, sal] = await Promise.all([
     todo(() => { let q = sb.from('recargas_deposito').select('*, depositos(nombre)').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta).order('fecha'); if (f.deposito) q = q.eq('deposito_id', f.deposito); return q; }),
@@ -1225,6 +1244,29 @@ async function verCombustible() {
   void maqs;
 }
 
+function formContador(c = null) {
+  modal(`${cabModal(c ? 'Editar contador' : 'Añadir contador')}<form id="f-cont">
+    <label class="campo"><span>Nombre del contador</span><input name="nombre" required value="${esc(c?.nombre || '')}" placeholder="Ej.: Contador nave (B)"></label>
+    <label class="campo"><span>Combustible</span><select name="combustible">${['Gasoil B', 'Gasoil A'].map((o) => `<option ${o === (c?.combustible || 'Gasoil B') ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+    <div class="grid2"><label class="campo"><span>Capacidad del depósito (L)</span><input type="number" step="any" min="0" name="capacidad_l" value="${c?.capacidad_l ?? ''}"></label>
+    <label class="campo"><span>Avisar por debajo de (L)</span><input type="number" step="any" min="0" name="aviso_l" value="${c?.aviso_l ?? ''}"></label></div>
+    ${c ? '' : '<label class="campo"><span>Stock inicial (L, opcional)</span><input type="number" step="any" name="stock" placeholder="Litros que hay ahora"></label>'}
+    <label class="campo"><span>Estado</span><select name="activo"><option value="true">Activo</option><option value="false" ${c && !c.activo ? 'selected' : ''}>Inactivo (no aparece a los trabajadores)</option></select></label>
+    <button class="btn bloque">Guardar</button></form>`);
+  $('#f-cont').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target;
+    const num = (v) => (v === '' ? null : Number(v));
+    const d = { nombre: f.nombre.value.trim(), combustible: f.combustible.value, capacidad_l: num(f.capacidad_l.value), aviso_l: num(f.aviso_l.value), activo: f.activo.value === 'true', empresa_id: A.empresaId };
+    const res = c ? await sb.from('depositos').update(d).eq('id', c.id) : await sb.from('depositos').insert(d).select('id').single();
+    if (res.error) return toast(msgError(res.error), 'error');
+    if (!c && f.stock.value && Number(f.stock.value)) {
+      const { error } = await sb.from('recargas_deposito').insert({ empresa_id: A.empresaId, deposito_id: res.data.id, fecha: hoyISO(), litros: Number(f.stock.value), proveedor: 'Stock inicial' });
+      if (error) toast(msgError(error), 'error');
+    }
+    cerrar(); toast(c ? 'Contador guardado' : 'Contador añadido'); verCombustible();
+  };
+}
+
 function nuevaRecarga(deps) {
   if (!deps.length) return toast('Primero crea un contador', 'error');
   modal(`${cabModal('Entrada de gasoil al depósito')}<form id="f-rec">
@@ -1250,6 +1292,7 @@ function nuevaRecarga(deps) {
 //  NÓMINAS
 // =====================================================================
 async function verNominas() {
+  subnav('trabajadores', 'nominas');
   const f = A.filtNom ||= (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return { anio: d.getFullYear(), mes: d.getMonth() + 1 }; })();
   $('#sec').innerHTML = `
     <div class="filtros">
@@ -1517,8 +1560,8 @@ function cargarPdfLib() {
 //  TRABAJADORES
 // =====================================================================
 async function verTrabajadores() {
+  subnav('trabajadores', 'lista');
   await recargarBase();
-  $('#sec-titulo').textContent = SECCIONES.trabajadores[0];
   const admins = A.perfiles.filter((p) => p.rol === 'admin').sort((a, b) => (a.email || '').localeCompare(b.email || ''));
   const trab = A.perfiles.filter((p) => p.rol !== 'admin');
   const soloEmp = A.verTodos ? trab : trab.filter((p) => A.empleos.some((e) => e.usuario_id === p.id && e.empresa_id === A.empresaId) || !A.empleos.some((e) => e.usuario_id === p.id));
@@ -1597,7 +1640,7 @@ async function validarFotos() {
     } else return;
     await recargarBase();
     if (!$('#vf-lista').querySelector('[data-uid]')) $('#vf-lista').innerHTML = '<div class="vacio">No quedan fotos pendientes</div>';
-    if (A.sec === 'trabajadores' || A.sec === 'resumen') ir(A.sec);
+    if (A.sec === 'trabajadores') ir(A.sec);
   };
 }
 
@@ -1792,10 +1835,11 @@ const CATS = {
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
   maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula / nº serie'], ['tipo', 'Tipo', 'sel:Tractor/maquinaria|Camión|Coche'], ['combustible', 'Combustible (automático)', 'info'], ['activo', 'Activa', 'bool']] },
-  depositos: { t: 'Contadores', campos: [['nombre', 'Contador', 'req'], ['combustible', 'Combustible', 'sel:Gasoil A|Gasoil B'], ['capacidad_l', 'Capacidad del depósito (L)', 'num'], ['aviso_l', 'Avisar por debajo de (L)', 'num'], ['activo', 'Activo', 'bool']] },
 };
 
 async function verCatalogos() {
+  subnav('basedatos', 'catalogos');
+  if (A.cat && !CATS[A.cat]) A.cat = null;
   const cat = A.cat ||= A.empresas.length ? 'clientes' : 'empresas';
   const def = CATS[cat];
   $('#sec').innerHTML = `<div class="pestanas">${Object.entries(CATS).map(([k, v]) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${v.t}</button>`).join('')}</div>
@@ -1908,6 +1952,7 @@ const numES = (v) => {
 const txt = (v) => (v == null ? '' : String(v).trim());
 
 async function verImportar() {
+  subnav('basedatos', 'importar');
   $('#sec').innerHTML = `
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>1. Rellena la plantilla</h3>
@@ -2348,7 +2393,6 @@ async function entrarEmpresa(id) {
   aplicarMenu();
   irA('fichar');
   vaciarCola();
-  comprobarNominasNuevas();
   S.avisosVistos = new Set();
   siguienteAviso();
 }
@@ -2857,11 +2901,6 @@ $('#b-historial').addEventListener('click', async () => {
 // =====================================================================
 //  NÓMINAS
 // =====================================================================
-async function comprobarNominasNuevas() {
-  const { count } = await sb.from('nominas').select('id', { count: 'exact', head: true }).is('visto', null);
-  $('#punto-nominas').classList.toggle('oculto', !count);
-}
-
 // Abre un PDF del almacenamiento privado (enlace temporal)
 async function abrirPdf(bucket, ruta, nombre) {
   const win = window.__verArchivo ? null : window.open('', '_blank'); // antes del await (bloqueo de ventanas en iOS)
@@ -2911,7 +2950,7 @@ $('#nom-resultado').addEventListener('click', (e) => { const b = e.target.closes
 async function abrirNomina(n) {
   await abrirPdf('nominas', n.ruta, `nomina-${n.anio}-${String(n.mes).padStart(2, '0')}.pdf`);
   await sb.rpc('marcar_nomina_vista', { n: n.id });
-  comprobarNominasNuevas(); setTimeout(verNominas, 800);
+  setTimeout(verNominas, 800);
 }
 
 async function verNominas() {
@@ -2991,7 +3030,7 @@ $('#lista-nominas').addEventListener('click', async (e) => {
   if (error) { win && win.close(); return toast(msgError(error), 'error'); }
   if (win) win.location = data.signedUrl; else location.href = data.signedUrl;
   await sb.rpc('marcar_nomina_vista', { n: it.dataset.nomina });
-  comprobarNominasNuevas(); setTimeout(verNominas, 800);
+  setTimeout(verNominas, 800);
 });
 
 // =====================================================================
