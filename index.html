@@ -781,6 +781,9 @@ const optTrab = (sel = '', todos = true) => (todos ? '<option value="">Todos</op
   trabajadoresEmpresa().map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
 const primeroDeMes = () => hoyISO().slice(0, 8) + '01';
 const aLocal = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+// PT (puesto de trabajo) de las tareas
+const normPT = (v) => { const t = String(v ?? '').trim(); if (!t) return null; if (/^tract/i.test(t)) return 'TRACTORISTA'; if (/^pe[oó]n/i.test(t)) return 'PEON AGRICOLA'; return undefined; };
+const nomPT = (v) => (v === 'TRACTORISTA' ? '🚜 Tractorista' : v === 'PEON AGRICOLA' ? '🌱 Peón agrícola' : '');
 const finDia = (d) => new Date(d + 'T23:59:59.999');
 const iniDia = (d) => new Date(d + 'T00:00:00');
 async function urlFirmada(bucket, ruta) {
@@ -1575,13 +1578,14 @@ async function verTrabajadores() {
       <div class="fila" style="gap:.6rem;flex-wrap:wrap"><input id="ft-buscar" placeholder="Buscar por nombre, NIF, ref…" style="width:260px;min-height:38px">
       <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
       <button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div></div>
-    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Correo de acceso</th><th>Empresa</th><th>Estado</th><th></th></tr></thead><tbody>
+    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Correo de acceso</th><th>Empresa</th><th>Puesto</th><th>Estado</th><th></th></tr></thead><tbody>
     ${lista.map((p) => `<tr data-q="${esc(norm([p.ref, p.nombre, p.email, p.dni, p.telefono].join(' ')))}" data-editar="${p.id}" style="cursor:pointer">
       <td>${esc(p.ref || '')}</td><td><b>${esc(p.nombre || '—')}</b></td><td>${esc(p.dni || '')}</td><td style="white-space:nowrap">${esc(p.telefono || '')}</td><td>${esc(p.email || '')}</td>
       <td class="peq">${empresasDe(p) || '<span class="chip rojo">ninguna</span>'}</td>
+      <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && '🚜 Tractorista', p.puede_peon && '🌱 Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
         ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">⛽</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
-      <td style="text-align:right"><button class="btn mini borde">Editar</button></td></tr>`).join('') || '<tr><td colspan="8" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
+      <td style="text-align:right"><button class="btn mini borde">Editar</button></td></tr>`).join('') || '<tr><td colspan="9" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
     </tbody></table></div>
     <p class="suave peq">Si un trabajador se registra por su cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
   $('#ft-buscar').oninput = (e) => { const q = norm(e.target.value); $$('#ft-tabla tbody tr[data-q]').forEach((tr) => { tr.style.display = tr.dataset.q.includes(q) ? '' : 'none'; }); };
@@ -1707,6 +1711,9 @@ function fichaTrabajador(p) {
               ${p?.foto_ref_ruta ? '<button type="button" class="enlace peq" id="ft-ref-quitar" style="color:var(--rojo);padding-left:0">Quitar la foto de referencia</button>' : ''}</div>
           </div></div>
         <div class="ficha-grid">
+          <div class="campo"><span class="suave peq" style="font-weight:700">Puesto de trabajo (tareas que puede elegir en los partes)</span>
+            <label class="fila" style="margin:.35rem 0"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''} style="width:auto;min-height:0"> <b>🚜 Tractorista</b></label>
+            <label class="fila" style="margin:.35rem 0"><input type="checkbox" name="puede_peon" ${p?.puede_peon ? 'checked' : ''} style="width:auto;min-height:0"> <b>🌱 Peón agrícola</b></label></div>
           <label class="fila" style="margin:.4rem 0"><input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''} style="width:auto;min-height:0"> <b>⛽ Usa el apartado de gasoil</b></label>
           <label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p?.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${p && !p.activo ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></label>
         </div></div>
@@ -1751,12 +1758,13 @@ function fichaTrabajador(p) {
       const clave = f.password.value.trim();
       if (clave && clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
       const e1 = f.emp1.value, e2 = f.emp2?.value || '';
+      if (!f.puede_tractorista.checked && !f.puede_peon.checked && !confirm('No has marcado ningún puesto (tractorista o peón agrícola): en los partes solo verá las tareas sin PT. ¿Guardar igualmente?')) return;
       if (!e1) throw new Error('Elige la empresa en la que está de alta');
       b.disabled = true;
       const uid = p ? p.id : await nuevaCuenta(f.email.value.trim().toLowerCase(), clave, nomCompleto);
       const { error } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto, ref: f.ref.value.trim() || null,
         dni: nif || null, ccc: f.ccc.value.trim() || null, iban: iban || null, telefono: f.telefono.value.trim() || null,
-        usa_gasoil: f.usa_gasoil.checked, activo: f.activo.value === 'true', rol: 'trabajador' }).eq('id', uid);
+        usa_gasoil: f.usa_gasoil.checked, puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked, activo: f.activo.value === 'true', rol: 'trabajador' }).eq('id', uid);
       if (error) throw error;
       // empresas
       const quiero = new Set([e1, e2].filter(Boolean));
@@ -1826,7 +1834,7 @@ const CATS = {
   clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['nif', 'NIF'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
-  tareas: { t: 'Tareas', campos: [['pt', 'PT'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
+  tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
   maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula / nº serie'], ['tipo', 'Tipo', 'sel:Tractor/maquinaria|Camión|Coche'], ['combustible', 'Combustible (automático)', 'info'], ['activo', 'Activa', 'bool']] },
 };
 
@@ -1849,6 +1857,7 @@ async function verCatalogos() {
   if (error) { $('#fc-tabla').innerHTML = err(error); return; }
   const clientes = rc.data || [];
   const val = (r, [k, , tipo]) => tipo === 'bool' ? (r[k] ? '<span class="chip verde">Sí</span>' : '<span class="chip">No</span>')
+    : tipo === 'pt' ? (nomPT(r[k]) || '<span class="suave">Todos</span>')
     : tipo === 'cliente' ? esc(clientes.find((c) => c.id === r[k])?.nombre || '') : tipo === 'num' ? fmtNum(r[k], 6) : esc(r[k] ?? '');
   $('#fc-tabla').innerHTML = data.length ? `<div class="scroll"><table class="t"><thead><tr>${def.campos.map((c) => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
     ${data.map((r) => `<tr data-q="${esc(norm(def.campos.map((c) => c[2] === 'cliente' ? clientes.find((x) => x.id === r[c[0]])?.nombre : r[c[0]]).join(' ')))}">${def.campos.map((c) => `<td>${val(r, c)}</td>`).join('')}
@@ -1860,6 +1869,7 @@ async function verCatalogos() {
     modal(`${cabModal(`${r.id ? 'Editar' : 'Añadir'} · ${def.t}`)}<form id="f-cat">${def.campos.map(([k, l, tipo]) =>
       tipo === 'info' ? (r[k] ? `<p class="suave peq">${l}: <b>${esc(r[k])}</b></p>` : '')
       : tipo?.startsWith('sel:') ? `<label class="campo"><span>${l}</span><select name="${k}" required>${tipo.slice(4).split('|').map((o) => `<option ${o === r[k] ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`
+      : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos (tractorista y peón)</option>${['TRACTORISTA', 'PEON AGRICOLA'].map((o) => `<option value="${o}" ${o === r[k] ? 'selected' : ''}>${nomPT(o)}</option>`).join('')}</select></label>`
       : tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false ? 'selected' : ''}>No</option></select></label>`
         : tipo === 'cliente' ? `<label class="campo"><span>${l}</span><select name="${k}" required><option value="">Elige…</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === r[k] ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`
           : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
@@ -1903,7 +1913,8 @@ async function verCatalogos() {
             let id = mapaCli.get(norm(v));
             if (!id && v) { const { data: nc, error: ec } = await sb.from('clientes').insert({ empresa_id: A.empresaId, nombre: v }).select('id').single(); if (ec) return toast(msgError(ec), 'error'); id = nc.id; mapaCli.set(norm(v), id); }
             d[k] = id;
-          } else d[k] = tipo === 'num' ? (v ? Number(v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v) : null) : (v || null);
+          } else if (tipo === 'pt') { const pt = normPT(v); if (pt === undefined) return toast(`PT no válido: «${v}». Debe ser TRACTORISTA o PEON AGRICOLA`, 'error', 6000); d[k] = pt; }
+          else d[k] = tipo === 'num' ? (v ? Number(v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v) : null) : (v || null);
         }
         if (d.nombre) filas.push(d);
       }
@@ -1924,7 +1935,7 @@ const HOJAS = [
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
   ['Máquinas', ['Empresa*', 'Nombre*']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'CCC', 'IBAN', 'Teléfono', 'Correo*', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Usa gasoil (Sí/No)']],
+  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'CCC', 'IBAN', 'Teléfono', 'Correo*', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 function cargarXLSX() {
@@ -2032,7 +2043,11 @@ async function analizarExcel(file) {
     }
   };
   catalogo('Clientes', 'clientes', ex.clientes, (r) => ({ nif: txt(r.NIF) || null }));
-  catalogo('Tareas', 'tareas', ex.tareas, (r) => ({ pt: txt(r.PT) || null, unidad: txt(r.Unidad) || null }), 'Tarea');
+  catalogo('Tareas', 'tareas', ex.tareas, (r, h) => {
+    const pt = normPT(txt(r.PT));
+    if (pt === undefined) { errorEn(h, r._fila, `PT no válido: «${txt(r.PT)}». Debe ser TRACTORISTA o PEON AGRICOLA (o vacío para todos)`); return null; }
+    return { pt, unidad: txt(r.Unidad) || null };
+  }, 'Tarea');
   const tipoMaq = (t) => (/^(coche|turismo|furgo)/i.test(t) ? 'Coche' : /^cami/i.test(t) ? 'Camión' : /^(tractor|maquin|cosech|apero|atomiz)/i.test(t) ? 'Tractor/maquinaria' : null);
   // El tipo (y con él el gasoil) se deduce del nombre; las plantillas antiguas con columna Tipo se respetan
   const tipoPorNombre = (n) => (/cami[oó]n|camion/i.test(n) ? 'Camión' : /coche|turismo|furgo|berlingo|kangoo|partner|todoterreno|4x4|pick.?up|monovolumen/i.test(n) ? 'Coche' : 'Tractor/maquinaria');
@@ -2083,8 +2098,9 @@ async function analizarExcel(file) {
     const iban = ibanLimpio(txt(r.IBAN));
     if (iban && !ibanValido(iban)) { errorEn('Trabajadores', r._fila, `IBAN no válido: «${txt(r.IBAN)}»`); continue; }
     correosHoja.add(em);
-    const ug = /^(s|si|sí|x|1|true|verdadero)$/i.test(txt(r['Usa gasoil (Sí/No)']));
-    P.trabajadores.push({ usa_gasoil: ug, nombre: nomCompleto.toUpperCase(), email: em, ref: txt(r['Ref.']) || null, dni: (txt(r.NIF) || txt(r['DNI/NIE'])).toUpperCase().replace(/[\s.-]/g, '') || null,
+    const si = (v) => /^(s|si|sí|x|1|true|verdadero)$/i.test(txt(v));
+    const ug = si(r['Usa gasoil (Sí/No)']), pTr = si(r['Tractorista (Sí/No)']), pPe = si(r['Peón agrícola (Sí/No)']);
+    P.trabajadores.push({ usa_gasoil: ug, puede_tractorista: pTr, puede_peon: pPe, nombre: nomCompleto.toUpperCase(), email: em, ref: txt(r['Ref.']) || null, dni: (txt(r.NIF) || txt(r['DNI/NIE'])).toUpperCase().replace(/[\s.-]/g, '') || null,
       ccc: txt(r.CCC) || null, iban: iban || null, telefono: txt(r['Teléfono']) || null,
       password: pw || claveAleatoria(), empleos: [e1, ...(e2 ? [e2] : [])] });
   }
@@ -2160,7 +2176,7 @@ async function ejecutarImportacion(P, total) {
       avance(`Creando trabajador ${t.nombre}…`);
       try {
         const uid = await nuevaCuenta(t.email, t.password, t.nombre);
-        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, ref: t.ref, dni: t.dni, ccc: t.ccc, iban: t.iban, telefono: t.telefono, usa_gasoil: t.usa_gasoil, activo: true, rol: 'trabajador' }).eq('id', uid);
+        const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, ref: t.ref, dni: t.dni, ccc: t.ccc, iban: t.iban, telefono: t.telefono, usa_gasoil: t.usa_gasoil, puede_tractorista: t.puede_tractorista, puede_peon: t.puede_peon, activo: true, rol: 'trabajador' }).eq('id', uid);
         if (e1) throw e1;
         const emps2 = t.empleos.filter((e) => empId(e));
         if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map((e) => ({ usuario_id: uid, empresa_id: empId(e) }))); if (e2) throw e2; }
@@ -2397,7 +2413,7 @@ async function cargarCatalogos() {
   try {
     const q = (t, cols) => sb.from(t).select(cols).eq('empresa_id', S.empresaId).eq('activo', true).order('nombre');
     const r = await Promise.all([
-      q('clientes', 'id,nombre'), q('fincas', 'id,nombre,cliente_id,municipio'), q('tareas', 'id,nombre,unidad'),
+      q('clientes', 'id,nombre'), q('fincas', 'id,nombre,cliente_id,municipio'), q('tareas', 'id,nombre,unidad,pt'),
       q('maquinas', 'id,nombre,matricula,tipo,combustible'), q('depositos', 'id,nombre,combustible'),
     ]);
     const err = r.find((x) => x.error); if (err) throw err.error;
@@ -3074,8 +3090,14 @@ function etiquetaCantidad() {
   $('#lbl-cantidad').textContent = t && t.unidad ? `Cantidad en ${t.unidad} (opcional)` : 'Cantidad (opcional)';
 }
 
+// Tareas que puede hacer según su puesto (TRACTORISTA / PEON AGRICOLA); las que no tienen PT, todos
+function tareasPermitidas(incluir) {
+  const pf = S.perfil || {};
+  return S.cat.tareas.filter((t) => t.id === incluir || !t.pt || (t.pt === 'TRACTORISTA' && pf.puede_tractorista) || (t.pt === 'PEON AGRICOLA' && pf.puede_peon));
+}
 function abrirParte(p = null) {
   if (!S.cat.clientes.length || !S.cat.tareas.length) return toast('La oficina aún no ha dado de alta clientes, fincas o tareas para esta empresa.', 'error', 5000);
+  if (!tareasPermitidas(p?.tarea_id).length) return toast('No tienes tareas asignadas a tu puesto. Habla con la oficina.', 'error', 5000);
   S.editandoParte = p;
   const f = $('#f-parte'); f.reset();
   $('#parte-titulo').textContent = p ? (p.estado === 'rechazado' ? 'Corregir parte' : 'Editar parte') : 'Nuevo parte';
@@ -3083,7 +3105,7 @@ function abrirParte(p = null) {
   f.fecha.value = p?.fecha || hoyISO(); f.fecha.max = hoyISO();
   f.cliente_id.innerHTML = opciones(S.cat.clientes, 'Elige cliente…', p?.cliente_id);
   rellenarFincas(p?.cliente_id || '', p?.finca_id);
-  f.tarea_id.innerHTML = opciones(S.cat.tareas, 'Elige tarea…', p?.tarea_id);
+  f.tarea_id.innerHTML = opciones(tareasPermitidas(p?.tarea_id), 'Elige tarea…', p?.tarea_id);
   f.maquina_id.innerHTML = opciones(S.cat.maquinas, '— Ninguna —', p?.maquina_id);
   if (p) {
     f.hora_inicio.value = (p.hora_inicio || '').slice(0, 5); f.hora_fin.value = (p.hora_fin || '').slice(0, 5);
