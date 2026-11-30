@@ -780,6 +780,7 @@ const trabajadoresEmpresa = () => {
 const optTrab = (sel = '', todos = true) => (todos ? '<option value="">Todos</option>' : '<option value="">Elige…</option>') +
   trabajadoresEmpresa().map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
 const primeroDeMes = () => hoyISO().slice(0, 8) + '01';
+const aLocal = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 const finDia = (d) => new Date(d + 'T23:59:59.999');
 const iniDia = (d) => new Date(d + 'T00:00:00');
 async function urlFirmada(bucket, ruta) {
@@ -907,13 +908,11 @@ async function verFichajes() {
       <button class="btn mini" id="ff-ver">Consultar</button>
       <span class="crecer"></span>
       <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
-      <button class="btn mini borde" id="ff-borrados">🗑 Fichajes borrados</button>
       <button class="btn mini borde" id="ff-csv">Exportar CSV</button>
     </div><div id="ff-sinfichar"></div><div id="ff-res">${cargando()}</div>`;
   pintarSinFichar();
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value }); verFichajes(); };
   $('#ff-manual').onclick = fichajeManual;
-  $('#ff-borrados').onclick = () => verBorrados(f);
 
   const datos = await todo(() => {
     let q = sb.from('fichajes').select('*').eq('empresa_id', A.empresaId)
@@ -945,6 +944,7 @@ async function verFichajes() {
     if (l.some((x) => x.lat == null)) incid.push('<span class="chip rojo">Sin ubicación</span>');
     if (l.some((x) => x.sin_conexion)) incid.push('<span class="chip ambar">Sin cobertura</span>');
     if (l.some((x) => x.manual)) incid.push('<span class="chip">Manual</span>');
+    if (l.some((x) => x.editado)) incid.push('<span class="chip azul">Hora corregida</span>');
     if (l.some((x) => x.verificacion === 'fallida')) incid.push('<span class="chip rojo">Cara no coincide</span>');
     if (l.some((x) => x.verificacion === 'no_comprobada')) incid.push('<span class="chip ambar">Identidad sin comprobar</span>');
     if (l.some((x) => x.verificacion === 'sin_referencia')) incid.push('<span class="chip">Sin foto en ficha</span>');
@@ -957,7 +957,7 @@ async function verFichajes() {
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
       <th>Fecha</th><th>Trabajador</th><th>Fichajes (pulsa para ver foto y mapa)</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th></tr></thead><tbody>
       ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td>${esc(nomTrab(r.uid))}</td>
-        <td>${r.l.map((x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}">${x.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}</button>`).join(' ')}</td>
+        <td>${r.l.map((x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}">${x.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado ? ' ✎' : ''}</button>`).join(' ')}</td>
         <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${d.minutos}′`).join('<br>')}</td>
         <td class="num">${fmtDuracion(r.ms)}${r.minDesc ? `<div class="peq suave">de ${fmtDuracion(r.bruto)}</div>` : ''}</td><td>${r.incid.join(' ')}</td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="4">Total (${filas.length} jornadas)</td><td class="num">${fmtDuracion(total)}</td><td></td></tr></tfoot></table></div>`
@@ -974,7 +974,7 @@ async function verFichajes() {
         e ? fmtHora(e.momento) : '', s ? fmtHora(s.momento) : '',
         e && s ? ((new Date(s.momento) - new Date(e.momento)) / 3600000).toFixed(2).replace('.', ',') : '',
         i === 0 ? r.minDesc : '', i === 0 ? (r.ms / 3600000).toFixed(2).replace('.', ',') : '',
-        [e, s].filter(Boolean).map((x) => [x.manual && 'manual', x.sin_conexion && 'sin cobertura', x.lat == null && 'sin ubicación', VER[x.verificacion]].filter(Boolean).join('/')).filter(Boolean).join(' ')]));
+        [e, s].filter(Boolean).map((x) => [x.manual && 'manual', x.editado && `hora corregida (original ${fmtHora(x.momento_original)})`, x.sin_conexion && 'sin cobertura', x.lat == null && 'sin ubicación', VER[x.verificacion]].filter(Boolean).join('/')).filter(Boolean).join(' ')]));
     });
     descargarCSV(`registro_jornada_${f.desde}_${f.hasta}.csv`, filasCSV);
   };
@@ -986,6 +986,7 @@ async function detalleFichaje(x) {
       <div class="peq suave">Recibido en servidor: ${new Date(x.registrado).toLocaleString('es-ES')}</div>
       ${x.sin_conexion ? '<div class="aviso" style="margin:.5rem 0 0">Fichado sin cobertura: la hora es la del móvil y se envió después.</div>' : ''}
       ${x.manual ? `<div class="aviso" style="margin:.5rem 0 0">Fichaje manual grabado por ${esc(nomTrab(x.creado_por))}.</div>` : ''}
+      ${x.editado ? `<div class="aviso" style="margin:.5rem 0 0">✎ Hora corregida por administración el ${new Date(x.editado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}. Hora original: <b>${new Date(x.momento_original).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</b>.</div>` : ''}
       ${x.observaciones ? `<p>${esc(x.observaciones)}</p>` : ''}
       <div style="margin-top:.5rem">${x.lat != null ? `📍 ${x.lat.toFixed(5)}, ${x.lng.toFixed(5)} (±${x.precision_m ?? '?'} m) ·
         <a href="https://www.google.com/maps?q=${x.lat},${x.lng}" target="_blank" rel="noopener">Ver en mapa</a>` : '<span class="chip rojo">Sin ubicación</span>'}</div>
@@ -996,18 +997,25 @@ async function detalleFichaje(x) {
         sin_referencia: '<div class="aviso">El trabajador no tenía foto de referencia en su ficha.</div>' })[x.verificacion] || ''}
     <div class="grid2"><div><b class="peq">Foto del fichaje</b><div id="df-foto">${x.foto_ruta ? cargando() : '<p class="suave">Sin foto</p>'}</div></div>
       <div><b class="peq">Foto de la ficha</b><div id="df-ref">${cargando()}</div></div></div>
-    <details style="margin-top:1rem" class="card"><summary><b style="color:var(--rojo)">🗑 Borrar este fichaje</b></summary>
-      <p class="suave peq">El registro de jornada es obligatorio. El fichaje se borrará, pero quedará una copia con el motivo, la fecha y quién lo borró en «Fichajes borrados».</p>
-      <label class="campo"><span>Motivo del borrado (obligatorio)</span><input id="df-motivo" maxlength="300" placeholder="Ej.: fichaje duplicado por error"></label>
-      <button type="button" class="btn mini peligro" id="df-borrar">Borrar fichaje</button></details>`);
-  $('#df-borrar').onclick = async () => {
-    const motivo = $('#df-motivo').value.trim();
-    if (!motivo) return toast('Escribe el motivo del borrado', 'error');
-    if (!confirm(`¿Borrar el fichaje de ${x.tipo} de ${nomTrab(x.usuario_id)} del ${new Date(x.momento).toLocaleString('es-ES')}?`)) return;
-    const { data: foto, error } = await sb.rpc('borrar_fichaje', { f: x.id, motivo });
+    <div class="card" style="margin-top:1rem"><h3 style="margin-top:0">✎ Corregir este fichaje</h3>
+      <div class="grid2"><label class="campo"><span>Tipo</span><select id="df-tipo"><option value="entrada">Entrada</option><option value="salida" ${x.tipo === 'salida' ? 'selected' : ''}>Salida</option></select></label>
+        <label class="campo"><span>Fecha y hora</span><input type="datetime-local" id="df-momento" value="${aLocal(x.momento)}"></label></div>
+      <div class="fila" style="gap:.5rem;flex-wrap:wrap"><button type="button" class="btn mini" id="df-guardar">Guardar corrección</button>
+        <span class="crecer"></span><button type="button" class="btn mini peligro" id="df-borrar">🗑 Eliminar fichaje</button></div></div>`);
+  $('#df-guardar').onclick = async () => {
+    const v = $('#df-momento').value; if (!v) return toast('Indica la fecha y la hora', 'error');
+    const momento = new Date(v).toISOString(), tipo = $('#df-tipo').value;
+    if (momento === new Date(x.momento).toISOString() && tipo === x.tipo) return toast('No has cambiado nada', 'error');
+    const { error } = await sb.from('fichajes').update({ momento, tipo }).eq('id', x.id);
     if (error) return toast(msgError(error), 'error', 6000);
-    if (foto) await sb.storage.from('fichajes').remove([foto]);
-    cerrar(); toast('Fichaje borrado y registrado en «Fichajes borrados»'); verFichajes();
+    cerrar(); toast('Fichaje corregido'); verFichajes();
+  };
+  $('#df-borrar').onclick = async () => {
+    if (!confirm(`¿Eliminar por completo el fichaje de ${x.tipo} de ${nomTrab(x.usuario_id)} del ${new Date(x.momento).toLocaleString('es-ES')}? No se puede deshacer.`)) return;
+    const { error } = await sb.from('fichajes').delete().eq('id', x.id);
+    if (error) return toast(msgError(error), 'error', 6000);
+    if (x.foto_ruta) await sb.storage.from('fichajes').remove([x.foto_ruta]);
+    cerrar(); toast('Fichaje eliminado'); verFichajes();
   };
   if (x.foto_ruta) {
     try { $('#df-foto').innerHTML = `<img class="foto-grande" src="${await urlFirmada('fichajes', x.foto_ruta)}" alt="Foto del fichaje">`; }
@@ -1020,24 +1028,9 @@ async function detalleFichaje(x) {
   } else $('#df-ref').innerHTML = '<p class="suave">Sin foto de referencia</p>';
 }
 
-async function verBorrados(f) {
-  modal(`${cabModal('Fichajes borrados')}<p class="suave peq">Copia de cada fichaje borrado por un administrador (del ${fmtFechaCorta(f.desde + 'T12:00')} al ${fmtFechaCorta(f.hasta + 'T12:00')}, por fecha de borrado). Este registro no se puede modificar ni borrar.</p><div id="fb-lista">${cargando()}</div>`);
-  const { data, error } = await sb.from('fichajes_borrados').select('*').eq('empresa_id', A.empresaId)
-    .gte('borrado', iniDia(f.desde).toISOString()).lte('borrado', finDia(f.hasta).toISOString()).order('borrado', { ascending: false });
-  if (error) { $('#fb-lista').innerHTML = err(error); return; }
-  if (!data.length) { $('#fb-lista').innerHTML = '<div class="vacio">No se ha borrado ningún fichaje en este periodo</div>'; return; }
-  $('#fb-lista').innerHTML = `<div class="scroll"><table class="t"><thead><tr><th>Borrado</th><th>Por</th><th>Trabajador</th><th>Fichaje original</th><th>Motivo</th></tr></thead><tbody>
-    ${data.map((b) => `<tr><td style="white-space:nowrap">${new Date(b.borrado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${esc(nomTrab(b.borrado_por))}</td>
-      <td>${esc(nomTrab(b.usuario_id))}</td><td style="white-space:nowrap">${esc(b.datos?.tipo || '')} · ${b.datos?.momento ? new Date(b.datos.momento).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : ''}</td>
-      <td>${esc(b.motivo)}</td></tr>`).join('')}</tbody></table></div>
-    <button class="btn mini borde" id="fb-csv" style="margin-top:.7rem">Exportar CSV</button>`;
-  $('#fb-csv').onclick = () => descargarCSV(`fichajes-borrados_${f.desde}_${f.hasta}.csv`, [['Borrado', 'Borrado por', 'Trabajador', 'Tipo', 'Hora del fichaje', 'Motivo'],
-    ...data.map((b) => [new Date(b.borrado).toLocaleString('es-ES'), nomTrab(b.borrado_por), nomTrab(b.usuario_id), b.datos?.tipo, b.datos?.momento ? new Date(b.datos.momento).toLocaleString('es-ES') : '', b.motivo])]);
-}
-
 function fichajeManual() {
   modal(`${cabModal('Fichaje manual')}
-    <form id="f-man"><div class="aviso">Úsalo para olvidos o correcciones. Queda marcado como manual y con tu usuario. Los fichajes originales no se borran.</div>
+    <form id="f-man"><div class="aviso">Úsalo para olvidos. Queda marcado como manual y con tu usuario. Para corregir la hora de un fichaje existente, púlsalo en la tabla.</div>
     <label class="campo"><span>Trabajador</span><select name="usuario_id" required>${optTrab('', false)}</select></label>
     <div class="grid2"><label class="campo"><span>Tipo</span><select name="tipo"><option value="entrada">Entrada</option><option value="salida">Salida</option></select></label>
     <label class="campo"><span>Fecha y hora</span><input type="datetime-local" name="momento" required></label></div>
