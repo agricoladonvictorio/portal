@@ -1833,7 +1833,7 @@ const CATS = {
   clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['nif', 'NIF'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
-  tareas: { t: 'Tareas', campos: [['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
+  tareas: { t: 'Tareas', campos: [['pt', 'PT'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
   maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula / nº serie'], ['tipo', 'Tipo', 'sel:Tractor/maquinaria|Camión|Coche'], ['combustible', 'Combustible (automático)', 'info'], ['activo', 'Activa', 'bool']] },
 };
 
@@ -1926,10 +1926,10 @@ async function verCatalogos() {
 // =====================================================================
 const HOJAS = [
   ['Empresas', ['Nombre*', 'CIF']],
-  ['Clientes', ['Empresa*', 'Nombre*', 'NIF']],
+  ['Clientes', ['Empresa*', 'Nombre*']],
   ['Fincas', ['Empresa*', 'Cliente*', 'Finca*']],
-  ['Tareas', ['Empresa*', 'Nombre*', 'Unidad']],
-  ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Tipo*']],
+  ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
+  ['Máquinas', ['Empresa*', 'Nombre*']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
   ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'CCC', 'IBAN', 'Teléfono', 'Correo*', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Usa gasoil (Sí/No)']],
 ];
@@ -2039,11 +2039,12 @@ async function analizarExcel(file) {
     }
   };
   catalogo('Clientes', 'clientes', ex.clientes, (r) => ({ nif: txt(r.NIF) || null }));
-  catalogo('Tareas', 'tareas', ex.tareas, (r) => ({ unidad: txt(r.Unidad) || null }));
+  catalogo('Tareas', 'tareas', ex.tareas, (r) => ({ pt: txt(r.PT) || null, unidad: txt(r.Unidad) || null }), 'Tarea');
   const tipoMaq = (t) => (/^(coche|turismo|furgo)/i.test(t) ? 'Coche' : /^cami/i.test(t) ? 'Camión' : /^(tractor|maquin|cosech|apero|atomiz)/i.test(t) ? 'Tractor/maquinaria' : null);
-  catalogo('Máquinas', 'maquinas', ex.maquinas, (r, h) => {
-    const t = tipoMaq(txt(r.Tipo));
-    if (!t) { errorEn(h, r._fila, `Tipo no válido${txt(r.Tipo) ? ` («${txt(r.Tipo)}»)` : ''}: debe ser Tractor/maquinaria, Camión o Coche`); return null; }
+  // El tipo (y con él el gasoil) se deduce del nombre; las plantillas antiguas con columna Tipo se respetan
+  const tipoPorNombre = (n) => (/cami[oó]n|camion/i.test(n) ? 'Camión' : /coche|turismo|furgo|berlingo|kangoo|partner|todoterreno|4x4|pick.?up|monovolumen/i.test(n) ? 'Coche' : 'Tractor/maquinaria');
+  catalogo('Máquinas', 'maquinas', ex.maquinas, (r) => {
+    const t = tipoMaq(txt(r.Tipo)) || tipoPorNombre(txt(r.Nombre));
     return { matricula: txt(r['Matrícula']) || null, tipo: t };
   });
   catalogo('Contadores', 'depositos', ex.depositos, (r, h) => {
