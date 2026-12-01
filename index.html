@@ -1735,6 +1735,14 @@ async function validarFotos() {
   };
 }
 
+// Contraseña por defecto de los trabajadores: el correo sin @…, con la primera letra en mayúscula y un punto final
+// (agritramec381@gmail.com → Agritramec381.). Si saliera demasiado corta, se genera una al azar.
+function claveDefecto(email) {
+  const l = String(email || '').trim().split('@')[0];
+  if (!l) return '';
+  const c = l[0].toUpperCase() + l.slice(1) + '.';
+  return c.length >= 8 ? c : claveAleatoria();
+}
 function claveAleatoria() {
   const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
   crypto.getRandomValues(new Uint32Array(10)).forEach((n) => { s += c[n % c.length]; }); return s;
@@ -1803,7 +1811,7 @@ function fichaTrabajador(p) {
         <div class="tc c4">
           ${celda('Credenciales activas', `<select name="cred"><option value="si">Sí</option><option value="no" ${credActivas ? '' : 'selected'}>No</option></select>`)}
           ${celda('Email', `<input type="email" name="email" value="${esc(p?.email || '')}" placeholder="correo de acceso">`)}
-          ${celda('Contraseña', `<input name="password" minlength="8" ${tieneCuenta ? 'placeholder="(sin cambios)"' : `value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="ft-generar" title="Generar una contraseña">🎲</button>`)}
+          ${celda('Contraseña', `<input name="password" minlength="8" ${tieneCuenta ? 'placeholder="(sin cambios)"' : 'placeholder="se pone sola al escribir el email"'}><button type="button" class="btn mini borde" id="ft-generar" title="Poner la contraseña por defecto (según el email)">↺</button>`)}
           ${celda('Rol', `<select name="rol_cuadrilla"><option value="">— (ficha él mismo)</option><option value="encargado" ${p?.rol_cuadrilla === 'encargado' ? 'selected' : ''}>Encargado</option><option value="sin_rol" ${p?.rol_cuadrilla === 'sin_rol' ? 'selected' : ''}>Sin rol (lo ficha su encargado)</option></select>`)}
         </div>
         <p class="peq suave" style="margin:.4rem 0 0"><b>Encargado</b>: ficha a los trabajadores de su grupo. <b>Sin rol</b>: trabajador de cuadrilla, lo ficha su encargado. En blanco: ficha él mismo.</p>
@@ -1827,13 +1835,18 @@ function fichaTrabajador(p) {
     </form>`;
   const f = $('#f-trab');
   $('#ft-volver').onclick = $('#ft-cancelar').onclick = () => verTrabajadores();
-  $('#ft-generar').onclick = () => { f.password.value = claveAleatoria(); };
+  // contraseña por defecto según el email (mientras no se escriba otra a mano)
+  let claveManual = false;
+  f.password.oninput = () => { claveManual = !!f.password.value; };
+  f.email.oninput = () => { if (!tieneCuenta && !claveManual) f.password.value = claveDefecto(f.email.value); };
+  $('#ft-generar').onclick = () => { f.password.value = claveDefecto(f.email.value); claveManual = false; if (!f.password.value) toast('Escribe antes el email', 'error'); };
   const pintarCred = () => {
     const si = f.cred.value === 'si';
     f.email.disabled = !si;
     f.password.disabled = !si; $('#ft-generar').disabled = !si;
   };
-  f.cred.onchange = pintarCred; pintarCred();
+  f.cred.onchange = () => { pintarCred(); if (f.cred.value === 'si' && !tieneCuenta && !claveManual) f.password.value = claveDefecto(f.email.value); };
+  pintarCred();
   if (p) $('#ft-eliminar').onclick = () => eliminarCuenta(p, verTrabajadores);
   // ---- foto de referencia ----
   const ref = { nueva: null, quitar: false };
@@ -1868,7 +1881,7 @@ function fichaTrabajador(p) {
       if (nif && !nifValido(nif) && !confirm(`El ID Nacional «${nif}» no parece correcto (la letra no cuadra). ¿Guardar igualmente?`)) return;
       const credSi = f.cred.value === 'si';
       const correo = !tieneCuenta && credSi ? f.email.value.trim().toLowerCase() : '';   // correo nuevo (alta o dar acceso)
-      const clave = credSi ? f.password.value.trim() : '';
+      const clave = credSi ? (f.password.value.trim() || (correo ? claveDefecto(correo) : '')) : '';
       if (!tieneCuenta && credSi && !correo) throw new Error('Para activar las credenciales escribe su email (o pon «Credenciales activas: No»)');
       if (clave && clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
       if (correo && !clave) throw new Error('Pon una contraseña para darle acceso a la app');
@@ -2274,7 +2287,7 @@ async function analizarExcel(file) {
     if (em) correosHoja.add(em);
     const t = { usa_gasoil: si(r['Usa gasoil (Sí/No)']), puede_tractorista: si(r['Tractorista (Sí/No)']), puede_peon: si(r['Peón agrícola (Sí/No)']),
       nombre: nomCompleto, email: em || null, ref: txt(r['Ref.']) || null, dni: nif, ccc: txt(r.CCC) || null, iban: iban || null, telefono: txt(r['Teléfono']) || null,
-      grupo, rol_cuadrilla: enc || null, password: em ? (pw || claveAleatoria()) : null, empleos: [e1, ...(e2 ? [e2] : [])], _sinEmpresa: !txt(r['Empresa 1']) };
+      grupo, rol_cuadrilla: enc || null, password: em ? (pw || claveDefecto(em)) : null, empleos: [e1, ...(e2 ? [e2] : [])], _sinEmpresa: !txt(r['Empresa 1']) };
     P.trabajadores.push(t); leidos.push({ t, grupo, enc, email: em });
   }
   // Sin columna de rol: en un grupo de varias personas, quien tiene correo es «Encargado» y los demás «Sin rol»
