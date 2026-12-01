@@ -354,6 +354,42 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   .est-alb.activo.ambar{color:var(--ambar)}.est-alb.activo.verde{color:var(--verde)}.est-alb.activo.rojo{color:var(--rojo)}.est-alb.activo.azul{color:var(--acento)}
   .est-alb.activo:not(.ambar):not(.verde):not(.rojo):not(.azul){color:var(--texto)}
 
+  /* Menús desplegables animados */
+  .adm-cab{position:sticky}
+  .adm-cab nav button .chev,.menu-movil .chev{display:inline-block;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);margin-left:.35rem;transition:transform .25s cubic-bezier(.2,.8,.2,1);opacity:.7}
+  .adm-cab nav button.desplegado .chev,.menu-movil.desplegado .chev{transform:translateY(1px) rotate(-135deg)}
+  .adm-cab nav button.desplegado{background:rgba(0,0,0,.06)}
+  .menu-desp{position:absolute;top:100%;left:1rem;z-index:60;width:min(560px,calc(100vw - 24px));padding:.45rem;border-radius:16px;
+    background:rgba(255,255,255,.96);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 18px 50px rgba(0,0,0,.16),0 4px 12px rgba(0,0,0,.06);
+    opacity:0;visibility:hidden;transform:translateY(-8px) scale(.98);transform-origin:top left;
+    transition:opacity .18s ease,transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s linear .26s;pointer-events:none}
+  .menu-desp.abierto{opacity:1;visibility:visible;transform:none;transition:opacity .18s ease,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s;pointer-events:auto}
+  .md-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+  .md-item,.md-fila{display:flex;align-items:center;gap:.7rem;width:100%;border:0;background:none;text-align:left;cursor:pointer;border-radius:10px;padding:.55rem .65rem;color:var(--texto);font:inherit;
+    opacity:0;transform:translateY(-4px);transition:background .12s,opacity .25s ease calc(var(--i,0)*25ms),transform .3s cubic-bezier(.2,.8,.2,1) calc(var(--i,0)*25ms)}
+  .menu-desp.abierto .md-item,.menu-desp.abierto .md-fila{opacity:1;transform:none}
+  .md-item:hover,.md-fila:hover,.md-item:focus-visible,.md-fila:focus-visible{background:rgba(0,113,227,.08);outline:none}
+  .md-item.activo,.md-fila.activo{background:var(--acento-cl)}
+  .md-item.activo b,.md-fila.activo{color:var(--acento)}
+  .md-ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.08);font-size:1.05rem}
+  .md-txt{display:flex;flex-direction:column;min-width:0}
+  .md-txt b{font-weight:600;font-size:.88rem;line-height:1.25}
+  .md-txt small{color:var(--suave);font-size:.76rem;line-height:1.3}
+  .md-lista{display:flex;flex-direction:column;gap:2px}
+  .md-fila{font-size:.92rem;font-weight:500;padding:.6rem .75rem}
+  .md-sep{font-size:.72rem;font-weight:600;color:var(--terciario);text-transform:uppercase;letter-spacing:.04em;padding:.7rem .75rem .3rem;border-top:1px solid var(--linea);margin-top:.35rem}
+  .menu-movil{display:none;align-items:center;gap:.4rem;border:0;background:var(--gris);border-radius:999px;padding:.4rem .9rem;margin:.1rem 1rem .55rem;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--texto)}
+  .menu-desp.todo{left:1rem;width:min(420px,calc(100vw - 24px))}
+  .menu-desp.todo .md-grid{grid-template-columns:1fr}
+  @media(max-width:900px){
+    .adm-cab nav{display:none}
+    .menu-movil{display:inline-flex}
+    #menu-desp{display:none}
+  }
+  @media(min-width:901px){#menu-todo{display:none}}
+  @media(prefers-reduced-motion:reduce){.menu-desp,.md-item,.md-fila{transition:none!important}}
+
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
 .demo-caja .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem}
@@ -1056,32 +1092,86 @@ const SECCIONES = {
   albaranes: ['Albaranes', verAlbaranes],
   nominas: ['Nóminas y contratos', verNominas],
   recibidos: ['Documentos recibidos de los trabajadores', verRecibidos],
-  config: ['Configuración', () => SUBS.config.find((x) => x[0] === (A.sub.config || 'trabajadores'))[3]()],
+  config: ['Configuración', () => (subDef('config', A.sub.config) || subDef('config', 'trabajadores'))[4]()],
 };
-// Apartados de Configuración
+// Apartados de Configuración: [clave, icono, nombre, título, abrir, descripción, apartado padre]
 const SUBS = {
   config: [
-    ['admin', '🔐 Administración', 'Configuración · cuentas de administración', () => verAdmins()],
-    ['trabajadores', '👷 Trabajadores', 'Configuración · trabajadores', () => verTrabajadores()],
-    ['tareas', '📝 Tareas', 'Configuración · tareas', () => verCatalogos('tareas')],
-    ['maquinas', '🚜 Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas')],
-    ['empresas', '🏢 Empresas', 'Configuración · empresas', () => verCatalogos('empresas')],
-    ['fincas', '🌳 Fincas', 'Configuración · clientes y fincas', () => verCatalogos('clientes')],
-    ['consent', '✍ Protección de datos', 'Configuración · documento de protección de datos y consentimiento', () => verConsentimiento()],
-    ['importar', '📥 Importar Excel', 'Configuración · importar desde Excel', () => verImportar()],
+    ['admin', '🔐', 'Administración', 'Configuración · cuentas de administración', () => verAdmins(), 'Cuentas de acceso al panel'],
+    ['trabajadores', '👷', 'Trabajadores', 'Configuración · trabajadores', () => verTrabajadores(), 'Fichas, accesos, cuadrillas y protección de datos'],
+    ['consent', '✍', 'Protección de datos', 'Configuración · trabajadores · protección de datos', () => verConsentimiento(), '', 'trabajadores'],
+    ['tareas', '📝', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de tractorista y peón agrícola'],
+    ['maquinas', '🚜', 'Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas'), 'Tractores, vehículos y matrículas'],
+    ['empresas', '🏢', 'Empresas', 'Configuración · empresas', () => verCatalogos('empresas'), 'Datos fiscales y logotipos'],
+    ['clientes', '🌳', 'Clientes', 'Configuración · clientes y fincas', () => verCatalogos('clientes'), 'Clientes, sus fincas, teléfono y correo'],
+    ['importar', '📥', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
   ],
 };
+const subDef = (sec, k) => SUBS[sec].find((x) => x[0] === k);
 function subnav(sec, sub) {
   A.sub[sec] = sub;
-  const def = SUBS[sec].find((x) => x[0] === sub);
-  $('#sec-titulo').textContent = def[2];
-  $('#subnav').innerHTML = `<div class="subpestanas">${SUBS[sec].map(([k, t]) => `<button type="button" data-sub="${k}" class="${k === sub ? 'activo' : ''}">${t}</button>`).join('')}</div>`;
-  $('#subnav').onclick = (e) => { const b = e.target.closest('[data-sub]'); if (!b) return; $('#sec').innerHTML = cargando(); SUBS[sec].find((x) => x[0] === b.dataset.sub)[3]().catch((x) => { $('#sec').innerHTML = err(x); }); };
+  const def = subDef(sec, sub);
+  $('#sec-titulo').textContent = def[3];
+  $$('#menu-desp [data-ir-sub]').forEach((b) => b.classList.toggle('activo', b.dataset.irSub === (def[6] || sub)));
+  // pestañas dentro de un apartado (p. ej. Trabajadores | Protección de datos)
+  const padre = def[6] || sub, hijos = SUBS[sec].filter((x) => x[0] === padre || x[6] === padre);
+  $('#subnav').innerHTML = hijos.length > 1 ? `<div class="subpestanas">${hijos.map(([k, ico, t]) => `<button type="button" data-sub="${k}" class="${k === sub ? 'activo' : ''}">${ico} ${t}</button>`).join('')}</div>` : '';
+  $('#subnav').onclick = (e) => { const b = e.target.closest('[data-sub]'); if (!b) return; $('#sec').innerHTML = cargando(); subDef(sec, b.dataset.sub)[4]().catch((x) => { $('#sec').innerHTML = err(x); }); };
 }
-$('#menu').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (b) { (A.sub ||= {})[b.dataset.sec] = null; ir(b.dataset.sec); } });
+function irSub(sec, sub) {
+  cerrarMenus();
+  (A.sub ||= {})[sec] = sub;
+  ir(sec);
+}
+
+// ---------- Menús desplegables (Configuración y, en pantallas estrechas, todo el menú) ----------
+const itemsConfig = () => SUBS.config.filter((x) => !x[6]).map(([k, ico, t, , , d], i) =>
+  `<button type="button" class="md-item" data-ir-sub="${k}" style="--i:${i}"><span class="md-ico">${ico}</span><span class="md-txt"><b>${t}</b><small>${d}</small></span></button>`).join('');
+function montarMenus() {
+  const cfg = $('#menu [data-sec=config]');
+  cfg.innerHTML = '⚙ Configuración <span class="chev" aria-hidden="true"></span>';
+  cfg.setAttribute('aria-haspopup', 'true'); cfg.setAttribute('aria-expanded', 'false');
+  document.querySelector('.adm-cab').insertAdjacentHTML('beforeend', `
+    <div class="menu-desp" id="menu-desp" role="menu" aria-label="Configuración"><div class="md-grid">${itemsConfig()}</div></div>
+    <div class="menu-desp todo" id="menu-todo" role="menu" aria-label="Menú">
+      <div class="md-lista">${[...$$('#menu [data-sec]')].filter((b) => b.dataset.sec !== 'config').map((b, i) => `<button type="button" class="md-fila" data-ir-sec="${b.dataset.sec}" style="--i:${i}">${b.innerHTML}</button>`).join('')}</div>
+      <div class="md-sep">Configuración</div><div class="md-grid">${itemsConfig()}</div></div>`);
+  $('#menu').insertAdjacentHTML('beforebegin', '<button type="button" class="menu-movil" id="menu-movil" aria-haspopup="true">☰ <span id="menu-movil-txt">Menú</span> <span class="chev" aria-hidden="true"></span></button>');
+  let t = null;
+  const abrir = () => { clearTimeout(t); posicionar(); $('#menu-desp').classList.add('abierto'); cfg.classList.add('desplegado'); cfg.setAttribute('aria-expanded', 'true'); };
+  const cerrarLuego = () => { clearTimeout(t); t = setTimeout(() => { if (!$('#menu-desp').matches(':hover') && !cfg.matches(':hover')) cerrarMenus(); }, 220); };
+  const posicionar = () => {
+    const b = cfg.getBoundingClientRect(), cab = document.querySelector('.adm-cab').getBoundingClientRect(), m = $('#menu-desp');
+    m.style.top = (b.bottom - cab.top + 6) + 'px';
+    m.style.left = Math.max(12, Math.min(b.left - cab.left, cab.width - Math.min(560, cab.width - 24) - 12)) + 'px';
+  };
+  const conRaton = matchMedia('(hover: hover) and (pointer: fine)');
+  cfg.addEventListener('mouseenter', () => { if (conRaton.matches) abrir(); });
+  cfg.addEventListener('mouseleave', cerrarLuego);
+  $('#menu-desp').addEventListener('mouseenter', () => clearTimeout(t));
+  $('#menu-desp').addEventListener('mouseleave', cerrarLuego);
+  A.abrirConfig = () => ($('#menu-desp').classList.contains('abierto') && !conRaton.matches ? cerrarMenus() : abrir()); // con ratón, el clic no lo cierra (ya se abrió al pasar por encima)
+  $('#menu-movil').onclick = (e) => { e.stopPropagation(); const m = $('#menu-todo'); const ab = !m.classList.contains('abierto'); cerrarMenus(); if (ab) { m.classList.add('abierto'); $('#menu-movil').classList.add('desplegado'); } };
+  document.querySelector('.adm-cab').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-ir-sub]'); if (s) return irSub('config', s.dataset.irSub);
+    const x = e.target.closest('[data-ir-sec]'); if (x) { cerrarMenus(); (A.sub ||= {})[x.dataset.irSec] = null; ir(x.dataset.irSec); }
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.menu-desp,#menu [data-sec=config],#menu-movil')) cerrarMenus(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenus(); });
+  addEventListener('resize', () => cerrarMenus());
+}
+function cerrarMenus() {
+  $$('.menu-desp.abierto').forEach((m) => m.classList.remove('abierto'));
+  $$('.desplegado').forEach((b) => b.classList.remove('desplegado'));
+  $('#menu [data-sec=config]')?.setAttribute('aria-expanded', 'false');
+}
+montarMenus();
+$('#menu').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (!b) return; if (b.dataset.sec === 'config') return A.abrirConfig(); (A.sub ||= {})[b.dataset.sec] = null; ir(b.dataset.sec); });
 function ir(sec) {
   A.sec = sec; A.sub ||= {}; $('#subnav').innerHTML = ''; document.querySelector('.adm-usuario')?.removeAttribute('open');
   $$('#menu button').forEach((b) => b.classList.toggle('activo', b.dataset.sec === sec));
+  $$('#menu-todo [data-ir-sec]').forEach((b) => b.classList.toggle('activo', b.dataset.irSec === sec));
+  const tm = $('#menu [data-sec="' + sec + '"]'); if ($('#menu-movil-txt') && tm) $('#menu-movil-txt').textContent = tm.textContent.replace(/\s+/g, ' ').trim();
   $('#sec-titulo').textContent = SECCIONES[sec][0];
   if (!A.empresaId && sec !== 'config') {
     $('#sec').innerHTML = '<div class="aviso">Primero crea una empresa en <b>Configuración › Empresas</b>.</div>'; return;
@@ -2304,7 +2394,7 @@ const CATS = {
 
 async function verCatalogos(cat) {
   if (!A.empresas.length) cat = 'empresas';
-  subnav('config', cat === 'clientes' ? 'fincas' : cat);
+  subnav('config', cat === 'fincas' ? 'clientes' : cat);
   A.cat = cat;
   const def = CATS[cat];
   $('#sec').innerHTML = `${cat === 'fincas' || cat === 'clientes' ? `<div class="pestanas">${['clientes', 'fincas'].map((k) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${CATS[k].t}</button>`).join('')}</div>` : ''}
