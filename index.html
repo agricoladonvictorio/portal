@@ -222,6 +222,33 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   .pestanas button.activo{background:var(--verde);color:#fff}
   .modal .hoja{max-width:720px}
   .chipbtn{border:0;cursor:pointer}
+  /* Ficha del trabajador */
+  .ficha-trab{display:grid;grid-template-columns:280px minmax(0,1fr);gap:1.6rem;align-items:start;max-width:1300px}
+  @media(max-width:900px){.ficha-trab{grid-template-columns:1fr}}
+  .ficha-foto{position:relative;border-radius:12px;overflow:hidden;background:#e4e7df;aspect-ratio:3/4;display:grid;place-items:center;color:var(--suave);box-shadow:var(--sombra)}
+  .ficha-foto img{width:100%;height:100%;object-fit:cover}
+  .ficha-foto .acc-foto{position:absolute;left:.7rem;right:.7rem;bottom:.7rem;display:flex;justify-content:space-between}
+  .ficha-foto .acc-foto button,.ficha-foto .acc-foto label{background:#fff;border:0;border-radius:8px;width:44px;height:40px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:1.05rem}
+  .interruptor{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--borde);border-radius:10px;background:#fff;padding:.9rem 1.1rem;margin-top:.8rem;font-weight:600;cursor:pointer}
+  .interruptor input{appearance:none;width:46px;height:26px;border-radius:13px;background:#cfd4cb;position:relative;cursor:pointer;transition:.2s;flex:none;min-height:0;padding:0;border:0}
+  .interruptor input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .interruptor input:checked{background:#1ea94a} .interruptor input:checked::after{left:23px}
+  .bloque-tit{display:flex;align-items:center;gap:.5rem;margin:1.6rem 0 .7rem;padding-bottom:.6rem;border-bottom:1px solid var(--borde);font-size:1.12rem}
+  .tc{display:grid;border:1px solid var(--borde);border-radius:10px;overflow:hidden;background:#fff}
+  .tc.c2{grid-template-columns:repeat(2,minmax(0,1fr))} .tc.c3{grid-template-columns:repeat(3,minmax(0,1fr))} .tc.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:900px){.tc.c3,.tc.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .tc>.celda{display:flex;flex-direction:column;border-right:1px solid var(--borde);min-width:0}
+  .tc>.celda:last-child{border-right:0}
+  .tc .h{background:#f6f7f3;padding:.7rem 1rem;font-weight:600;border-bottom:1px solid var(--borde);font-size:.92rem}
+  .tc .h i{color:var(--rojo);font-style:normal}
+  .tc .v{padding:.45rem .6rem;min-height:56px;display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+  .tc .v input:not([type=checkbox]),.tc .v select{border:1px solid transparent;background:#fbfcfa;min-height:42px;border-radius:8px;width:auto;flex:1 1 0;min-width:0}
+  .tc .v .btn{flex:none}
+  .tc .v input:focus,.tc .v select:focus{border-color:var(--verde);background:#fff}
+  .tc .v input:disabled,.tc .v select:disabled{background:#f1f2ee;color:#888}
+  .chipsel{display:inline-flex;align-items:center;gap:.4rem;background:#eef0ec;border-radius:8px;padding:.4rem .65rem;cursor:pointer;font-size:.86rem;user-select:none;white-space:nowrap}
+  .chipsel input[type=checkbox]{width:16px!important;height:16px!important;min-height:0!important;margin:0;flex:none;accent-color:var(--verde)}
+  .chipsel:has(input:checked){background:var(--verde-cl);color:var(--verde-osc);font-weight:700}
   .insignia{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e53935;color:#fff;font-size:.72rem;font-weight:800;line-height:1;box-shadow:0 0 0 2px var(--verde-osc)}
   .subpestanas{display:flex;gap:.3rem;margin:-.3rem 0 1rem;border-bottom:2px solid var(--borde);flex-wrap:wrap}
   .subpestanas button{border:0;background:none;padding:.55rem 1rem;font-weight:700;cursor:pointer;color:var(--suave);border-bottom:3px solid transparent;margin-bottom:-2px;font-size:.92rem}
@@ -580,9 +607,9 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
       <button data-sec="fichajes" class="activo">⏱ Fichajes</button>
       <button data-sec="partes">📋 Partes</button>
       <button data-sec="combustible">⛽ Combustible</button>
+      <button data-sec="nominas">📄 Nóminas y contratos</button>
       <button data-sec="recibidos">📨 Documentos recibidos <span class="insignia oculto" id="menu-recibidos"></span></button>
-      <button data-sec="trabajadores">👷 Trabajadores</button>
-      <button data-sec="basedatos">🗄 Base de datos</button>
+      <button data-sec="config">⚙ Configuración</button>
     </nav>
   </header>
   <div class="contenido">
@@ -851,14 +878,21 @@ $('#adm-empresa').addEventListener('change', (e) => { A.empresaId = e.target.val
 const SECCIONES = {
   fichajes: ['Fichajes · registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
   combustible: ['Combustible · contadores', verCombustible],
+  nominas: ['Nóminas y contratos', verNominas],
   recibidos: ['Documentos recibidos de los trabajadores', verRecibidos],
-  trabajadores: ['Trabajadores', () => (A.sub.trabajadores === 'nominas' ? verNominas() : verTrabajadores())],
-  basedatos: ['Base de datos', () => (A.sub.basedatos === 'importar' ? verImportar() : verCatalogos())],
+  config: ['Configuración', () => SUBS.config.find((x) => x[0] === (A.sub.config || 'trabajadores'))[3]()],
 };
-// Subpestañas dentro de Trabajadores y Base de datos
+// Apartados de Configuración
 const SUBS = {
-  trabajadores: [['lista', '👷 Trabajadores', 'Trabajadores', () => verTrabajadores()], ['nominas', '📄 Nóminas y contratos', 'Nóminas y contratos', () => verNominas()]],
-  basedatos: [['catalogos', '🗂 Empresas y catálogos', 'Base de datos · empresas y catálogos', () => verCatalogos()], ['importar', '📥 Importar desde Excel', 'Base de datos · importar desde Excel', () => verImportar()]],
+  config: [
+    ['admin', '🔐 Administración', 'Configuración · cuentas de administración', () => verAdmins()],
+    ['trabajadores', '👷 Trabajadores', 'Configuración · trabajadores', () => verTrabajadores()],
+    ['tareas', '📝 Tareas', 'Configuración · tareas', () => verCatalogos('tareas')],
+    ['maquinas', '🚜 Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas')],
+    ['empresas', '🏢 Empresas', 'Configuración · empresas', () => verCatalogos('empresas')],
+    ['fincas', '🌳 Fincas', 'Configuración · fincas y clientes', () => verCatalogos('fincas')],
+    ['importar', '📥 Importar Excel', 'Configuración · importar desde Excel', () => verImportar()],
+  ],
 };
 function subnav(sec, sub) {
   A.sub[sec] = sub;
@@ -872,8 +906,8 @@ function ir(sec) {
   A.sec = sec; A.sub ||= {}; $('#subnav').innerHTML = ''; document.querySelector('.adm-usuario')?.removeAttribute('open');
   $$('#menu button').forEach((b) => b.classList.toggle('activo', b.dataset.sec === sec));
   $('#sec-titulo').textContent = SECCIONES[sec][0];
-  if (!A.empresaId && sec !== 'basedatos') {
-    $('#sec').innerHTML = '<div class="aviso">Primero crea una empresa en <b>Base de datos › Empresas y catálogos</b>.</div>'; return;
+  if (!A.empresaId && sec !== 'config') {
+    $('#sec').innerHTML = '<div class="aviso">Primero crea una empresa en <b>Configuración › Empresas</b>.</div>'; return;
   }
   contarRecibidos();
   $('#sec').innerHTML = cargando();
@@ -1295,7 +1329,6 @@ function nuevaRecarga(deps) {
 //  NÓMINAS
 // =====================================================================
 async function verNominas() {
-  subnav('trabajadores', 'nominas');
   const f = A.filtNom ||= (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return { anio: d.getFullYear(), mes: d.getMonth() + 1 }; })();
   $('#sec').innerHTML = `
     <div class="filtros">
@@ -1563,53 +1596,70 @@ function cargarPdfLib() {
 //  TRABAJADORES
 // =====================================================================
 async function verTrabajadores() {
-  subnav('trabajadores', 'lista');
+  subnav('config', 'trabajadores');
   await recargarBase();
-  const admins = A.perfiles.filter((p) => p.rol === 'admin').sort((a, b) => (a.email || '').localeCompare(b.email || ''));
   const trab = A.perfiles.filter((p) => p.rol !== 'admin');
   const soloEmp = A.verTodos ? trab : trab.filter((p) => A.empleos.some((e) => e.usuario_id === p.id && e.empresa_id === A.empresaId) || !A.empleos.some((e) => e.usuario_id === p.id));
   const grupos = [...new Set(soloEmp.map((p) => p.grupo).filter(Boolean))].sort();
   if (A.filtGrupo && !grupos.includes(A.filtGrupo)) A.filtGrupo = '';
   const lista = soloEmp.filter((p) => !A.filtGrupo || p.grupo === A.filtGrupo)
-    .sort((a, b) => (a.grupo || '').localeCompare(b.grupo || '') || (!!b.encargado - !!a.encargado) || (a.nombre || a.email || '').localeCompare(b.nombre || b.email || ''));
+    .sort((a, b) => (a.grupo || '').localeCompare(b.grupo || '') || ((b.rol_cuadrilla === 'encargado') - (a.rol_cuadrilla === 'encargado')) || (a.nombre || a.email || '').localeCompare(b.nombre || b.email || ''));
   const empresasDe = (p) => A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ');
   $('#sec').innerHTML = `
     ${trab.some((p) => p.foto_pendiente_ruta) ? `<div class="aviso fila" style="justify-content:space-between">📷 Hay ${trab.filter((p) => p.foto_pendiente_ruta).length} foto(s) de ficha enviadas por trabajadores pendientes de validar.
       <button class="btn mini ambar" data-validar-fotos>Revisar fotos</button></div>` : ''}
-    <div class="fila" style="justify-content:space-between;margin:.2rem 0 .6rem"><h2 style="margin:0">🔐 Cuentas de administración <span class="suave peq">(${admins.length})</span></h2>
-      <button class="btn mini borde" id="fa-alta">+ Nueva cuenta de administración</button></div>
-    <div class="scroll" style="margin-bottom:1.8rem"><table class="t" id="fa-tabla"><thead><tr><th>Nombre</th><th>Correo de acceso</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${admins.map((p) => `<tr><td><b>ADMIN</b>${p.id === A.yo ? ' <span class="chip azul">tú</span>' : ''}</td><td>${esc(p.email || '')}</td>
-        <td>${p.activo ? '<span class="chip verde">Activa</span>' : '<span class="chip rojo">Desactivada</span>'}</td>
-        <td style="text-align:right"><button class="btn mini borde" data-editar-admin="${p.id}">Editar</button></td></tr>`).join('')}
-    </tbody></table></div>
-
     <div class="fila" style="justify-content:space-between;margin:.2rem 0 .6rem;flex-wrap:wrap;gap:.6rem"><h2 style="margin:0">👷 Trabajadores <span class="suave peq">(${lista.length})</span></h2>
       <div class="fila" style="gap:.6rem;flex-wrap:wrap"><input id="ft-buscar" placeholder="Buscar por nombre, NIF, ref…" style="width:260px;min-height:38px">
       <select id="ft-grupo" style="width:auto;min-height:38px"><option value="">Todos los grupos</option>${grupos.map((g) => `<option ${g === A.filtGrupo ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
       <button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div></div>
-    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Correo de acceso</th><th>Grupo</th><th>Empresa</th><th>Puesto</th><th>Estado</th><th></th></tr></thead><tbody>
+    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Correo de acceso</th><th>Grupo</th><th>Rol</th><th>Empresa</th><th>Puesto</th><th>Estado</th><th></th></tr></thead><tbody>
     ${lista.map((p) => `<tr data-q="${esc(norm([p.ref, p.nombre, p.email, p.dni, p.telefono, p.grupo].join(' ')))}"" data-editar="${p.id}" style="cursor:pointer">
-      <td>${esc(p.ref || '')}</td><td><b>${esc(p.nombre || '—')}</b></td><td>${esc(p.dni || '')}</td><td style="white-space:nowrap">${esc(p.telefono || '')}</td><td>${p.email ? esc(p.email) : '<span class="chip" title="Lo ficha el encargado de su cuadrilla">sin acceso</span>'}</td>
-      <td class="peq" style="white-space:nowrap">${esc(p.grupo || '')}${p.encargado ? '<br><span class="chip azul">👷 Encargado</span>' : ''}</td>
+      <td>${esc(p.ref || '')}</td><td><b>${esc(p.nombre || '—')}</b></td><td>${esc(p.dni || '')}</td><td style="white-space:nowrap">${esc(p.telefono || '')}</td><td>${p.email ? esc(p.email) + (p.acceso === false ? ' <span class="chip rojo">acceso desactivado</span>' : '') : '<span class="chip">sin acceso</span>'}</td>
+      <td class="peq" style="white-space:nowrap">${esc(p.grupo || '')}</td>
+      <td class="peq">${p.rol_cuadrilla === 'encargado' ? '<span class="chip azul">👷 Encargado</span>' : p.rol_cuadrilla === 'sin_rol' ? '<span class="chip">Sin rol</span>' : ''}</td>
       <td class="peq">${empresasDe(p) || '<span class="chip rojo">ninguna</span>'}</td>
       <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && '🚜 Tractorista', p.puede_peon && '🌱 Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
         ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">⛽</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
-      <td style="text-align:right"><button class="btn mini borde">Editar</button></td></tr>`).join('') || '<tr><td colspan="10" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
+      <td style="text-align:right"><button class="btn mini borde">Editar</button></td></tr>`).join('') || '<tr><td colspan="11" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
     </tbody></table></div>
     <p class="suave peq">Si un trabajador se registra por su cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
   $('#ft-buscar').oninput = (e) => { const q = norm(e.target.value); $$('#ft-tabla tbody tr[data-q]').forEach((tr) => { tr.style.display = tr.dataset.q.includes(q) ? '' : 'none'; }); };
   $('#ft-todos').onchange = (e) => { A.verTodos = e.target.checked; verTrabajadores(); };
   $('#ft-grupo').onchange = (e) => { A.filtGrupo = e.target.value; verTrabajadores(); };
   $('#ft-alta').onclick = () => fichaTrabajador(null);
-  $('#fa-alta').onclick = () => fichaAdmin(null);
   $('#ft-tabla').onclick = (e) => {
     if (e.target.closest('[data-validar-fotos]')) return;
     const tr = e.target.closest('[data-editar]'); if (tr) fichaTrabajador(A.perfiles.find((p) => p.id === tr.dataset.editar));
   };
+}
+
+// ---------- Cuentas de administración ----------
+async function verAdmins() {
+  subnav('config', 'admin');
+  await recargarBase();
+  const admins = A.perfiles.filter((p) => p.rol === 'admin').sort((a, b) => (a.email || '').localeCompare(b.email || ''));
+  $('#sec').innerHTML = `
+    <div class="filtros"><p class="suave" style="margin:0">Las cuentas de administración se llaman <b>ADMIN</b>, entran en este panel y no llevan datos personales.</p><span class="crecer"></span>
+      <button class="btn mini" id="fa-alta">+ Nueva cuenta de administración</button></div>
+    <div class="scroll"><table class="t" id="fa-tabla"><thead><tr><th>Nombre</th><th>Correo de acceso</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${admins.map((p) => `<tr><td><b>ADMIN</b>${p.id === A.yo ? ' <span class="chip azul">tú</span>' : ''}</td><td>${esc(p.email || '')}</td>
+        <td>${p.activo ? '<span class="chip verde">Activa</span>' : '<span class="chip rojo">Desactivada</span>'}</td>
+        <td style="text-align:right"><button class="btn mini borde" data-editar-admin="${p.id}">Editar</button></td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('#fa-alta').onclick = () => fichaAdmin(null);
   $('#fa-tabla').onclick = (e) => { const b = e.target.closest('[data-editar-admin]'); if (b) fichaAdmin(A.perfiles.find((p) => p.id === b.dataset.editarAdmin)); };
+}
+// Eliminar por completo (ficha, cuenta y todos sus registros)
+async function eliminarCuenta(p, despues) {
+  const quien = p.rol === 'admin' ? `la cuenta de administración ${p.email}` : `a ${p.nombre}`;
+  if (!confirm(`¿Eliminar ${quien}?\n\nSe borrarán también ${p.rol === 'admin' ? 'sus datos' : 'TODOS sus fichajes, partes, repostajes, nóminas y documentos'} y no se puede deshacer.${p.rol === 'admin' ? '' : '\n\nSi solo deja de trabajar, es mejor desactivar «Puede fichar» y así se conserva su registro de jornada.'}`)) return;
+  if ((prompt('Para confirmar, escribe ELIMINAR') || '').trim().toUpperCase() !== 'ELIMINAR') return toast('No se ha eliminado', 'error');
+  const { error } = await sb.rpc('admin_eliminar_trabajador', { u: p.id });
+  if (error) return toast(msgError(error), 'error', 6000);
+  if (p.foto_ref_ruta) await sb.storage.from('referencias').remove([p.foto_ref_ruta]).catch(() => {});
+  toast(p.rol === 'admin' ? 'Cuenta eliminada' : 'Trabajador eliminado'); despues();
 }
 
 // ---------- Validar selfies de ficha enviados por los trabajadores ----------
@@ -1650,7 +1700,7 @@ async function validarFotos() {
     } else return;
     await recargarBase();
     if (!$('#vf-lista').querySelector('[data-uid]')) $('#vf-lista').innerHTML = '<div class="vacio">No quedan fotos pendientes</div>';
-    if (A.sec === 'trabajadores') ir(A.sec);
+    if (A.sec === 'config') ir(A.sec);
   };
 }
 
@@ -1689,60 +1739,77 @@ async function nuevaCuenta(email, clave, nombre) {
 
 // ---------- Ficha del trabajador (pantalla completa) ----------
 function fichaTrabajador(p) {
-  const misEmp = A.empleos.filter((e) => p && e.usuario_id === p.id).map((e) => e.empresa_id)
-    .sort((a, b) => (b === A.empresaId) - (a === A.empresaId));
-  const emp1 = misEmp[0] || (p ? '' : A.empresaId), emp2 = misEmp[1] || '';
-  const optsEmp = (sel, vacia) => `<option value="">${vacia}</option>` + A.empresas.map((e) => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('');
+  const misEmp = new Set(A.empleos.filter((e) => p && e.usuario_id === p.id).map((e) => e.empresa_id));
+  if (!p && A.empresaId) misEmp.add(A.empresaId);
+  const tieneCuenta = !!p?.email;
+  const credActivas = p ? (tieneCuenta && p.acceso !== false) : true;
+  const celda = (tit, cont, req) => `<div class="celda"><span class="h">${req ? '<i>*</i> ' : ''}${tit}</span><div class="v">${cont}</div></div>`;
   $('#sec-titulo').textContent = p ? (p.nombre || 'Trabajador') : 'Alta de trabajador';
   window.scrollTo(0, 0);
   $('#sec').innerHTML = `
     <button type="button" class="btn mini borde" id="ft-volver" style="margin-bottom:1rem">← Volver a trabajadores</button>
-    <form id="f-trab" autocomplete="off">
-      <div class="card"><h3 style="margin-top:0">Datos del trabajador</h3>
-        <div class="ficha-grid">
-          <label class="campo"><span>Ref.</span><input name="ref" value="${esc(p?.ref || '')}" placeholder="Nº de trabajador"></label>
-          <label class="campo"><span>Apellidos y nombre *</span><input name="nombre" required placeholder="KHADI, BRAHIM" pattern=".+,.+"
-            title="Apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN" value="${esc(p?.nombre_nomina || p?.nombre || '')}"></label>
-          <label class="campo"><span>NIF</span><input name="dni" value="${esc(p?.dni || '')}" placeholder="12345678Z / X1234567L"></label>
-          <label class="campo"><span>CCC</span><input name="ccc" value="${esc(p?.ccc || '')}" inputmode="numeric"></label>
-          <label class="campo"><span>IBAN</span><input name="iban" value="${esc(p?.iban ? ibanBonito(p.iban) : '')}" placeholder="ES00 0000 0000 0000 0000 0000"></label>
-          <label class="campo"><span>Teléfono</span><input name="telefono" type="tel" value="${esc(p?.telefono || '')}" placeholder="600 000 000"></label>
-          <label class="campo"><span>Correo de acceso ${p?.email ? '' : '<span class="suave">(vacío = sin acceso a la app; lo ficha su encargado)</span>'}</span><input type="email" name="email" value="${esc(p?.email || '')}" ${p?.email ? 'disabled title="El correo de acceso no se puede cambiar"' : 'placeholder="Sin acceso a la app"'}></label>
-          <label class="campo"><span>Contraseña</span><div class="fila" style="gap:.4rem">
-            <input name="password" ${p?.email ? 'placeholder="Déjala vacía para no cambiarla"' : `value="${claveAleatoria()}"`} minlength="8" style="flex:1">
-            <button type="button" class="btn mini borde" id="ft-generar" title="Generar una contraseña">🎲</button></div></label>
-          <label class="campo"><span>Empresa en alta *</span><select name="emp1" required>${optsEmp(emp1, 'Elige…')}</select></label>
-          ${A.empresas.length > 1 ? `<label class="campo"><span>Segunda empresa (si también está de alta)</span><select name="emp2">${optsEmp(emp2, '— ninguna —')}</select></label>` : ''}
-          <label class="campo"><span>Grupo / cuadrilla</span><input name="grupo" list="ft-grupos" value="${esc(p?.grupo || '')}" placeholder="Vacío = él mismo (*APELLIDOS, NOMBRE)" style="text-transform:uppercase">
-            <datalist id="ft-grupos">${[...new Set(A.perfiles.map((x) => x.grupo).filter(Boolean))].sort().map((g) => `<option value="${esc(g)}">`).join('')}</datalist></label>
-          <label class="fila" style="margin:1.6rem 0 .9rem"><input type="checkbox" name="encargado" ${p?.encargado ? 'checked' : ''} style="width:auto;min-height:0"> <b>👷 Encargado de la cuadrilla</b> <span class="suave peq">(ficha a los de su grupo)</span></label>
-        </div></div>
+    <form id="f-trab" autocomplete="off" class="ficha-trab">
+      <div>
+        <div class="ficha-foto" id="ft-ref-caja"><span>Sin foto de ficha</span></div>
+        <div class="ficha-foto-acc fila" style="justify-content:space-between;margin-top:.5rem">
+          <label class="btn mini borde" style="cursor:pointer">📷 ${p?.foto_ref_ruta ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" capture="user" id="ft-ref-file" hidden></label>
+          ${p?.foto_ref_ruta ? '<button type="button" class="btn mini borde" id="ft-ref-quitar" title="Quitar la foto de ficha">🗑 Quitar</button>' : ''}
+        </div>
+        <div id="ft-ref-estado" class="peq suave" style="margin-top:.4rem">Foto de frente, con buena luz, sin gafas de sol ni gorra. Se usa para comprobar la cara al fichar.</div>
+        <label class="interruptor">Puede fichar <input type="checkbox" name="activo" ${p?.activo !== false ? 'checked' : ''}></label>
+        <label class="interruptor">⛽ Usa el apartado de gasoil <input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''}></label>
+        ${p ? '<button type="button" class="btn bloque peligro" id="ft-eliminar" style="margin-top:1.4rem">🗑 Eliminar trabajador</button>' : ''}
+      </div>
+      <div>
+        <div class="tc c3">
+          ${celda('Nombre y apellido', `<input name="nombre" required placeholder="APELLIDOS, NOMBRE" value="${esc(p?.nombre_nomina || p?.nombre || '')}" style="text-transform:uppercase">`, true)}
+          ${celda('Empresas', A.empresas.map((e) => `<label class="chipsel"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''}>${esc(e.nombre)}</label>`).join(''), true)}
+          ${celda('Puesto de trabajo', `<label class="chipsel"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''}>🚜 Tractorista</label>
+            <label class="chipsel"><input type="checkbox" name="puede_peon" ${p?.puede_peon ? 'checked' : ''}>🌱 Peón agrícola</label>`)}
+        </div>
 
-      <div class="card"><h3 style="margin-top:0">Fichaje y app</h3>
-        <div class="campo"><span class="suave peq" style="font-weight:700">Foto de referencia para el fichaje (reconocimiento facial)</span>
-          <div class="fila" style="align-items:flex-start;margin-top:.35rem">
-            <div id="ft-ref-caja" style="width:110px;height:130px;border-radius:12px;background:#e9ebe5;flex:none;overflow:hidden;display:grid;place-items:center;color:var(--suave);font-size:.8rem;text-align:center">Sin foto</div>
-            <div class="crecer"><input type="file" accept="image/*" capture="user" id="ft-ref-file">
-              <div id="ft-ref-estado" class="peq" style="margin-top:.4rem">Foto de frente, con buena luz, sin gafas de sol ni gorra. Solo debe salir el trabajador.</div>
-              ${p?.foto_ref_ruta ? '<button type="button" class="enlace peq" id="ft-ref-quitar" style="color:var(--rojo);padding-left:0">Quitar la foto de referencia</button>' : ''}</div>
-          </div></div>
-        <div class="ficha-grid">
-          <div class="campo"><span class="suave peq" style="font-weight:700">Puesto de trabajo (tareas que puede elegir en los partes)</span>
-            <label class="fila" style="margin:.35rem 0"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''} style="width:auto;min-height:0"> <b>🚜 Tractorista</b></label>
-            <label class="fila" style="margin:.35rem 0"><input type="checkbox" name="puede_peon" ${p?.puede_peon ? 'checked' : ''} style="width:auto;min-height:0"> <b>🌱 Peón agrícola</b></label></div>
-          <label class="fila" style="margin:.4rem 0"><input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''} style="width:auto;min-height:0"> <b>⛽ Usa el apartado de gasoil</b></label>
-          <label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p?.activo !== false ? 'selected' : ''}>Activo</option><option value="false" ${p && !p.activo ? 'selected' : ''}>Inactivo (no puede entrar)</option></select></label>
-        </div></div>
-      <div class="fila" style="gap:.6rem;margin-top:.4rem"><button class="btn" type="submit">${p ? 'Guardar cambios' : 'Crear trabajador'}</button>
-        <button type="button" class="btn borde" id="ft-cancelar">Cancelar</button></div>
+        <h3 class="bloque-tit">Permisos o accesos</h3>
+        <div class="tc c4">
+          ${celda('Credenciales activas', `<select name="cred"><option value="si">Sí</option><option value="no" ${credActivas ? '' : 'selected'}>No</option></select>`)}
+          ${celda('Email', `<input type="email" name="email" value="${esc(p?.email || '')}" ${tieneCuenta ? 'disabled title="El correo de acceso no se puede cambiar"' : ''} placeholder="correo de acceso">`)}
+          ${celda('Contraseña', `<input name="password" minlength="8" ${tieneCuenta ? 'placeholder="(sin cambios)"' : `value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="ft-generar" title="Generar una contraseña">🎲</button>`)}
+          ${celda('Rol', `<select name="rol_cuadrilla"><option value="">— (ficha él mismo)</option><option value="encargado" ${p?.rol_cuadrilla === 'encargado' ? 'selected' : ''}>Encargado</option><option value="sin_rol" ${p?.rol_cuadrilla === 'sin_rol' ? 'selected' : ''}>Sin rol (lo ficha su encargado)</option></select>`)}
+        </div>
+        <p class="peq suave" style="margin:.4rem 0 0"><b>Encargado</b>: ficha a los trabajadores de su grupo. <b>Sin rol</b>: trabajador de cuadrilla, lo ficha su encargado. En blanco: ficha él mismo.</p>
+
+        <h3 class="bloque-tit">Información personal</h3>
+        <div class="tc c4">
+          ${celda('ID Nacional', `<input name="dni" value="${esc(p?.dni || '')}" placeholder="12345678Z / X1234567L" style="text-transform:uppercase">`)}
+          ${celda('Número de teléfono', `<input name="telefono" type="tel" value="${esc(p?.telefono || '')}" placeholder="600 000 000">`)}
+          ${celda('CCC', `<input name="ccc" value="${esc(p?.ccc || '')}" inputmode="numeric">`)}
+          ${celda('IBAN', `<input name="iban" value="${esc(p?.iban ? ibanBonito(p.iban) : '')}" placeholder="ES00 0000 …">`)}
+        </div>
+
+        <h3 class="bloque-tit">Recursos humanos</h3>
+        <div class="tc c2">
+          ${celda('Identificador', `<input name="ref" value="${esc(p?.ref || '')}" placeholder="Nº de trabajador">`)}
+          ${celda('Grupo', `<input name="grupo" list="ft-grupos" value="${esc(p?.grupo || '')}" placeholder="Vacío = él mismo (*APELLIDOS, NOMBRE)" style="text-transform:uppercase">
+            <datalist id="ft-grupos">${[...new Set(A.perfiles.map((x) => x.grupo).filter(Boolean))].sort().map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`)}
+        </div>
+
+        <div class="fila" style="gap:.6rem;margin-top:1.4rem"><button class="btn" type="submit">${p ? 'Guardar cambios' : 'Crear trabajador'}</button>
+          <button type="button" class="btn borde" id="ft-cancelar">Cancelar</button></div>
+      </div>
     </form>`;
   const f = $('#f-trab');
   $('#ft-volver').onclick = $('#ft-cancelar').onclick = () => verTrabajadores();
   $('#ft-generar').onclick = () => { f.password.value = claveAleatoria(); };
   f.iban.onblur = () => { if (f.iban.value.trim()) f.iban.value = ibanBonito(f.iban.value); };
+  const pintarCred = () => {
+    const si = f.cred.value === 'si';
+    if (!tieneCuenta) f.email.disabled = !si;
+    f.password.disabled = !si; $('#ft-generar').disabled = !si;
+  };
+  f.cred.onchange = pintarCred; pintarCred();
+  if (p) $('#ft-eliminar').onclick = () => eliminarCuenta(p, verTrabajadores);
   // ---- foto de referencia ----
   const ref = { nueva: null, quitar: false };
-  const pintarRef = (url) => { $('#ft-ref-caja').innerHTML = url ? `<img src="${url}" style="width:100%;height:100%;object-fit:cover">` : 'Sin foto'; };
+  const pintarRef = (url) => { $('#ft-ref-caja').innerHTML = url ? `<img src="${url}" alt="Foto de ficha">` : '<span>Sin foto de ficha</span>'; };
   if (p?.foto_ref_ruta) urlFirmada('referencias', p.foto_ref_ruta).then(pintarRef).catch(() => {});
   if (p && !p.descriptor_facial) $('#ft-ref-estado').innerHTML = '<span class="chip ambar">Sin foto: sus fichajes no se comprobarán</span>';
   cargarReconocimiento().catch(() => {}); // precarga
@@ -1757,7 +1824,7 @@ function fichaTrabajador(p) {
       if (!a.caras) { est.innerHTML = '<span style="color:var(--rojo)">✗ No se detecta ninguna cara. Usa otra foto más de frente y con más luz.</span>'; return; }
       ref.nueva = { blob, descriptor: a.descriptor }; ref.quitar = false;
       est.innerHTML = a.caras > 1 ? '<span style="color:var(--ambar)">⚠ Hay varias caras; se usará la más grande. Mejor una foto en la que salga solo él.</span>'
-        : '<span style="color:var(--verde)">✓ Cara detectada. Se guardará al pulsar el botón de guardar.</span>';
+        : '<span style="color:var(--verde)">✓ Cara detectada. Se guardará al pulsar «Guardar».</span>';
     } catch (x) { est.innerHTML = `<span style="color:var(--rojo)">No se pudo cargar el reconocimiento facial (${esc(msgError(x))}). Comprueba la conexión a internet.</span>`; }
   };
   if ($('#ft-ref-quitar')) $('#ft-ref-quitar').onclick = () => { ref.quitar = true; ref.nueva = null; pintarRef(null); $('#ft-ref-estado').textContent = 'La foto se quitará al guardar.'; };
@@ -1767,20 +1834,23 @@ function fichaTrabajador(p) {
     try {
       const nomCompleto = f.nombre.value.trim().replace(/\s*,\s*/, ', ').replace(/\s+/g, ' ').toUpperCase();
       if (!/^[^,]*\S[^,]*,\s*\S/.test(nomCompleto)) throw new Error('Escribe los apellidos, una coma y el nombre. Ej.: PEREZ GARCIA, JUAN');
+      const emps = $$('input[name=emp]:checked', f).map((c) => c.value);
+      if (!emps.length) throw new Error('Marca al menos una empresa');
       const nif = f.dni.value.toUpperCase().replace(/[\s.-]/g, '');
-      if (nif && !nifValido(nif) && !confirm(`El NIF «${nif}» no parece correcto (la letra no cuadra). ¿Guardar igualmente?`)) return;
+      if (nif && !nifValido(nif) && !confirm(`El ID Nacional «${nif}» no parece correcto (la letra no cuadra). ¿Guardar igualmente?`)) return;
       const iban = ibanLimpio(f.iban.value);
       if (iban && !ibanValido(iban)) throw new Error('El IBAN no es correcto: revisa los números (los dígitos de control no cuadran).');
-      const correo = p?.email ? '' : f.email.value.trim().toLowerCase();   // correo nuevo (alta o dar acceso)
-      const clave = (p?.email || correo) ? f.password.value.trim() : '';
+      const credSi = f.cred.value === 'si';
+      const correo = !tieneCuenta && credSi ? f.email.value.trim().toLowerCase() : '';   // correo nuevo (alta o dar acceso)
+      const clave = credSi ? f.password.value.trim() : '';
+      if (!tieneCuenta && credSi && !correo) throw new Error('Para activar las credenciales escribe su email (o pon «Credenciales activas: No»)');
       if (clave && clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
       if (correo && !clave) throw new Error('Pon una contraseña para darle acceso a la app');
       if (correo && A.perfiles.some((x) => (x.email || '').toLowerCase() === correo)) throw new Error('Ese correo ya lo usa otra cuenta');
+      const rolC = f.rol_cuadrilla.value || null;
+      if (rolC === 'encargado' && !credSi) throw new Error('Un encargado necesita credenciales activas para poder fichar a su cuadrilla');
       const grupo = (f.grupo.value.trim().replace(/\s+/g, ' ') || '*' + nomCompleto).toUpperCase();
-      if (f.encargado.checked && !correo && !p?.email) throw new Error('Un encargado necesita correo de acceso para poder fichar a su cuadrilla');
-      const e1 = f.emp1.value, e2 = f.emp2?.value || '';
-      if (!f.puede_tractorista.checked && !f.puede_peon.checked && !confirm('No has marcado ningún puesto (tractorista o peón agrícola): en los partes solo verá las tareas sin PT. ¿Guardar igualmente?')) return;
-      if (!e1) throw new Error('Elige la empresa en la que está de alta');
+      if (!f.puede_tractorista.checked && !f.puede_peon.checked && rolC !== 'sin_rol' && !confirm('No has marcado ningún puesto de trabajo: en los partes solo verá las tareas sin PT. ¿Guardar igualmente?')) return;
       b.disabled = true;
       let uid = p?.id;
       if (!p && !correo) {            // trabajador sin acceso a la app
@@ -1793,18 +1863,18 @@ function fichaTrabajador(p) {
       }
       const { error } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto, ref: f.ref.value.trim() || null,
         dni: nif || null, ccc: f.ccc.value.trim() || null, iban: iban || null, telefono: f.telefono.value.trim() || null,
-        usa_gasoil: f.usa_gasoil.checked, puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked, activo: f.activo.value === 'true', rol: 'trabajador',
-        grupo, encargado: f.encargado.checked }).eq('id', uid);
+        usa_gasoil: f.usa_gasoil.checked, puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked,
+        activo: f.activo.checked, acceso: credSi, rol: 'trabajador', grupo, rol_cuadrilla: rolC, encargado: rolC === 'encargado' }).eq('id', uid);
       if (error) throw error;
       // empresas
-      const quiero = new Set([e1, e2].filter(Boolean));
+      const quiero = new Set(emps);
       const tengo = new Set(A.empleos.filter((x) => x.usuario_id === (p?.id || uid)).map((x) => x.empresa_id));
       const alta = [...quiero].filter((x) => !tengo.has(x)).map((empresa_id) => ({ usuario_id: uid, empresa_id }));
       const baja = [...tengo].filter((x) => !quiero.has(x));
       if (alta.length) { const { error: ea } = await sb.from('empleos').insert(alta); if (ea) throw ea; }
       if (baja.length) { const { error: eb } = await sb.from('empleos').delete().eq('usuario_id', uid).in('empresa_id', baja); if (eb) throw eb; }
-      // contraseña nueva (trabajador existente)
-      if (p?.email && clave) { const { error: ec } = await sb.rpc('admin_cambiar_clave', { u: uid, clave }); if (ec) throw ec; }
+      // contraseña nueva (trabajador con cuenta)
+      if (tieneCuenta && clave) { const { error: ec } = await sb.rpc('admin_cambiar_clave', { u: uid, clave }); if (ec) throw ec; }
       // foto de referencia
       if (ref.nueva) {
         const ruta = `${uid}/referencia.jpg`;
@@ -1820,8 +1890,8 @@ function fichaTrabajador(p) {
       }
       await verTrabajadores();
       if (correo) mostrarCredenciales(p ? 'Acceso a la app creado' : 'Trabajador creado', correo, clave);
-      else if (p?.email && clave) mostrarCredenciales('Contraseña cambiada', p.email, clave);
-      else if (!p) toast('Trabajador creado sin acceso a la app: lo fichará el encargado de su cuadrilla', 'ok', 5000);
+      else if (tieneCuenta && clave) mostrarCredenciales('Contraseña cambiada', p.email, clave);
+      else if (!p) toast('Trabajador creado sin acceso a la app', 'ok', 5000);
       else toast('Datos guardados');
     } catch (x) { toast(msgError(x), 'error', 7000); b.disabled = false; }
   };
@@ -1836,8 +1906,10 @@ function fichaAdmin(p) {
     <label class="campo"><span>Contraseña</span><div class="fila" style="gap:.4rem"><input name="password" minlength="8" style="flex:1"
       ${p ? 'placeholder="Déjala vacía para no cambiarla"' : `required value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="fa-generar">🎲</button></div></label>
     ${p && !yo ? `<label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p.activo ? 'selected' : ''}>Activa</option><option value="false" ${!p.activo ? 'selected' : ''}>Desactivada (no puede entrar)</option></select></label>` : ''}
-    <button class="btn bloque">${p ? 'Guardar' : 'Crear cuenta'}</button></form>`);
+    <button class="btn bloque">${p ? 'Guardar' : 'Crear cuenta'}</button>
+    ${p && !yo ? '<button type="button" class="btn bloque peligro" id="fa-eliminar" style="margin-top:.5rem">🗑 Eliminar esta cuenta</button>' : ''}</form>`);
   const f = $('#f-admin');
+  if ($('#fa-eliminar')) $('#fa-eliminar').onclick = () => { cerrar(); eliminarCuenta(p, verAdmins); };
   $('#fa-generar').onclick = () => { f.password.value = claveAleatoria(); };
   f.onsubmit = async (e) => {
     e.preventDefault(); const b = f.querySelector('button.btn.bloque'); b.disabled = true;
@@ -1850,7 +1922,7 @@ function fichaAdmin(p) {
       datos.activo = p && !yo && f.activo ? f.activo.value === 'true' : true;
       const { error } = await sb.from('perfiles').update(datos).eq('id', uid); if (error) throw error;
       if (p && clave) { const { error: ec } = await sb.rpc('admin_cambiar_clave', { u: uid, clave }); if (ec) throw ec; }
-      cerrar(); await verTrabajadores();
+      cerrar(); await verAdmins();
       if (!p || clave) mostrarCredenciales(p ? 'Contraseña cambiada' : 'Cuenta de administración creada', email, clave);
       else toast('Guardado');
     } catch (x) { toast(msgError(x), 'error', 7000); b.disabled = false; }
@@ -1869,17 +1941,17 @@ const CATS = {
   maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula / nº serie'], ['tipo', 'Tipo', 'sel:Tractor/maquinaria|Camión|Coche'], ['combustible', 'Combustible (automático)', 'info'], ['activo', 'Activa', 'bool']] },
 };
 
-async function verCatalogos() {
-  subnav('basedatos', 'catalogos');
-  if (A.cat && !CATS[A.cat]) A.cat = null;
-  const cat = A.cat ||= A.empresas.length ? 'clientes' : 'empresas';
+async function verCatalogos(cat) {
+  if (!A.empresas.length) cat = 'empresas';
+  subnav('config', cat === 'clientes' ? 'fincas' : cat);
+  A.cat = cat;
   const def = CATS[cat];
-  $('#sec').innerHTML = `<div class="pestanas">${Object.entries(CATS).map(([k, v]) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${v.t}</button>`).join('')}</div>
+  $('#sec').innerHTML = `${cat === 'fincas' || cat === 'clientes' ? `<div class="pestanas">${['fincas', 'clientes'].map((k) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${CATS[k].t}</button>`).join('')}</div>` : ''}
     <div class="filtros"><input id="fc-buscar" placeholder="Buscar…" style="min-width:240px"><span class="crecer"></span>
       ${def.global ? '' : '<button class="btn mini borde" id="fc-pegar">Pegar desde Excel</button>'}
       <button class="btn mini" id="fc-nuevo">+ Añadir</button></div><div id="fc-tabla">${cargando()}</div>
     ${def.global ? '' : `<p class="suave peq">Se muestran los de la empresa seleccionada arriba (${esc(A.empresas.find((x) => x.id === A.empresaId)?.nombre || '')}). Desactiva en lugar de borrar los que ya tengan registros.</p>`}`;
-  $$('.pestanas button').forEach((b) => { b.onclick = () => { A.cat = b.dataset.cat; verCatalogos(); }; });
+  $$('.pestanas button').forEach((b) => { b.onclick = () => verCatalogos(b.dataset.cat); });
   if (!def.global && !A.empresaId) { $('#fc-tabla').innerHTML = '<div class="aviso">Crea primero una empresa.</div>'; return; }
 
   let q = sb.from(cat).select('*').order('nombre');
@@ -1911,7 +1983,7 @@ async function verCatalogos() {
       if (!def.global) d.empresa_id = A.empresaId;
       const { error: e2 } = r.id ? await sb.from(cat).update(d).eq('id', r.id) : await sb.from(cat).insert(d);
       if (e2) return toast(msgError(e2), 'error');
-      cerrar(); toast('Guardado'); if (cat === 'empresas') await recargarBase(); verCatalogos();
+      cerrar(); toast('Guardado'); if (cat === 'empresas') await recargarBase(); verCatalogos(cat);
     };
   };
   $('#fc-nuevo').onclick = () => { if (cat === 'fincas' && !clientes.length) return toast('Crea antes algún cliente', 'error'); form(); };
@@ -1921,7 +1993,7 @@ async function verCatalogos() {
     if (de && confirm('¿Borrar definitivamente? Si tiene registros asociados no se podrá; en ese caso, desactívalo.')) {
       const { error: e2 } = await sb.from(cat).delete().eq('id', de.dataset.del);
       if (e2) return toast(/foreign key|violates/i.test(e2.message) ? 'Tiene registros asociados: edítalo y márcalo como inactivo.' : msgError(e2), 'error', 6000);
-      if (cat === 'empresas') await recargarBase(); verCatalogos();
+      if (cat === 'empresas') await recargarBase(); verCatalogos(cat);
     }
   };
   const pegar = $('#fc-pegar');
@@ -1951,7 +2023,7 @@ async function verCatalogos() {
       }
       const { error: ei } = await sb.from(cat).insert(filas);
       if (ei) return toast(msgError(ei), 'error', 6000);
-      cerrar(); toast(`${filas.length} registros importados`); verCatalogos();
+      cerrar(); toast(`${filas.length} registros importados`); verCatalogos(cat);
     };
   };
 }
@@ -1966,11 +2038,11 @@ const HOJAS = [
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
   ['Máquinas', ['Empresa*', 'Nombre*']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'CCC', 'IBAN', 'Teléfono', 'Correo', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Grupo', 'Encargado (Sí/No)', 'Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
+  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'CCC', 'IBAN', 'Teléfono', 'Correo', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Grupo', 'Rol', 'Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 // Otros nombres de columna que se aceptan (p. ej. el listado de cuadrillas: Nombre y apellido · ID Nacional · Email · Grupos)
-const ALIAS_COL = { NOMBREYAPELLIDO: 'APELLIDOSNOMBRE', NOMBREYAPELLIDOS: 'APELLIDOSNOMBRE', APELLIDOSYNOMBRE: 'APELLIDOSNOMBRE', IDNACIONAL: 'NIF', DNI: 'NIF', DNINIE: 'NIF', NIE: 'NIF', EMAIL: 'CORREO', CORREOELECTRONICO: 'CORREO', GRUPOS: 'GRUPO', CUADRILLA: 'GRUPO', ENCARGADO: 'ENCARGADOSINO' };
+const ALIAS_COL = { NOMBREYAPELLIDO: 'APELLIDOSNOMBRE', NOMBREYAPELLIDOS: 'APELLIDOSNOMBRE', APELLIDOSYNOMBRE: 'APELLIDOSNOMBRE', IDNACIONAL: 'NIF', DNI: 'NIF', DNINIE: 'NIF', NIE: 'NIF', EMAIL: 'CORREO', CORREOELECTRONICO: 'CORREO', GRUPOS: 'GRUPO', CUADRILLA: 'GRUPO' };
 const nkc = (s, hoja) => { const k = nk(s); return hoja === 'Trabajadores' ? (ALIAS_COL[k] || (k === 'EMPRESA' ? 'EMPRESA1' : k)) : k; };
 function cargarXLSX() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -1990,7 +2062,7 @@ const numES = (v) => {
 const txt = (v) => (v == null ? '' : String(v).trim());
 
 async function verImportar() {
-  subnav('basedatos', 'importar');
+  subnav('config', 'importar');
   $('#sec').innerHTML = `
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>1. Rellena la plantilla</h3>
@@ -2044,7 +2116,7 @@ async function analizarExcel(file) {
   }
   // --- datos existentes ---
   const [re, rc, rf, rt, rm, rd, rp] = await Promise.all(['empresas', 'clientes', 'fincas', 'tareas', 'maquinas', 'depositos']
-    .map((t) => sb.from(t).select('*')).concat([sb.from('perfiles').select('id,email,nombre,dni,grupo,encargado,rol')]));
+    .map((t) => sb.from(t).select('*')).concat([sb.from('perfiles').select('id,email,nombre,dni,grupo,encargado,rol,rol_cuadrilla')]));
   const ex = { empresas: re.data || [], clientes: rc.data || [], fincas: rf.data || [], tareas: rt.data || [], maquinas: rm.data || [], depositos: rd.data || [], perfiles: rp.data || [] };
   const P = { errores: [], empresas: [], clientes: [], fincas: [], tareas: [], maquinas: [], depositos: [], trabajadores: [], actualizar: [], existen: {} };
   const errorEn = (hoja, fila, msg) => P.errores.push({ hoja, fila, msg });
@@ -2121,7 +2193,10 @@ async function analizarExcel(file) {
   const existente = (em, nif, nom) => ex.perfiles.find((p) => p.rol !== 'admin' && ((em && (p.email || '').toLowerCase() === em) || (nif && (p.dni || '').toUpperCase() === nif) || (!em && !nif && norm(p.nombre) === norm(nom))));
   const correosHoja = new Set(), si = (v) => /^(s|si|sí|x|1|true|verdadero)$/i.test(txt(v));
   const empDefecto = A.empresaId ? { id: A.empresaId, nombre: A.empresas.find((x) => x.id === A.empresaId)?.nombre } : null;
-  const hayColEncargado = datos.Trabajadores.some((r) => txt(r['Encargado (Sí/No)']));
+  // Rol: «Encargado», «Sin rol» (lo ficha su encargado) o en blanco (ficha él mismo). También vale la antigua columna Encargado (Sí/No)
+  const rolDe = (r) => { const t = txt(r.Rol); if (t) return /encarg/i.test(t) ? 'encargado' : /sin/i.test(t) ? 'sin_rol' : '';
+    const e = txt(r['Encargado (Sí/No)']) || txt(r.Encargado); return e ? (si(e) ? 'encargado' : '') : null; };
+  const hayColRol = datos.Trabajadores.some((r) => rolDe(r) !== null);
   const leidos = [];
   for (const r of datos.Trabajadores) {
     const nomCompleto = txt(r['Apellidos, Nombre']).replace(/\s*,\s*/, ', ').replace(/\s+/g, ' ').toUpperCase(), em = txt(r.Correo).toLowerCase();
@@ -2129,7 +2204,7 @@ async function analizarExcel(file) {
     if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { errorEn('Trabajadores', r._fila, `Correo no válido: «${txt(r.Correo)}»`); continue; }
     const nif = (txt(r.NIF) || txt(r['DNI/NIE'])).toUpperCase().replace(/[\s.-]/g, '') || null;
     const grupo = (txt(r.Grupo).replace(/\s+/g, ' ') || '*' + nomCompleto).toUpperCase();
-    const enc = txt(r['Encargado (Sí/No)']) ? si(r['Encargado (Sí/No)']) : null;
+    const enc = rolDe(r);
     const ya = existente(em, nif, nomCompleto);
     if (ya) {   // ya existe: solo se le actualiza el grupo (y si es encargado) si cambian
       cuentaExiste('Trabajadores');
@@ -2149,16 +2224,16 @@ async function analizarExcel(file) {
     if (em) correosHoja.add(em);
     const t = { usa_gasoil: si(r['Usa gasoil (Sí/No)']), puede_tractorista: si(r['Tractorista (Sí/No)']), puede_peon: si(r['Peón agrícola (Sí/No)']),
       nombre: nomCompleto, email: em || null, ref: txt(r['Ref.']) || null, dni: nif, ccc: txt(r.CCC) || null, iban: iban || null, telefono: txt(r['Teléfono']) || null,
-      grupo, encargado: !!enc, password: em ? (pw || claveAleatoria()) : null, empleos: [e1, ...(e2 ? [e2] : [])], _sinEmpresa: !txt(r['Empresa 1']) };
+      grupo, rol_cuadrilla: enc || null, password: em ? (pw || claveAleatoria()) : null, empleos: [e1, ...(e2 ? [e2] : [])], _sinEmpresa: !txt(r['Empresa 1']) };
     P.trabajadores.push(t); leidos.push({ t, grupo, enc, email: em });
   }
-  // Encargado: si no hay columna «Encargado», lo es quien tiene correo en un grupo de varias personas
+  // Sin columna de rol: en un grupo de varias personas, quien tiene correo es «Encargado» y los demás «Sin rol»
   const tam = {}; leidos.forEach((x) => { tam[x.grupo] = (tam[x.grupo] || 0) + 1; });
   ex.perfiles.forEach((p) => { if (p.grupo && !leidos.some((x) => x.ya?.id === p.id)) tam[p.grupo] = (tam[p.grupo] || 0) + 1; });
   for (const x of leidos) {
-    const enc = x.enc ?? (hayColEncargado ? false : !!x.email && tam[x.grupo] > 1);
-    if (x.t) x.t.encargado = enc;
-    else if (x.ya.grupo !== x.grupo || !!x.ya.encargado !== enc) P.actualizar.push({ id: x.ya.id, nombre: x.ya.nombre, grupo: x.grupo, encargado: enc });
+    const rol = (x.enc ?? (hayColRol ? '' : tam[x.grupo] > 1 ? (x.email ? 'encargado' : 'sin_rol') : '')) || null;
+    if (x.t) x.t.rol_cuadrilla = rol;
+    else if (x.ya.grupo !== x.grupo || (x.ya.rol_cuadrilla || null) !== rol) P.actualizar.push({ id: x.ya.id, nombre: x.ya.nombre, grupo: x.grupo, rol_cuadrilla: rol });
   }
   P.sinEmpresa = P.trabajadores.filter((t) => t._sinEmpresa).length;
   pintarPlan(P, file.name);
@@ -2173,8 +2248,8 @@ function pintarPlan(P, nombreArchivo) {
     ${filas.map(([h, l]) => `<tr><td>${h}</td><td class="num"><b>${l.length}</b>${h === 'Clientes' && l.some((c) => c._auto) ? ` <span class="suave peq">(${l.filter((c) => c._auto).length} desde Fincas)</span>` : ''}</td>
       <td class="num">${P.existen[h] || 0}</td><td class="num" style="color:${errPorHoja(h) ? 'var(--rojo)' : ''}">${errPorHoja(h)}</td></tr>`).join('')}
     </tbody></table>
-    ${P.trabajadores.length ? `<p class="peq" style="margin:.5rem 0 0">Trabajadores nuevos: <b>${P.trabajadores.filter((t) => t.email).length}</b> con acceso a la app y <b>${P.trabajadores.filter((t) => !t.email).length}</b> sin acceso (los fichará su encargado) · encargados: <b>${P.trabajadores.filter((t) => t.encargado).length}</b>.${P.sinEmpresa ? ` ${P.sinEmpresa} sin empresa en el Excel se darán de alta en <b>${esc(A.empresas.find((x) => x.id === A.empresaId)?.nombre || '')}</b> (la elegida arriba).` : ''}</p>` : ''}
-    ${P.actualizar.length ? `<p class="peq" style="margin:.4rem 0 0">Se actualizará el grupo o el encargado de <b>${P.actualizar.length}</b> trabajador(es) que ya existen.</p>` : ''}
+    ${P.trabajadores.length ? `<p class="peq" style="margin:.5rem 0 0">Trabajadores nuevos: <b>${P.trabajadores.filter((t) => t.email).length}</b> con acceso a la app y <b>${P.trabajadores.filter((t) => !t.email).length}</b> sin acceso (los fichará su encargado) · encargados: <b>${P.trabajadores.filter((t) => t.rol_cuadrilla === 'encargado').length}</b> · sin rol: <b>${P.trabajadores.filter((t) => t.rol_cuadrilla === 'sin_rol').length}</b>.${P.sinEmpresa ? ` ${P.sinEmpresa} sin empresa en el Excel se darán de alta en <b>${esc(A.empresas.find((x) => x.id === A.empresaId)?.nombre || '')}</b> (la elegida arriba).` : ''}</p>` : ''}
+    ${P.actualizar.length ? `<p class="peq" style="margin:.4rem 0 0">Se actualizará el grupo o el rol de <b>${P.actualizar.length}</b> trabajador(es) que ya existen.</p>` : ''}
     ${P.errores.length ? `<div class="aviso rojo" style="margin-top:1rem"><b>${P.errores.length} fila(s) con errores</b> (no se importarán):
       <ul style="margin:.4rem 0 0;padding-left:1.2rem">${P.errores.slice(0, 60).map((e) => `<li>${esc(e.hoja)}, fila ${e.fila}: ${esc(e.msg)}</li>`).join('')}</ul>
       ${P.errores.length > 60 ? `<div>…y ${P.errores.length - 60} más.</div>` : ''}<div style="margin-top:.4rem">Corrige el Excel y vuelve a subirlo, o importa el resto ignorando esas filas.</div></div>` : ''}
@@ -2238,7 +2313,7 @@ async function ejecutarImportacion(P, total) {
         if (t.email) uid = await nuevaCuenta(t.email, t.password, t.nombre);
         else { uid = uuid(); const { error: ei } = await sb.from('perfiles').insert({ id: uid, nombre: t.nombre, rol: 'trabajador', activo: true }); if (ei) throw ei; }
         const { error: e1 } = await sb.from('perfiles').update({ nombre: t.nombre, nombre_nomina: t.nombre, ref: t.ref, dni: t.dni, ccc: t.ccc, iban: t.iban, telefono: t.telefono, usa_gasoil: t.usa_gasoil, puede_tractorista: t.puede_tractorista, puede_peon: t.puede_peon,
-          grupo: t.grupo, encargado: t.encargado, activo: true, rol: 'trabajador' }).eq('id', uid);
+          grupo: t.grupo, rol_cuadrilla: t.rol_cuadrilla, encargado: t.rol_cuadrilla === 'encargado', activo: true, rol: 'trabajador' }).eq('id', uid);
         if (e1) throw e1;
         const emps2 = t.empleos.filter((e) => empId(e));
         if (emps2.length) { const { error: e2 } = await sb.from('empleos').insert(emps2.map((e) => ({ usuario_id: uid, empresa_id: empId(e) }))); if (e2) throw e2; }
@@ -2248,7 +2323,7 @@ async function ejecutarImportacion(P, total) {
     }
     for (const u of P.actualizar) {
       avance(`Actualizando el grupo de ${u.nombre}…`);
-      const { error } = await sb.from('perfiles').update({ grupo: u.grupo, encargado: u.encargado }).eq('id', u.id);
+      const { error } = await sb.from('perfiles').update({ grupo: u.grupo, rol_cuadrilla: u.rol_cuadrilla, encargado: u.rol_cuadrilla === 'encargado' }).eq('id', u.id);
       if (error) fallos.push(`${u.nombre}: ${msgError(error)}`);
       hechos++; avance();
     }
@@ -2420,6 +2495,10 @@ async function iniciarSesion() {
     const c = JSON.parse(localStorage.getItem('perfil_cache') || 'null');
     if (c && c.perfil?.id === S.user.id) { perfil = c.perfil; empresas = c.empresas; empleos = c.empleos || []; }
     else { toast(msgError(e), 'error'); return mostrar('pant-login'); }
+  }
+  if (perfil && perfil.acceso === false) {
+    $('#txt-inactivo').textContent = 'Tu acceso a la app está desactivado. Si crees que es un error, habla con la oficina.';
+    return mostrar('pant-inactivo');
   }
   if (!perfil || !perfil.activo || (!empresas.length && perfil.rol !== 'admin')) {
     $('#txt-inactivo').textContent = !perfil || !perfil.activo
