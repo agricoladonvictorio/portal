@@ -126,6 +126,10 @@ header.barra .icob{background:var(--verde-cl);border:0;color:var(--verde-osc);wi
 .cuad-item .txt{flex:1;min-width:0}
 .cuad-item .txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cuad-item .btn{min-height:40px;padding:.4rem .8rem;font-size:.88rem}
+.consent-texto{white-space:pre-wrap;font-size:.86rem;line-height:1.45;max-height:38vh;overflow:auto;border:1px solid var(--borde);border-radius:10px;padding:.8rem;background:#fafbf8;margin-bottom:.8rem}
+.consent-check{align-items:flex-start;gap:.6rem;margin:.55rem 0;font-size:.9rem;line-height:1.35}
+.consent-check input{width:22px;height:22px;min-height:0;flex:none;margin-top:.1rem;accent-color:var(--verde)}
+.consent-firma{width:100%;height:150px;border:2px dashed var(--borde);border-radius:12px;background:#fff;touch-action:none;display:block}
 .estado-red{font-size:.72rem;background:var(--ambar);color:#fff;border-radius:6px;padding:.1rem .45rem;margin-left:.3rem}
 main.vista{padding:1rem;max-width:640px;margin:0 auto}
 nav.inferior{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--borde);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:var(--safe-b)}
@@ -490,6 +494,22 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
     <button class="btn bloque" id="sf-disparar">Hacer foto y enviar</button>
     <button class="btn bloque borde" id="sf-luego" style="margin-top:.5rem">Ahora no</button>
   </div>
+</div>
+
+<!-- MODAL: consentimiento (obligatorio, no se puede cerrar sin firmar) -->
+<div class="modal oculto" id="m-consent" data-fijo>
+  <form class="hoja" id="f-consent">
+    <div class="cab"><h2 id="cs-titulo">Protección de datos</h2></div>
+    <p class="suave peq" style="margin-top:0" id="cs-para"></p>
+    <div id="cs-texto" class="consent-texto"></div>
+    <label class="fila consent-check"><input type="checkbox" name="leido" required> <span><b>He leído y recibo esta información</b> sobre el tratamiento de mis datos personales y fotografías.</span></label>
+    <label class="fila consent-check"><input type="checkbox" name="biometria"> <span><b>Acepto el reconocimiento facial</b> para comprobar mi identidad al fichar. <span class="suave">(Voluntario: si no lo marcas, ficharás igual con foto y ubicación, sin comparación automática.)</span></span></label>
+    <div class="fila" style="justify-content:space-between;margin:.6rem 0 .3rem"><b>Firma</b><button type="button" class="enlace peq" id="cs-borrar">Borrar firma</button></div>
+    <canvas id="cs-firma" class="consent-firma" width="900" height="300"></canvas>
+    <p class="suave peq" style="margin:.3rem 0 .8rem">Firma con el dedo dentro del recuadro.</p>
+    <button class="btn bloque" type="submit" id="cs-enviar">Firmar y aceptar</button>
+    <button type="button" class="btn bloque borde oculto" id="cs-cancelar" style="margin-top:.5rem">Ahora no</button>
+  </form>
 </div>
 
 <!-- MODAL: permisos -->
@@ -915,6 +935,7 @@ const SUBS = {
     ['maquinas', '🚜 Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas')],
     ['empresas', '🏢 Empresas', 'Configuración · empresas', () => verCatalogos('empresas')],
     ['fincas', '🌳 Fincas', 'Configuración · clientes y fincas', () => verCatalogos('clientes')],
+    ['consent', '✍ Protección de datos', 'Configuración · documento de protección de datos y consentimiento', () => verConsentimiento()],
     ['importar', '📥 Importar Excel', 'Configuración · importar desde Excel', () => verImportar()],
   ],
 };
@@ -1021,6 +1042,7 @@ async function verFichajes() {
     if (l.some((x) => x.verificacion === 'fallida')) incid.push('<span class="chip rojo">Cara no coincide</span>');
     if (l.some((x) => x.verificacion === 'no_comprobada')) incid.push('<span class="chip ambar">Identidad sin comprobar</span>');
     if (l.some((x) => x.verificacion === 'sin_referencia')) incid.push('<span class="chip">Sin foto en ficha</span>');
+    if (l.some((x) => x.verificacion === 'sin_consentimiento')) incid.push('<span class="chip">Sin facial (no aceptado)</span>');
     const ds = desc[k] || [], minDesc = ds.reduce((t, d) => t + Number(d.minutos), 0);
     return { uid, dia, l, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid };
   }).sort((a, b) => (b.dia.localeCompare(a.dia)) || nomTrab(a.uid).localeCompare(nomTrab(b.uid)));
@@ -1045,7 +1067,7 @@ async function verFichajes() {
   };
   $('#ff-csv').onclick = () => {
     const filasCSV = [['Empresa', 'Trabajador', 'DNI', 'Fecha', 'Entrada', 'Salida', 'Horas tramo', 'Descansos del día (min)', 'Horas netas del día', 'Incidencias']];
-    const VER = { fallida: 'cara no coincide', no_comprobada: 'identidad sin comprobar', sin_referencia: 'sin foto en ficha' };
+    const VER = { fallida: 'cara no coincide', no_comprobada: 'identidad sin comprobar', sin_referencia: 'sin foto en ficha', sin_consentimiento: 'sin reconocimiento facial (no aceptado)' };
     const emp = A.empresas.find((x) => x.id === A.empresaId)?.nombre;
     filas.slice().reverse().forEach((r) => {
       const p = A.perfiles.find((x) => x.id === r.uid) || {};
@@ -1073,7 +1095,8 @@ async function detalleFichaje(x) {
     ${({ ok: `<div class="aviso verde">✓ Identidad verificada con la foto de la ficha (distancia ${fmtNum(x.distancia_facial, 3)}; máximo admitido ${fmtNum(CONFIG.FACE_UMBRAL, 2)}).</div>`,
         fallida: `<div class="aviso rojo">✗ La cara <b>no coincidió</b> con la foto de la ficha${x.distancia_facial != null ? ` (distancia ${fmtNum(x.distancia_facial, 3)}; máximo ${fmtNum(CONFIG.FACE_UMBRAL, 2)})` : ''}. El trabajador fichó igualmente tras varios intentos: revisa las fotos.</div>`,
         no_comprobada: '<div class="aviso">No se pudo comprobar la identidad (sin conexión o error del móvil). Revisa las fotos.</div>',
-        sin_referencia: '<div class="aviso">El trabajador no tenía foto de referencia en su ficha.</div>' })[x.verificacion] || ''}
+        sin_referencia: '<div class="aviso">El trabajador no tenía foto de referencia en su ficha.</div>',
+        sin_consentimiento: '<div class="aviso">El trabajador no ha aceptado el reconocimiento facial: se guarda la foto y la ubicación, sin comparación automática.</div>' })[x.verificacion] || ''}
     <div class="grid2"><div><b class="peq">Foto del fichaje</b><div id="df-foto">${x.foto_ruta ? cargando() : '<p class="suave">Sin foto</p>'}</div></div>
       <div><b class="peq">Foto de la ficha</b><div id="df-ref">${cargando()}</div></div></div>
     <div class="card" style="margin-top:1rem"><h3 style="margin-top:0">✎ Corregir este fichaje</h3>
@@ -2529,6 +2552,138 @@ async function ejecutarImportacion(P, total) {
 }
 
 window.__abrirAdmin = arrancar;
+
+
+// ---------- Protección de datos: documento informativo y consentimiento firmado ----------
+async function verConsentimiento() {
+  subnav('config', 'consent');
+  const [rt, rc] = await Promise.all([
+    sb.from('consentimiento_textos').select('*').order('version', { ascending: false }),
+    sb.from('consentimientos').select('id,usuario_id,version,acepta_biometria,firmado,recogido_por').order('firmado', { ascending: false }),
+  ]);
+  if (rt.error) throw rt.error; if (rc.error) throw rc.error;
+  const textos = rt.data || [], act = textos[0], firmas = rc.data || [];
+  const ultima = (uid) => firmas.find((f) => f.usuario_id === uid) || null;
+  const trab = trabajadoresEmpresa().filter((p) => p.activo !== false);
+  const filas = trab.map((p) => ({ p, f: ultima(p.id) }));
+  const nOk = filas.filter((x) => x.f && act && x.f.version === act.version).length;
+  $('#sec').innerHTML = `
+    <div class="card">
+      <h3 style="margin-top:0">Documento vigente ${act ? `<span class="chip">versión ${act.version}</span>` : ''}</h3>
+      <p class="suave peq">Cada trabajador lo ve al abrir la app y no puede usarla hasta que lo firme. Los de cuadrilla sin acceso los firma su encargado desde su móvil.
+        En el texto puedes usar <code>{EMPRESA}</code>, <code>{TRABAJADOR}</code>, <code>{DNI}</code> y <code>{FECHA}</code>.</p>
+      ${act ? `<details><summary><b>${esc(act.titulo)}</b> — ver / editar texto</summary>
+        <form id="ct-form" style="margin-top:.6rem">
+          <label>Título<input name="titulo" value="${esc(act.titulo)}" required></label>
+          <label>Texto<textarea name="texto" rows="18" required style="font-family:inherit">${esc(act.texto)}</textarea></label>
+          <button class="btn">Guardar como nueva versión</button>
+          <span class="suave peq">&nbsp;Al guardar, todos tendrán que volver a firmar.</span>
+        </form></details>` : '<div class="aviso">No hay ningún documento cargado. Ejecuta la actualización de la base de datos.</div>'}
+    </div>
+    <div class="card">
+      <div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem">
+        <h3 style="margin:0">Firmas · ${nOk} de ${filas.length} trabajadores al día</h3>
+        <select id="ct-filtro" style="max-width:220px"><option value="">Todos</option><option value="pend">Pendientes de firmar</option><option value="ok">Firmados</option></select>
+      </div>
+      <div class="scroll" style="margin-top:.6rem"><table class="t"><thead><tr><th>Trabajador</th><th>Grupo</th><th>Estado</th><th>Fecha de firma</th><th>Reconocimiento facial</th><th>Recogida por</th><th></th></tr></thead>
+      <tbody id="ct-filas"></tbody></table></div>
+    </div>`;
+  const pintar = () => {
+    const fl = $('#ct-filtro').value;
+    $('#ct-filas').innerHTML = filas.filter(({ f }) => { const ok = f && act && f.version === act.version; return !fl || (fl === 'ok' ? ok : !ok); })
+      .map(({ p, f }) => {
+        const ok = f && act && f.version === act.version;
+        const estado = !f ? '<span class="chip rojo">Pendiente</span>' : ok ? '<span class="chip verde">Firmado</span>' : `<span class="chip ambar">Firmó la v${f.version}</span>`;
+        const quien = f && f.recogido_por && f.recogido_por !== p.id ? esc(nomTrab(f.recogido_por)) : (f ? 'El propio trabajador' : '');
+        return `<tr><td>${esc(p.nombre)}</td><td class="peq">${esc(p.grupo || '')}</td><td>${estado}</td><td>${f ? fmtFechaHora(f.firmado) : ''}</td>
+          <td>${f ? (f.acepta_biometria ? 'Aceptado' : '<span class="suave">No aceptado</span>') : ''}</td><td class="peq">${quien}</td>
+          <td>${f ? `<button type="button" class="btn mini" data-ct-pdf="${f.id}">PDF</button>` : ''}</td></tr>`;
+      }).join('') || '<tr><td colspan="7" class="vacio">Nadie en este filtro</td></tr>';
+  };
+  pintar();
+  $('#ct-filtro').onchange = pintar;
+  $('#ct-filas').onclick = async (e) => {
+    const b = e.target.closest('[data-ct-pdf]'); if (!b) return;
+    b.disabled = true;
+    try { await consentimientoPDF(b.dataset.ctPdf, textos); } catch (x) { toast(msgError(x), 'error'); }
+    b.disabled = false;
+  };
+  $('#ct-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (!confirm('Se guardará una nueva versión del documento y TODOS los trabajadores tendrán que volver a firmarlo al abrir la app. ¿Continuar?')) return;
+    const { error } = await sb.from('consentimiento_textos').insert({ titulo: f.titulo.value.trim(), texto: f.texto.value });
+    if (error) return toast(msgError(error), 'error');
+    toast('Nueva versión guardada'); verConsentimiento();
+  });
+}
+const fmtFechaHora = (d) => new Date(d).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+
+// PDF del documento firmado: texto completo con los datos rellenos, opciones marcadas y la firma
+async function consentimientoPDF(id, textos) {
+  const { data: c, error } = await sb.from('consentimientos').select('*').eq('id', id).single();
+  if (error) throw error;
+  const tx = textos.find((x) => x.version === c.version) || {};
+  const perfil = A.perfiles.find((p) => p.id === c.usuario_id) || {};
+  const emps = A.empleos.filter((e) => e.usuario_id === c.usuario_id).map((e) => A.empresas.find((x) => x.id === e.empresa_id)).filter(Boolean);
+  const cuando = new Date(c.firmado).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+  const texto = String(tx.texto || '').replaceAll('{EMPRESA}', emps.map((e) => `${e.nombre}${e.cif ? ' (CIF ' + e.cif + ')' : ''}`).join(' y '))
+    .replaceAll('{TRABAJADOR}', c.nombre || perfil.nombre || '').replaceAll('{DNI}', c.dni || perfil.dni || '—').replaceAll('{FECHA}', cuando);
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib || await cargarPdfLib();
+  const doc = await PDFDocument.create();
+  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const t = (x) => String(x ?? '').replace(/[^\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, '');
+  const W = 595.28, H = 841.89, M = 56, VERDE = rgb(0.12, 0.29, 0.16), GRIS = rgb(0.4, 0.43, 0.41);
+  let page = doc.addPage([W, H]), y = H - M;
+  const emp = emps[0] || {};
+  if (emp.logo) {
+    try {
+      let url = emp.logo;
+      if (!/^data:image\/(png|jpe?g)/.test(url)) { const im = new Image(); im.src = url; await im.decode(); const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); url = cv.toDataURL('image/png'); }
+      const bytes = Uint8Array.from(atob(url.split(',')[1]), (ch) => ch.charCodeAt(0));
+      const lg = /^data:image\/png/.test(url) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      const k = Math.min(140 / lg.width, 48 / lg.height);
+      page.drawImage(lg, { x: M, y: y - lg.height * k, width: lg.width * k, height: lg.height * k }); y -= lg.height * k + 18;
+    } catch { /* sin logo */ }
+  }
+  const nueva = () => { page = doc.addPage([W, H]); y = H - M; };
+  const parrafo = (txt, { font = fn, size = 10, color, sep = 4 } = {}) => {
+    for (const linea of String(txt ?? '').split('\n').map(t)) {
+      const pal = linea.split(' '); let l = '';
+      const volcar = () => { if (y < M + 14) nueva(); page.drawText(l, { x: M, y, size, font, color }); y -= size * 1.38; l = ''; };
+      if (!linea.trim()) { y -= size * 0.7; continue; }
+      for (const w of pal) { const prueba = l ? l + ' ' + w : w; if (font.widthOfTextAtSize(prueba, size) > W - 2 * M && l) { volcar(); l = w; } else l = prueba; }
+      if (l) volcar();
+    }
+    y -= sep;
+  };
+  parrafo(tx.titulo || 'Protección de datos', { font: fb, size: 14, color: VERDE, sep: 8 });
+  parrafo(texto);
+  y -= 6;
+  parrafo(`[X] He leído y recibo esta información sobre el tratamiento de mis datos personales y fotografías.`, { font: fb });
+  parrafo(`[${c.acepta_biometria ? 'X' : '  '}] ${c.acepta_biometria ? 'ACEPTO' : 'NO acepto'} el reconocimiento facial para comprobar mi identidad al fichar.`, { font: fb });
+  if (y < M + 170) nueva();
+  y -= 8;
+  parrafo(`Firmado por: ${c.nombre || perfil.nombre || ''}${c.dni ? '  ·  DNI/NIE ' + c.dni : ''}`);
+  parrafo(`Fecha y hora: ${cuando}   ·   Versión del documento: ${c.version}`);
+  if (c.recogido_por && c.recogido_por !== c.usuario_id) parrafo(`Firma recogida en el móvil del encargado: ${nomTrab(c.recogido_por)}`, { color: GRIS });
+  if (c.firma) {
+    const bytes = Uint8Array.from(atob(c.firma.split(',')[1]), (ch) => ch.charCodeAt(0));
+    const img = await doc.embedPng(bytes); const k = Math.min(240 / img.width, 90 / img.height);
+    page.drawText('Firma:', { x: M, y: y - 4, size: 10, font: fb });
+    page.drawImage(img, { x: M + 44, y: y - img.height * k, width: img.width * k, height: img.height * k });
+    page.drawRectangle({ x: M + 40, y: y - img.height * k - 4, width: img.width * k + 8, height: img.height * k + 8, borderColor: rgb(0.8, 0.82, 0.8), borderWidth: 0.7 });
+    y -= img.height * k + 18;
+  }
+  if (c.dispositivo) parrafo(`Dispositivo: ${c.dispositivo}`, { size: 7, color: GRIS });
+  const nombre = (c.nombre || perfil.nombre || 'trabajador');
+  doc.setTitle(t(`Protección de datos - ${nombre}`));
+  const blob = new Blob([await doc.save()], { type: 'application/pdf' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `proteccion-datos_${nombre.replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g, '-')}_v${c.version}.pdf`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast('PDF descargado');
+}
 </script>
 <script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob } = window.__C;
 // =====================================================================
@@ -2547,12 +2702,13 @@ function mostrar(id) { PANTALLAS.forEach((p) => $('#' + p).classList.toggle('ocu
 function abrirModal(id) { $('#' + id).classList.remove('oculto'); }
 function cerrarModal(id) {
   $('#' + id).classList.add('oculto'); if (id === 'm-camara') pararCamara(); if (id === 'm-selfie') pararSelfie();
-  if (['m-permisos', 'm-selfie'].includes(id)) setTimeout(siguienteAviso, 250);
+  if (['m-permisos', 'm-selfie', 'm-consent'].includes(id)) setTimeout(siguienteAviso, 250);
 }
 // Al entrar se piden, una vez por sesión y en este orden: permisos y selfie de ficha
 function siguienteAviso() {
   if (!S.perfil || !S.avisosVistos || $$('.modal:not(.oculto)').length) return;
   const toca = (k, cond) => cond && !S.avisosVistos.has(k) && S.avisosVistos.add(k);
+  if (S.consentPendiente) return abrirConsent(null);
   if (toca('permisos', !localStorage.getItem('permisos_ok_' + S.user.id))) return abrirPermisos();
   if (toca('selfie', necesitaSelfie())) return abrirSelfie();
 }
@@ -2560,7 +2716,7 @@ let pulsadoEnFondo = null; // el fondo solo cierra si el clic empieza y termina 
 document.addEventListener('pointerdown', (e) => { pulsadoEnFondo = e.target.classList?.contains('modal') ? e.target : null; });
 document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-cerrar]')?.closest('.modal'); if (c) cerrarModal(c.id);
-  if (e.target.classList.contains('modal') && e.target === pulsadoEnFondo) cerrarModal(e.target.id);
+  if (e.target.classList.contains('modal') && e.target === pulsadoEnFondo && !e.target.hasAttribute('data-fijo')) cerrarModal(e.target.id);
   if (e.target.closest('[data-accion="salir"]')) salir();
 });
 
@@ -2736,8 +2892,70 @@ async function entrarEmpresa(id) {
   irA('fichar');
   vaciarCola();
   S.avisosVistos = new Set();
+  await comprobarConsentimiento();
   siguienteAviso();
 }
+
+// ---------- Documento de protección de datos y consentimiento (firma en pantalla) ----------
+async function comprobarConsentimiento() {
+  try {
+    const { data: tx, error } = await sb.from('consentimiento_textos').select('version,titulo,texto').order('version', { ascending: false }).limit(1);
+    if (error || !tx?.length) { S.consentPendiente = false; return; }
+    S.consentTexto = tx[0];
+    const { data: f } = await sb.from('consentimientos').select('id').eq('usuario_id', S.user.id).eq('version', tx[0].version).limit(1);
+    S.consentPendiente = !(f && f.length);
+  } catch { S.consentPendiente = false; } // sin cobertura: se pedirá la próxima vez
+}
+const textoConsent = (txt, quien) => txt
+  .replaceAll('{EMPRESA}', S.empresas.map((e) => `${e.nombre}${e.cif ? ' (CIF ' + e.cif + ')' : ''}`).join(' y '))
+  .replaceAll('{TRABAJADOR}', quien.nombre || '').replaceAll('{DNI}', quien.dni || '—')
+  .replaceAll('{FECHA}', new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }));
+const firma = { trazos: 0 };
+function abrirConsent(para) {
+  if (!S.consentTexto) return;
+  S.consentPara = para;
+  const quien = para || S.perfil, f = $('#f-consent');
+  f.reset();
+  $('#cs-titulo').textContent = S.consentTexto.titulo || 'Protección de datos';
+  $('#cs-para').innerHTML = para ? `Firma de <b>${esc(para.nombre)}</b>, recogida por su encargado. Lee el documento con él antes de que firme.`
+    : 'Antes de usar la app, lee este documento y fírmalo. Solo hay que hacerlo una vez.';
+  $('#cs-texto').textContent = textoConsent(S.consentTexto.texto, quien);
+  $('#cs-cancelar').classList.toggle('oculto', !para);
+  limpiarFirma();
+  abrirModal('m-consent');
+  $('#cs-texto').scrollTop = 0;
+}
+function limpiarFirma() {
+  const c = $('#cs-firma'), cx = c.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); firma.trazos = 0;
+}
+(() => {
+  const c = $('#cs-firma'), cx = c.getContext('2d'); let pintando = false;
+  const pos = (e) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * (c.width / b.width), (e.clientY - b.top) * (c.height / b.height)]; };
+  c.addEventListener('pointerdown', (e) => { pintando = true; c.setPointerCapture(e.pointerId); const [x, y] = pos(e); cx.beginPath(); cx.moveTo(x, y);
+    cx.lineWidth = 4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#14213d'; firma.trazos++; e.preventDefault(); });
+  c.addEventListener('pointermove', (e) => { if (!pintando) return; const [x, y] = pos(e); cx.lineTo(x, y); cx.stroke(); e.preventDefault(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => c.addEventListener(ev, () => { pintando = false; }));
+})();
+$('#cs-borrar').addEventListener('click', limpiarFirma);
+$('#cs-cancelar').addEventListener('click', () => cerrarModal('m-consent'));
+$('#f-consent').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, b = $('#cs-enviar'), para = S.consentPara;
+  if (!f.leido.checked) return toast('Marca que has leído la información', 'error');
+  if (firma.trazos < 1) return toast('Falta la firma', 'error');
+  const quien = para || S.perfil;
+  b.disabled = true; b.innerHTML = '<span class="cargando"></span>';
+  const { error } = await sb.from('consentimientos').insert({ usuario_id: para ? para.id : S.user.id, version: S.consentTexto.version,
+    acepta_biometria: f.biometria.checked, nombre: quien.nombre || null, dni: quien.dni || null,
+    firma: $('#cs-firma').toDataURL('image/png'), dispositivo: navigator.userAgent.slice(0, 180) });
+  b.disabled = false; b.textContent = 'Firmar y aceptar';
+  if (error) return toast(esErrorRed(error) ? 'Necesitas conexión para firmar' : msgError(error), 'error', 6000);
+  if (para) { toast(`Firma de ${para.nombre} guardada`); cerrarModal('m-consent'); verFichar(); return; }
+  S.consentPendiente = false; S.perfil.biometria_consentida = f.biometria.checked;
+  const c = JSON.parse(localStorage.getItem('perfil_cache') || 'null'); if (c) { c.perfil = S.perfil; localStorage.setItem('perfil_cache', JSON.stringify(c)); }
+  toast('Gracias. Documento firmado.'); cerrarModal('m-consent'); avisoFotoFicha();
+});
 
 // ---------- Catálogos (con copia local para trabajar sin cobertura) ----------
 async function cargarCatalogos() {
@@ -2852,14 +3070,22 @@ function pintarCuadrilla() {
     ${miembros.map((m) => {
       const u = ultimoDeMiembro(m), dentro = u?.tipo === 'entrada', sig = dentro ? 'salida' : 'entrada';
       return `<div class="cuad-item"><div class="txt"><b>${esc(m.nombre)}</b>
-        <span class="peq ${dentro ? '' : 'suave'}" style="${dentro ? 'color:var(--verde)' : ''}">${u ? `${dentro ? 'Trabajando desde' : 'Salió a las'} ${fmtHora(u.momento)}${u.pendiente ? ' · pendiente de enviar' : ''}` : 'Sin fichar hoy'}${Array.isArray(m.descriptor) ? '' : ' · sin foto de ficha'}</span></div>
+        <span class="peq ${dentro ? '' : 'suave'}" style="${dentro ? 'color:var(--verde)' : ''}">${u ? `${dentro ? 'Trabajando desde' : 'Salió a las'} ${fmtHora(u.momento)}${u.pendiente ? ' · pendiente de enviar' : ''}` : 'Sin fichar hoy'}${m.firmado === false ? ' · <span style="color:var(--rojo)">falta firma</span>' : ''}</span></div>
+        ${m.firmado === false ? `<button type="button" class="btn sec" data-firmar-miembro="${m.id}" title="Falta que firme el documento de protección de datos">✍ Firma</button>` : ''}
         <button type="button" class="btn ${dentro ? 'ambar' : ''}" data-fichar-miembro="${m.id}" data-tipo="${sig}">${dentro ? 'Salida' : 'Entrada'}</button></div>`;
     }).join('')}</div>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-fichar-miembro]'); if (!b) return;
   const m = (S.cuadrilla?.miembros || []).find((x) => x.id === b.dataset.ficharMiembro);
-  if (m) abrirCamara(b.dataset.tipo, { id: m.id, nombre: m.nombre, descriptor: m.descriptor });
+  if (m) abrirCamara(b.dataset.tipo, { id: m.id, nombre: m.nombre, descriptor: m.descriptor, biometria: m.biometria });
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-firmar-miembro]'); if (!b) return;
+  const m = (S.cuadrilla?.miembros || []).find((x) => x.id === b.dataset.firmarMiembro);
+  if (!m) return;
+  if (!S.consentTexto) await comprobarConsentimiento();
+  abrirConsent({ id: m.id, nombre: m.nombre, dni: m.dni });
 });
 
 function descansosDeHoyConPendientes() {
@@ -2952,7 +3178,8 @@ $('#f-descanso').addEventListener('submit', async (e) => {
 // ---------- Cámara + GPS ----------
 const C = { stream: null, blob: null, geo: null, geoPromesa: null, tipo: 'entrada', momento: null, para: null };
 // Foto de referencia con la que se compara: la del trabajador al que ficha el encargado, o la propia
-const refDesc = () => (C.para ? C.para.descriptor : S.perfil.descriptor_facial);
+const refDesc = () => (C.para ? C.para.descriptor : (S.perfil.biometria_consentida ? S.perfil.descriptor_facial : null));
+const sinConsentimiento = () => (C.para ? !C.para.biometria : !S.perfil.biometria_consentida);
 
 function pedirUbicacion() {
   return new Promise((res) => {
@@ -3029,11 +3256,12 @@ $('#perm-pedir').addEventListener('click', async () => {
 
 // ---------- Selfie de referencia (lo valida la oficina) ----------
 const SF = { stream: null };
-const necesitaSelfie = () => !!S.perfil && !Array.isArray(S.perfil.descriptor_facial) && !S.perfil.foto_pendiente_ruta;
+const necesitaSelfie = () => !!S.perfil && S.perfil.biometria_consentida === true && !Array.isArray(S.perfil.descriptor_facial) && !S.perfil.foto_pendiente_ruta;
 function avisoFotoFicha() {
   const el = $('#aviso-foto'); if (!el || !S.perfil) return;
   const p = S.perfil;
-  if (p.foto_pendiente_ruta) el.innerHTML = '<div class="aviso">📷 Tu foto de ficha está <b>pendiente de validar</b> por la oficina. Mientras tanto puedes fichar normalmente.</div>';
+  if (p.biometria_consentida !== true) el.innerHTML = '';
+  else if (p.foto_pendiente_ruta) el.innerHTML = '<div class="aviso">📷 Tu foto de ficha está <b>pendiente de validar</b> por la oficina. Mientras tanto puedes fichar normalmente.</div>';
   else if (!Array.isArray(p.descriptor_facial)) el.innerHTML = `<div class="aviso ${p.foto_rechazo ? 'rojo' : ''}">📷 ${p.foto_rechazo ? `La oficina ha rechazado tu foto: <b>${esc(p.foto_rechazo)}</b>.` : 'Falta tu foto de ficha.'}
     <button type="button" class="enlace" data-abrir-selfie>Hacer la foto ahora</button></div>`;
   else el.innerHTML = '';
@@ -3113,7 +3341,7 @@ async function abrirCamara(tipo, para = null) {
     cargarReconocimiento().then(() => { if (!C.blob) ev.innerHTML = '🙂 Mira de frente a la cámara: se comprobará que eres tú.'; })
       .catch(() => { if (!C.blob) ev.innerHTML = '⚠ Sin conexión: no se podrá comprobar la identidad; la oficina lo revisará.'; });
     if (para) cargarReconocimiento().then(() => { if (!C.blob) ev.innerHTML = `🙂 Que ${esc(para.nombre.split(',').pop().trim())} mire de frente a la cámara.`; }).catch(() => {});
-  } else if (para) ev.innerHTML = '⚠ Este trabajador no tiene foto de ficha: no se podrá comprobar su identidad.';
+  } else if (para) ev.innerHTML = para.biometria ? '⚠ Este trabajador no tiene foto de ficha: no se podrá comprobar su identidad.' : 'Sin reconocimiento facial (no lo ha aceptado): se guardará la foto para la oficina.';
   $('#cam-titulo').textContent = (tipo === 'entrada' ? 'Fichar entrada' : 'Fichar salida') + (para ? ` · ${para.nombre}` : '');
   $('#cam-foto').classList.add('oculto'); $('#cam-video').classList.remove('oculto'); $('#cam-marco').classList.remove('oculto');
   $('#cam-repetir').disabled = true; $('#cam-disparar').disabled = false; $('#cam-confirmar').disabled = true;
@@ -3167,7 +3395,7 @@ function botonForzar() {
 }
 async function verificarCara(origen) {
   const ref = refDesc(), ev = $('#cam-verif'), conf = $('#cam-confirmar');
-  if (!Array.isArray(ref)) { C.verif = { verificacion: 'sin_referencia', distancia_facial: null }; conf.disabled = false; return; }
+  if (!Array.isArray(ref)) { C.verif = { verificacion: sinConsentimiento() ? 'sin_consentimiento' : 'sin_referencia', distancia_facial: null }; conf.disabled = false; return; }
   conf.disabled = true; ev.className = 'aviso'; ev.innerHTML = `<span class="cargando"></span> ${C.para ? 'Comprobando la identidad del trabajador…' : 'Comprobando que eres tú…'}`;
   let a;
   try {
@@ -3241,7 +3469,7 @@ $('#cam-confirmar').addEventListener('click', async () => {
     lat: geo && !geo.error ? geo.lat : null, lng: geo && !geo.error ? geo.lng : null,
     precision_m: geo && !geo.error ? geo.precision_m : null,
     dispositivo: navigator.userAgent.slice(0, 180),
-    ...(C.verif || { verificacion: Array.isArray(refDesc()) ? 'no_comprobada' : 'sin_referencia', distancia_facial: null }),
+    ...(C.verif || { verificacion: Array.isArray(refDesc()) ? 'no_comprobada' : sinConsentimiento() ? 'sin_consentimiento' : 'sin_referencia', distancia_facial: null }),
     ...(C.para ? { usuario_id: C.para.id } : {}),
   };
   const ruta = C.para ? `${S.user.id}/cuadrilla/${diaLocal(C.momento)}/${id}.jpg` : `${S.user.id}/${diaLocal(C.momento)}/${id}.jpg`;
