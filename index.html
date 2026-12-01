@@ -253,9 +253,12 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
   .subpestanas{display:flex;gap:.3rem;margin:-.3rem 0 1rem;border-bottom:2px solid var(--borde);flex-wrap:wrap}
   .subpestanas button{border:0;background:none;padding:.55rem 1rem;font-weight:700;cursor:pointer;color:var(--suave);border-bottom:3px solid transparent;margin-bottom:-2px;font-size:.92rem}
   .subpestanas button.activo{color:var(--verde-osc);border-bottom-color:var(--verde)}
-  .sinfichar{margin-bottom:1rem} .sinfichar summary{cursor:pointer;list-style:none;display:flex;gap:.5rem;align-items:center}
-  .sinfichar-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:.4rem .9rem;margin-top:.7rem}
-  .sinfichar-item{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.35rem 0;border-bottom:1px solid #eef0eb}
+  .hoy-card{margin-bottom:1rem} .hoy-card h3{display:flex;gap:.5rem;align-items:center;margin:0}
+  .hoy-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2rem;margin-top:.5rem}
+  @media(max-width:760px){.hoy-lista{grid-template-columns:1fr}}
+  .hoy-item{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.4rem 0;border-bottom:1px solid #eef0eb;min-width:0}
+  .hoy-item .nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .hoy-item>:not(.nom){flex:none}
   .ficha-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.2rem}
   @media(max-width:700px){.ficha-grid{grid-template-columns:1fr}}
   #f-trab .card{max-width:980px}
@@ -890,7 +893,7 @@ const SUBS = {
     ['tareas', '📝 Tareas', 'Configuración · tareas', () => verCatalogos('tareas')],
     ['maquinas', '🚜 Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas')],
     ['empresas', '🏢 Empresas', 'Configuración · empresas', () => verCatalogos('empresas')],
-    ['fincas', '🌳 Fincas', 'Configuración · fincas y clientes', () => verCatalogos('fincas')],
+    ['fincas', '🌳 Fincas', 'Configuración · clientes y fincas', () => verCatalogos('clientes')],
     ['importar', '📥 Importar Excel', 'Configuración · importar desde Excel', () => verImportar()],
   ],
 };
@@ -931,20 +934,26 @@ function enlaceWhatsApp(p) {
 // =====================================================================
 //  FICHAJES
 // =====================================================================
-// Trabajadores activos de la empresa que hoy no han fichado, con acceso directo a WhatsApp
+// Hoy: primero quién está en jornada y debajo quién no ha fichado (con acceso directo a WhatsApp)
 async function pintarSinFichar() {
-  const { data } = await sb.from('fichajes').select('usuario_id').eq('empresa_id', A.empresaId).gte('momento', iniDia(hoyISO()).toISOString());
-  const han = new Set((data || []).map((x) => x.usuario_id));
-  const sin = trabajadoresEmpresa().filter((p) => p.activo && p.rol !== 'admin' && !han.has(p.id));
+  const { data } = await sb.from('fichajes').select('usuario_id,tipo,momento').eq('empresa_id', A.empresaId).gte('momento', iniDia(hoyISO()).toISOString()).order('momento');
+  const ult = {}; (data || []).forEach((f) => { ult[f.usuario_id] = f; });
+  const trab = trabajadoresEmpresa().filter((p) => p.activo && p.rol !== 'admin');
+  const enCurso = trab.filter((p) => ult[p.id]?.tipo === 'entrada').map((p) => ({ p, f: ult[p.id] })).sort((a, b) => new Date(a.f.momento) - new Date(b.f.momento));
+  const sin = trab.filter((p) => !ult[p.id]);
   const c = $('#ff-sinfichar'); if (!c) return;
-  c.innerHTML = `<details class="card sinfichar" ${sin.length ? 'open' : ''}><summary><b>Sin fichar hoy</b> <span class="chip ${sin.length ? 'rojo' : 'verde'}">${sin.length}</span></summary>
-    ${sin.length ? `<div class="sinfichar-lista">${sin.map((p) => { const wa = enlaceWhatsApp(p); return `<div class="sinfichar-item"><span>${esc(p.nombre)}</span>
+  c.innerHTML = `<div class="card hoy-card">
+    <h3><span>⏱ Fichajes en curso</span> <span class="chip ${enCurso.length ? 'verde' : ''}">${enCurso.length}</span></h3>
+    ${enCurso.length ? `<div class="hoy-lista">${enCurso.map(({ p, f }) => `<div class="hoy-item"><span class="nom">${esc(p.nombre)}</span><span class="suave peq">desde <b>${fmtHora(f.momento)}</b></span></div>`).join('')}</div>`
+      : '<p class="suave" style="margin:.4rem 0 0">Nadie en jornada ahora mismo.</p>'}
+    <h3 style="margin-top:1.1rem"><span>Sin fichar hoy</span> <span class="chip ${sin.length ? 'rojo' : 'verde'}">${sin.length}</span></h3>
+    ${sin.length ? `<div class="hoy-lista">${sin.map((p) => { const wa = enlaceWhatsApp(p); return `<div class="hoy-item"><span class="nom">${esc(p.nombre)}</span>
       ${wa ? `<a class="btn mini wa" href="${wa}" target="_blank" rel="noopener" title="${esc(p.telefono)}">WhatsApp</a>` : '<span class="chip" title="Añade su teléfono en su ficha">sin teléfono</span>'}</div>`; }).join('')}</div>`
-      : '<p class="suave" style="margin:.5rem 0 0">Todos han fichado hoy. 👍</p>'}</details>`;
+      : '<p class="suave" style="margin:.4rem 0 0">Todos han fichado hoy. 👍</p>'}</div>`;
 }
 async function verFichajes() {
   const f = A.filtFich ||= { desde: primeroDeMes(), hasta: hoyISO(), usuario: '' };
-  $('#sec').innerHTML = `
+  $('#sec').innerHTML = `<div id="ff-sinfichar"></div>
     <div class="filtros">
       <label>Desde<input type="date" id="ff-desde" value="${f.desde}"></label>
       <label>Hasta<input type="date" id="ff-hasta" value="${f.hasta}"></label>
@@ -953,7 +962,7 @@ async function verFichajes() {
       <span class="crecer"></span>
       <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
       <button class="btn mini borde" id="ff-csv">Exportar CSV</button>
-    </div><div id="ff-sinfichar"></div><div id="ff-res">${cargando()}</div>`;
+    </div><div id="ff-res">${cargando()}</div>`;
   pintarSinFichar();
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value }); verFichajes(); };
   $('#ff-manual').onclick = fichajeManual;
@@ -1203,7 +1212,7 @@ async function verCombustible() {
           <td>${c.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip">Inactivo</span>'}</td>
           <td class="acc"><button class="btn mini borde" data-ed-cont="${c.id}">Editar</button><button class="btn mini peligro" data-del-cont="${c.id}">Borrar</button></td></tr>`; }).join('')}
       </tbody></table></div>` : '<p class="suave" style="margin:.6rem 0 0">Todavía no hay contadores. Añade el primero.</p>'}
-      <p class="suave peq" style="margin:.5rem 0 0">Los trabajadores eligen el contador al repostar y solo ven las máquinas que usan ese gasoil (A: coches y camiones · B: tractores y maquinaria). El stock solo lo ve administración.</p></div>
+      <p class="suave peq" style="margin:.5rem 0 0">Los trabajadores eligen el contador y la máquina al repostar. El stock solo lo ve administración.</p></div>
     <div class="filtros">
       <label>Desde<input type="date" id="fc-desde" value="${f.desde}"></label>
       <label>Hasta<input type="date" id="fc-hasta" value="${f.hasta}"></label>
@@ -1778,11 +1787,9 @@ function fichaTrabajador(p) {
         <p class="peq suave" style="margin:.4rem 0 0"><b>Encargado</b>: ficha a los trabajadores de su grupo. <b>Sin rol</b>: trabajador de cuadrilla, lo ficha su encargado. En blanco: ficha él mismo.</p>
 
         <h3 class="bloque-tit">Información personal</h3>
-        <div class="tc c4">
+        <div class="tc c2">
           ${celda('ID Nacional', `<input name="dni" value="${esc(p?.dni || '')}" placeholder="12345678Z / X1234567L" style="text-transform:uppercase">`)}
           ${celda('Número de teléfono', `<input name="telefono" type="tel" value="${esc(p?.telefono || '')}" placeholder="600 000 000">`)}
-          ${celda('CCC', `<input name="ccc" value="${esc(p?.ccc || '')}" inputmode="numeric">`)}
-          ${celda('IBAN', `<input name="iban" value="${esc(p?.iban ? ibanBonito(p.iban) : '')}" placeholder="ES00 0000 …">`)}
         </div>
 
         <h3 class="bloque-tit">Recursos humanos</h3>
@@ -1799,7 +1806,6 @@ function fichaTrabajador(p) {
   const f = $('#f-trab');
   $('#ft-volver').onclick = $('#ft-cancelar').onclick = () => verTrabajadores();
   $('#ft-generar').onclick = () => { f.password.value = claveAleatoria(); };
-  f.iban.onblur = () => { if (f.iban.value.trim()) f.iban.value = ibanBonito(f.iban.value); };
   const pintarCred = () => {
     const si = f.cred.value === 'si';
     if (!tieneCuenta) f.email.disabled = !si;
@@ -1838,8 +1844,6 @@ function fichaTrabajador(p) {
       if (!emps.length) throw new Error('Marca al menos una empresa');
       const nif = f.dni.value.toUpperCase().replace(/[\s.-]/g, '');
       if (nif && !nifValido(nif) && !confirm(`El ID Nacional «${nif}» no parece correcto (la letra no cuadra). ¿Guardar igualmente?`)) return;
-      const iban = ibanLimpio(f.iban.value);
-      if (iban && !ibanValido(iban)) throw new Error('El IBAN no es correcto: revisa los números (los dígitos de control no cuadran).');
       const credSi = f.cred.value === 'si';
       const correo = !tieneCuenta && credSi ? f.email.value.trim().toLowerCase() : '';   // correo nuevo (alta o dar acceso)
       const clave = credSi ? f.password.value.trim() : '';
@@ -1862,7 +1866,7 @@ function fichaTrabajador(p) {
         uid = nuevo;
       }
       const { error } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto, ref: f.ref.value.trim() || null,
-        dni: nif || null, ccc: f.ccc.value.trim() || null, iban: iban || null, telefono: f.telefono.value.trim() || null,
+        dni: nif || null, telefono: f.telefono.value.trim() || null,
         usa_gasoil: f.usa_gasoil.checked, puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked,
         activo: f.activo.checked, acceso: credSi, rol: 'trabajador', grupo, rol_cuadrilla: rolC, encargado: rolC === 'encargado' }).eq('id', uid);
       if (error) throw error;
@@ -1938,7 +1942,7 @@ const CATS = {
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
-  maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula / nº serie'], ['tipo', 'Tipo', 'sel:Tractor/maquinaria|Camión|Coche'], ['combustible', 'Combustible (automático)', 'info'], ['activo', 'Activa', 'bool']] },
+  maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
 };
 
 async function verCatalogos(cat) {
@@ -1946,7 +1950,7 @@ async function verCatalogos(cat) {
   subnav('config', cat === 'clientes' ? 'fincas' : cat);
   A.cat = cat;
   const def = CATS[cat];
-  $('#sec').innerHTML = `${cat === 'fincas' || cat === 'clientes' ? `<div class="pestanas">${['fincas', 'clientes'].map((k) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${CATS[k].t}</button>`).join('')}</div>` : ''}
+  $('#sec').innerHTML = `${cat === 'fincas' || cat === 'clientes' ? `<div class="pestanas">${['clientes', 'fincas'].map((k) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${CATS[k].t}</button>`).join('')}</div>` : ''}
     <div class="filtros"><input id="fc-buscar" placeholder="Buscar…" style="min-width:240px"><span class="crecer"></span>
       ${def.global ? '' : '<button class="btn mini borde" id="fc-pegar">Pegar desde Excel</button>'}
       <button class="btn mini" id="fc-nuevo">+ Añadir</button></div><div id="fc-tabla">${cargando()}</div>
@@ -2036,9 +2040,9 @@ const HOJAS = [
   ['Clientes', ['Empresa*', 'Nombre*']],
   ['Fincas', ['Empresa*', 'Cliente*', 'Finca*']],
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
-  ['Máquinas', ['Empresa*', 'Nombre*']],
+  ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'CCC', 'IBAN', 'Teléfono', 'Correo', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Grupo', 'Rol', 'Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
+  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'Teléfono', 'Correo', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Grupo', 'Rol', 'Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 // Otros nombres de columna que se aceptan (p. ej. el listado de cuadrillas: Nombre y apellido · ID Nacional · Email · Grupos)
@@ -3388,11 +3392,10 @@ async function verGasoil() {
   }
 }
 
-const combMaquina = (m) => m.combustible || (/^(coche|cami)/i.test(m.tipo || '') ? 'Gasoil A' : 'Gasoil B');
+// Las máquinas ya no tienen tipo ni combustible: se muestran todas
 function rellenarMaquinasSalida(contadorId, sel) {
-  const f = $('#f-salida'), cont = S.cat.depositos.find((d) => d.id === contadorId);
-  const lista = cont ? S.cat.maquinas.filter((m) => combMaquina(m) === cont.combustible) : [];
-  f.maquina_id.innerHTML = opciones(lista, cont ? (lista.length ? 'Elige máquina…' : `No hay máquinas de ${cont.combustible}`) : 'Elige antes el contador', lista.some((m) => m.id === sel) ? sel : null);
+  const f = $('#f-salida'), lista = S.cat.maquinas;
+  f.maquina_id.innerHTML = opciones(lista, lista.length ? 'Elige máquina…' : 'No hay máquinas', lista.some((m) => m.id === sel) ? sel : null);
 }
 function litrosSalida() {
   const f = $('#f-salida'), a = Number(f.lectura_inicial.value), b = Number(f.lectura_final.value), el = $('#sal-litros');
