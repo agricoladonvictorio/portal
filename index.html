@@ -839,9 +839,52 @@ async function imagenDesdeBlob(blob) {
   await img.decode(); return img;
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob };
+
+// ---------- Albarán firmado: sella el PDF original con la firma del cliente ----------
+function cargarPdfLibC() {
+  if (window.PDFLib) return Promise.resolve(window.PDFLib);
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = rej; document.head.appendChild(s); });
+}
+async function sellarAlbaran(bytes, d) {
+  const { PDFDocument, StandardFonts, rgb } = await cargarPdfLibC();
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const t = (x) => String(x ?? '').replace(/[^\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, '');
+  const firma = await doc.embedPng(Uint8Array.from(atob(d.firma_img.split(',')[1]), (c) => c.charCodeAt(0)));
+  const cuando = new Date(d.firmado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const VERDE = rgb(0.12, 0.29, 0.16), GRIS = rgb(0.4, 0.43, 0.41);
+  const pags = doc.getPages();
+  pags.forEach((pg) => pg.drawText(t(`Firmado electrónicamente por ${d.firma_nombre} el ${cuando} · Albarán nº ${d.numero}`), { x: 18, y: 8, size: 6.5, font: fn, color: GRIS }));
+  const ult = pags[pags.length - 1], { width: W } = ult.getSize();
+  const bw = 190, bh = 84, bx = W - bw - 24, by = 22;
+  ult.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: rgb(1, 1, 1), borderColor: VERDE, borderWidth: 1, opacity: 0.96 });
+  ult.drawText('Conforme el cliente:', { x: bx + 6, y: by + bh - 11, size: 7.5, font: fb, color: VERDE });
+  const k = Math.min((bw - 12) / firma.width, (bh - 34) / firma.height);
+  ult.drawImage(firma, { x: bx + (bw - firma.width * k) / 2, y: by + 18, width: firma.width * k, height: firma.height * k });
+  ult.drawText(t(`${d.firma_nombre}${d.firma_dni ? ' · ' + d.firma_dni : ''}`).slice(0, 48), { x: bx + 6, y: by + 9, size: 7, font: fn });
+  ult.drawText(t(cuando), { x: bx + 6, y: by + 2, size: 6.5, font: fn, color: GRIS });
+  const pg = doc.addPage([595.28, 841.89]); let y = 790;
+  const linea = (txt, o = {}) => { pg.drawText(t(txt), { x: 56, y, size: o.size || 10.5, font: o.b ? fb : fn, color: o.color }); y -= (o.size || 10.5) * 1.6; };
+  linea('Hoja de firma del albarán', { size: 16, b: true, color: VERDE }); y -= 6;
+  linea(`Empresa: ${d.empresa || ''}${d.cif ? ' (CIF ' + d.cif + ')' : ''}`);
+  linea(`Albarán nº: ${d.numero}${d.fecha ? '   ·   Fecha: ' + new Date(d.fecha + 'T12:00').toLocaleDateString('es-ES') : ''}`);
+  linea(`Cliente: ${d.cliente || '—'}`); y -= 8;
+  linea('El cliente ha revisado el albarán y lo ha firmado de conformidad mediante el enlace recibido por WhatsApp.', { size: 9.5 });
+  y -= 6;
+  linea(`Firmado por: ${d.firma_nombre}${d.firma_dni ? '   ·   DNI: ' + d.firma_dni : ''}`, { b: true });
+  linea(`Fecha y hora: ${new Date(d.firmado_en).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'medium' })}`);
+  const k2 = Math.min(300 / firma.width, 110 / firma.height);
+  pg.drawRectangle({ x: 56, y: y - firma.height * k2 - 8, width: firma.width * k2 + 16, height: firma.height * k2 + 16, borderColor: rgb(0.8, 0.82, 0.8), borderWidth: 0.8 });
+  pg.drawImage(firma, { x: 64, y: y - firma.height * k2, width: firma.width * k2, height: firma.height * k2 }); y -= firma.height * k2 + 30;
+  if (d.token) linea(`Código de verificación: ${d.token}`, { size: 8, color: GRIS });
+  if (d.firma_dispositivo) linea(`Dispositivo: ${d.firma_dispositivo}`.slice(0, 140), { size: 7, color: GRIS });
+  doc.setTitle(t(`Albarán ${d.numero} firmado`));
+  return doc.save();
+}
+
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, descargarCSV, configurado, analizarCara, imagenDesdeBlob, comprimirImagen, cargarReconocimiento } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, descargarCSV, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · panel de administración
 // =====================================================================
@@ -2197,7 +2240,7 @@ function fichaAdmin(p) {
 // =====================================================================
 const CATS = {
   empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['activo', 'Activa', 'bool']] },
-  clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['telefono', 'Teléfono (WhatsApp para albaranes)'], ['activo', 'Activo', 'bool']] },
+  clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['telefono', 'Teléfono (WhatsApp para albaranes)'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
@@ -2311,7 +2354,7 @@ async function verCatalogos(cat) {
 // =====================================================================
 const HOJAS = [
   ['Empresas', ['Nombre*', 'CIF']],
-  ['Clientes', ['Empresa*', 'Nombre*', 'Teléfono']],
+  ['Clientes', ['Empresa*', 'Nombre*', 'Teléfono', 'Correo']],
   ['Fincas', ['Empresa*', 'Cliente*', 'Finca*']],
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula']],
@@ -2426,14 +2469,18 @@ async function analizarExcel(file) {
         cuentaExiste(hoja);
         const ya = tabla === 'clientes' && e.id && existentes.find((x) => x.empresa_id === e.id && nk(x.nombre) === nk(nom));
         const tel = tabla === 'clientes' ? txt(r['Teléfono']).replace(/\.0$/, '') : '';
-        if (ya && tel && tel !== (ya.telefono || '')) P.telClientes.push({ id: ya.id, nombre: ya.nombre, telefono: tel });
+        const mail = tabla === 'clientes' ? txt(r.Correo).toLowerCase() : '';
+        const cambio = {};
+        if (ya && tel && tel !== (ya.telefono || '')) cambio.telefono = tel;
+        if (ya && mail && mail !== (ya.email || '')) cambio.email = mail;
+        if (Object.keys(cambio).length) P.telClientes.push({ id: ya.id, nombre: ya.nombre, cambio });
         continue;
       }
       const extra = construir(r, hoja); if (extra === null) continue;
       vistos.add(k); P[tabla].push({ _emp: e, nombre: nom, activo: true, ...extra });
     }
   };
-  catalogo('Clientes', 'clientes', ex.clientes, (r) => (txt(r['Teléfono']) ? { telefono: txt(r['Teléfono']).replace(/\.0$/, '') } : {}));
+  catalogo('Clientes', 'clientes', ex.clientes, (r) => ({ ...(txt(r['Teléfono']) ? { telefono: txt(r['Teléfono']).replace(/\.0$/, '') } : {}), ...(txt(r.Correo) ? { email: txt(r.Correo).toLowerCase() } : {}) }));
   catalogo('Tareas', 'tareas', ex.tareas, (r, h) => {
     const pt = normPT(txt(r.PT));
     if (pt === undefined) { errorEn(h, r._fila, `PT no válido: «${txt(r.PT)}». Debe ser TRACTORISTA o PEON AGRICOLA (o vacío para todos)`); return null; }
@@ -2533,7 +2580,7 @@ function pintarPlan(P, nombreArchivo) {
       <td class="num">${P.existen[h] || 0}</td><td class="num" style="color:${errPorHoja(h) ? 'var(--rojo)' : ''}">${errPorHoja(h)}</td></tr>`).join('')}
     </tbody></table>
     ${P.trabajadores.length ? `<p class="peq" style="margin:.5rem 0 0">Trabajadores nuevos: <b>${P.trabajadores.filter((t) => t.email).length}</b> con acceso a la app y <b>${P.trabajadores.filter((t) => !t.email).length}</b> sin acceso (los fichará su encargado) · encargados: <b>${P.trabajadores.filter((t) => t.rol_cuadrilla === 'encargado').length}</b> · sin rol: <b>${P.trabajadores.filter((t) => t.rol_cuadrilla === 'sin_rol').length}</b>.${P.sinEmpresa ? ` ${P.sinEmpresa} sin empresa en el Excel se darán de alta en <b>${esc(A.empresas.find((x) => x.id === A.empresaId)?.nombre || '')}</b> (la elegida arriba).` : ''}</p>` : ''}
-    ${P.telClientes.length ? `<p class="peq" style="margin:.4rem 0 0">Se actualizará el teléfono de <b>${P.telClientes.length}</b> cliente(s) que ya existen.</p>` : ''}
+    ${P.telClientes.length ? `<p class="peq" style="margin:.4rem 0 0">Se actualizará el teléfono o el correo de <b>${P.telClientes.length}</b> cliente(s) que ya existen.</p>` : ''}
     ${P.actualizar.length ? `<p class="peq" style="margin:.4rem 0 0">Se actualizará el grupo o el rol de <b>${P.actualizar.length}</b> trabajador(es) que ya existen.</p>` : ''}
     ${P.errores.length ? `<div class="aviso rojo" style="margin-top:1rem"><b>${P.errores.length} fila(s) con errores</b> (no se importarán):
       <ul style="margin:.4rem 0 0;padding-left:1.2rem">${P.errores.slice(0, 60).map((e) => `<li>${esc(e.hoja)}, fila ${e.fila}: ${esc(e.msg)}</li>`).join('')}</ul>
@@ -2607,7 +2654,7 @@ async function ejecutarImportacion(P, total) {
       hechos++; avance();
     }
     for (const c of P.telClientes) {
-      const { error } = await sb.from('clientes').update({ telefono: c.telefono }).eq('id', c.id);
+      const { error } = await sb.from('clientes').update(c.cambio).eq('id', c.id);
       if (error) fallos.push(`${c.nombre}: ${msgError(error)}`);
       hechos++; avance();
     }
@@ -2776,7 +2823,7 @@ const nomCli = (a, clientes) => (clientes.find((c) => c.id === a.cliente_id) || 
 
 async function verAlbaranes() {
   const f = A.filtAlb ||= { desde: hoyISO().slice(0, 5) + '01-01', hasta: '', cliente: '', estado: '', buscar: '' };
-  const { data: clientes } = await sb.from('clientes').select('id,nombre,telefono').eq('empresa_id', A.empresaId).order('nombre');
+  const { data: clientes } = await sb.from('clientes').select('id,nombre,telefono,email').eq('empresa_id', A.empresaId).order('nombre');
   A.cliAlb = clientes || [];
   $('#sec').innerHTML = `
     <div class="filtros">
@@ -2795,7 +2842,7 @@ async function verAlbaranes() {
   $('#fa-imp-btn').onclick = () => $('#fa-importar').click();
   $('#fa-importar').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importarAlbaranes(fs); };
 
-  const COLS = 'id,empresa_id,numero,fecha,cliente_id,cliente_nombre,estado,ruta,nombre_archivo,ruta_firmado,enviado,notas,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo';
+  const COLS = 'id,empresa_id,numero,fecha,cliente_id,cliente_nombre,estado,ruta,nombre_archivo,ruta_firmado,enviado,notas,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,email_estado,email_destino,email_enviado,email_error';
   let q = sb.from('albaranes').select(COLS).eq('empresa_id', A.empresaId).order('fecha', { ascending: false }).order('numero', { ascending: false });
   if (f.desde) q = q.gte('fecha', f.desde);
   if (f.hasta) q = q.lte('fecha', f.hasta);
@@ -2819,16 +2866,17 @@ async function verAlbaranes() {
 // Cada poco se comprueba si algún cliente ha firmado o rechazado (sin recargar la pantalla)
 async function refrescarAlbaranes() {
   if (A.sec !== 'albaranes' || !$('#fa-res')) return clearInterval(A.timerAlb);
-  const vivos = (A.albaranes || []).filter((a) => ['pendiente', 'enviado'].includes(a.estado));
+  const vivos = (A.albaranes || []).filter((a) => ['pendiente', 'enviado'].includes(a.estado) || (a.estado === 'firmado' && (!a.ruta_firmado || a.email_estado === 'pendiente')));
   if (!vivos.length || !$('#m-gen')?.classList.contains('oculto')) return;
-  const { data } = await sb.from('albaranes').select('id,estado,firmado_en,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado').in('id', vivos.map((a) => a.id));
+  const { data } = await sb.from('albaranes').select('id,estado,firmado_en,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado,email_estado,email_destino,email_enviado,email_error').in('id', vivos.map((a) => a.id));
   let cambio = false;
-  (data || []).forEach((x) => { const a = A.albaranes.find((y) => y.id === x.id); if (a && a.estado !== x.estado) { Object.assign(a, x); cambio = true; } });
+  (data || []).forEach((x) => { const a = A.albaranes.find((y) => y.id === x.id); if (a && ['estado', 'ruta_firmado', 'email_estado'].some((k) => a[k] !== x[k])) { Object.assign(a, x); cambio = true; } });
   if (cambio) { pintarAlbaranes(); guardarFirmadosPendientes(); }
 }
 // Albaranes firmados por el cliente desde el enlace: se genera y guarda el PDF firmado automáticamente
 async function guardarFirmadosPendientes() {
-  const pend = (A.albaranes || []).filter((a) => a.estado === 'firmado' && a.firmado_en && !a.ruta_firmado);
+  // (se espera 2 minutos: normalmente lo sube la propia página de firma del cliente)
+  const pend = (A.albaranes || []).filter((a) => a.estado === 'firmado' && a.firmado_en && !a.ruta_firmado && Date.now() - new Date(a.firmado_en) > 120000);
   for (const a of pend) {
     try { await generarAlbaranFirmado(a); } catch (x) { console.warn('No se pudo generar el PDF firmado de', a.numero, x); }
   }
@@ -2837,43 +2885,10 @@ async function guardarFirmadosPendientes() {
 async function generarAlbaranFirmado(a) {
   const { data: f, error } = await sb.from('albaranes').select('firma_img,firma_nombre,firma_dni,firmado_en,firma_dispositivo,firma_token').eq('id', a.id).single();
   if (error) throw error; if (!f.firma_img) return;
-  const { PDFDocument, StandardFonts, rgb } = window.PDFLib || await cargarPdfLib();
   const orig = await (await fetch(await urlFirmada('albaranes', a.ruta))).arrayBuffer();
-  const doc = await PDFDocument.load(orig, { ignoreEncryption: true });
-  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
-  const t = (x) => String(x ?? '').replace(/[^ -~ -ÿ€–—‘’“”•…]/g, '');
-  const firma = await doc.embedPng(Uint8Array.from(atob(f.firma_img.split(',')[1]), (c) => c.charCodeAt(0)));
-  const cuando = new Date(f.firmado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
-  const VERDE = rgb(0.12, 0.29, 0.16), GRIS = rgb(0.4, 0.43, 0.41);
-  // sello en cada página y recuadro de firma en la última
-  const pags = doc.getPages();
-  pags.forEach((pg) => { const txt = t(`Firmado electrónicamente por ${f.firma_nombre} el ${cuando} · Albarán nº ${a.numero}`); pg.drawText(txt, { x: 18, y: 8, size: 6.5, font: fn, color: GRIS }); });
-  const ult = pags[pags.length - 1], { width: W } = ult.getSize();
-  const bw = 190, bh = 84, bx = W - bw - 24, by = 22;
-  ult.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: rgb(1, 1, 1), borderColor: VERDE, borderWidth: 1, opacity: 0.96 });
-  ult.drawText('Conforme el cliente:', { x: bx + 6, y: by + bh - 11, size: 7.5, font: fb, color: VERDE });
-  const k = Math.min((bw - 12) / firma.width, (bh - 34) / firma.height);
-  ult.drawImage(firma, { x: bx + (bw - firma.width * k) / 2, y: by + 18, width: firma.width * k, height: firma.height * k });
-  ult.drawText(t(`${f.firma_nombre}${f.firma_dni ? ' · ' + f.firma_dni : ''}`).slice(0, 48), { x: bx + 6, y: by + 9, size: 7, font: fn });
-  ult.drawText(t(cuando), { x: bx + 6, y: by + 2, size: 6.5, font: fn, color: GRIS });
-  // hoja de firma con todos los datos
-  const pg = doc.addPage([595.28, 841.89]); let y = 790;
-  const linea = (txt, o = {}) => { pg.drawText(t(txt), { x: 56, y, size: o.size || 10.5, font: o.b ? fb : fn, color: o.color }); y -= (o.size || 10.5) * 1.6; };
   const emp = A.empresas.find((x) => x.id === a.empresa_id) || {};
-  linea('Hoja de firma del albarán', { size: 16, b: true, color: VERDE }); y -= 6;
-  linea(`Empresa: ${emp.nombre || ''}${emp.cif ? ' (CIF ' + emp.cif + ')' : ''}`);
-  linea(`Albarán nº: ${a.numero}${a.fecha ? '   ·   Fecha: ' + new Date(a.fecha + 'T12:00').toLocaleDateString('es-ES') : ''}`);
-  linea(`Cliente: ${nomCli(a, A.cliAlb || [])}`); y -= 8;
-  linea('El cliente ha revisado el albarán y lo ha firmado de conformidad mediante el enlace recibido por WhatsApp.', { size: 9.5 });
-  y -= 6;
-  linea(`Firmado por: ${f.firma_nombre}${f.firma_dni ? '   ·   DNI: ' + f.firma_dni : ''}`, { b: true });
-  linea(`Fecha y hora: ${new Date(f.firmado_en).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'medium' })}`);
-  const k2 = Math.min(300 / firma.width, 110 / firma.height);
-  pg.drawRectangle({ x: 56, y: y - firma.height * k2 - 8, width: firma.width * k2 + 16, height: firma.height * k2 + 16, borderColor: rgb(0.8, 0.82, 0.8), borderWidth: 0.8 });
-  pg.drawImage(firma, { x: 64, y: y - firma.height * k2, width: firma.width * k2, height: firma.height * k2 }); y -= firma.height * k2 + 30;
-  linea(`Código de verificación: ${f.firma_token}`, { size: 8, color: GRIS });
-  if (f.firma_dispositivo) linea(`Dispositivo: ${f.firma_dispositivo}`.slice(0, 140), { size: 7, color: GRIS });
-  const blob = new Blob([await doc.save()], { type: 'application/pdf' });
+  const bytes = await sellarAlbaran(orig, { ...f, numero: a.numero, fecha: a.fecha, empresa: emp.nombre, cif: emp.cif, cliente: nomCli(a, A.cliAlb || []), token: f.firma_token });
+  const blob = new Blob([bytes], { type: 'application/pdf' });
   const ruta = `${a.empresa_id}/firmados/${rutaSegura(a.numero)}-firmado-${Date.now()}.pdf`;
   const { error: eu } = await sb.storage.from('albaranes').upload(ruta, blob, { contentType: 'application/pdf', upsert: false });
   if (eu) throw eu;
@@ -2885,7 +2900,7 @@ async function generarAlbaranFirmado(a) {
 function pintarAlbaranes() {
   const lista = A.albaranes, clientes = A.cliAlb;
   $('#fa-res').innerHTML = lista.length ? `<div class="scroll"><table class="t" id="fa-tabla"><thead><tr>
-      <th>Fecha</th><th>Nº albarán</th><th>Cliente</th><th>Estado</th><th>Enviado</th><th></th></tr></thead><tbody>
+      <th>Fecha</th><th>Nº albarán</th><th>Cliente</th><th>Estado</th><th>WhatsApp</th><th>Correo del firmado</th><th></th></tr></thead><tbody>
     ${lista.map((a) => `<tr data-alb="${a.id}">
       <td style="white-space:nowrap">${a.fecha ? fmtFechaCorta(a.fecha + 'T12:00') : '<span class="chip ambar">sin fecha</span>'}</td>
       <td><b>${esc(a.numero)}</b></td>
@@ -2895,11 +2910,12 @@ function pintarAlbaranes() {
         ${a.estado === 'rechazado' && a.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">✋ ${a.firma_nombre ? esc(a.firma_nombre) + ': ' : ''}${esc(a.rechazo_motivo)}</div>` : ''}
         ${a.estado === 'enviado' ? '<div class="peq suave" style="margin-top:.25rem">Esperando la firma del cliente</div>' : ''}</td>
       <td class="peq">${a.enviado ? new Date(a.enviado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '<span class="suave">—</span>'}</td>
+      <td class="peq" style="max-width:210px;word-break:break-word">${celdaCorreo(a, clientes)}</td>
       <td style="white-space:nowrap">
-        <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán">👁</button>
+        <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán original">👁</button>
         <button type="button" class="btn mini wa" data-alb-wa title="Enviar al cliente por WhatsApp para que lo firme">WhatsApp</button>
-        ${a.ruta_firmado ? '<button type="button" class="btn mini sec" data-alb-verfirm title="Ver el albarán firmado">✍ Ver firmado</button>' : ''}
-        <label class="btn mini borde" style="cursor:pointer" title="Subir el albarán devuelto firmado (PDF o foto)">⬆ ${a.ruta_firmado ? 'Cambiar' : 'Firmado'}<input type="file" data-alb-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>
+        ${a.ruta_firmado ? '<button type="button" class="btn mini sec" data-alb-verfirm title="Ver el albarán firmado">✍</button>' : ''}
+        ${a.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el albarán firmado en papel (PDF o foto)">⬆ Firmado<input type="file" data-alb-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
         <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">🗑</button></td></tr>`).join('')}
     </tbody></table></div>`
     : '<div class="vacio">No hay albaranes con estos filtros. Pulsa «Importar albaranes (PDF)» para añadirlos.</div>';
@@ -2924,7 +2940,10 @@ function pintarAlbaranes() {
       const { error } = await sb.from('albaranes').update({ ruta_firmado: ruta, estado: 'firmado' }).eq('id', a.id);
       if (error) return toast(msgError(error), 'error', 6000);
       if (viejo) sb.storage.from('albaranes').remove([viejo]);
-      Object.assign(a, { ruta_firmado: ruta, estado: 'firmado' }); toast(`Albarán ${a.numero} firmado guardado`); pintarAlbaranes();
+      Object.assign(a, { ruta_firmado: ruta, estado: 'firmado' });
+      const { data: ec } = await sb.from('albaranes').select('email_estado,email_destino,email_enviado,email_error').eq('id', a.id).maybeSingle();
+      if (ec) Object.assign(a, ec);
+      toast(`Albarán ${a.numero} firmado guardado`); pintarAlbaranes();
     }
   };
   tab.onclick = async (e) => {
@@ -2932,6 +2951,7 @@ function pintarAlbaranes() {
     if (e.target.closest('[data-alb-ver]')) abrirArchivo('albaranes', a.ruta);
     if (e.target.closest('[data-alb-verfirm]')) abrirArchivo('albaranes', a.ruta_firmado);
     if (e.target.closest('[data-alb-wa]')) enviarAlbaranWA(a);
+    if (e.target.closest('[data-alb-correo]')) correoAlbaran(a);
     if (e.target.closest('[data-alb-borrar]')) {
       if (!confirm(`¿Eliminar el albarán ${a.numero}${a.ruta_firmado ? ' y su copia firmada' : ''}? No se puede deshacer.`)) return;
       const { error } = await sb.from('albaranes').delete().eq('id', a.id);
@@ -3118,8 +3138,47 @@ async function enviarAlbaranWA(a) {
     cerrar(); pintarAlbaranes(); toast('Se ha abierto WhatsApp. El albarán queda como «Enviado» hasta que el cliente lo firme.');
   };
 }
+
+
+// --- Correo con el albarán firmado (lo envía el programa enviar-albaranes del servidor) ---
+const correoDe = (a, clientes) => a.email_destino || (clientes.find((c) => c.id === a.cliente_id) || {}).email || '';
+function celdaCorreo(a, clientes) {
+  if (a.estado !== 'firmado') return '<span class="suave">—</span>';
+  if (!a.ruta_firmado) return a.firmado_en ? '<span class="suave">Preparando el PDF firmado…</span>' : '<span class="suave">Sin PDF firmado: súbelo con «⬆ Firmado»</span>';
+  const dest = correoDe(a, clientes);
+  if (a.email_estado === 'enviado') return `<span style="color:var(--verde-osc)">✓ Enviado</span> a ${esc(a.email_destino || dest)}<div class="suave">${a.email_enviado ? new Date(a.email_enviado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : ''} · <button type="button" class="enlace peq" data-alb-correo>Reenviar</button></div>`;
+  if (a.email_estado === 'error') return `<span style="color:var(--rojo)">⚠ No se pudo enviar</span><div class="suave" title="${esc(a.email_error || '')}">${esc((a.email_error || '').slice(0, 60))}</div><button type="button" class="btn mini borde" data-alb-correo>Reintentar</button>`;
+  if (a.email_estado === 'pendiente' && dest) return `<span class="chip azul">⏳ Enviando</span><div class="suave">a ${esc(dest)}</div>`;
+  if (a.email_estado === 'pendiente') return '<button type="button" class="btn mini ambar" data-alb-correo title="El cliente no tiene correo: escríbelo para enviárselo">📧 Pendiente de envío</button>';
+  return `<button type="button" class="btn mini borde" data-alb-correo>📧 Enviar por correo</button>`;
+}
+function correoAlbaran(a) {
+  const cli = A.cliAlb.find((c) => c.id === a.cliente_id) || null;
+  const dest = correoDe(a, A.cliAlb);
+  modal(`${cabModal(`Enviar el albarán ${esc(a.numero)} firmado`)}
+    <p class="suave peq" style="margin-top:0">Se enviará el PDF firmado por correo${cli ? ` a <b>${esc(cli.nombre)}</b>` : ''}.</p>
+    <form id="fc-correo">
+      <label class="campo"><span>Correo electrónico</span><input type="email" name="email" required value="${esc(dest)}" placeholder="administracion@cliente.es"></label>
+      ${cli ? `<label class="peq" style="display:flex;align-items:center;gap:.5rem;margin:-.3rem 0 .8rem;cursor:pointer"><input type="checkbox" name="guardar" ${cli.email ? '' : 'checked'} style="width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:var(--verde)"> Guardar este correo en la ficha del cliente (los próximos se enviarán solos)</label>` : ''}
+      <button class="btn bloque">Enviar</button>
+    </form>`);
+  $('#fc-correo').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = e.target.email.value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('El correo no es válido', 'error');
+    if (cli && e.target.guardar?.checked && email !== (cli.email || '')) {
+      const { error } = await sb.from('clientes').update({ email }).eq('id', cli.id);
+      if (error) return toast(msgError(error), 'error'); cli.email = email;
+    }
+    const cambios = { email_destino: email, email_estado: 'pendiente', email_error: null };
+    const { error } = await sb.from('albaranes').update(cambios).eq('id', a.id);
+    if (error) return toast(msgError(error), 'error');
+    Object.assign(a, cambios); cerrar(); pintarAlbaranes();
+    toast(`Se enviará a ${email} en un minuto`);
+  };
+}
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -4344,9 +4403,20 @@ async function verFirmaAlbaran(token) {
     if (!f.conforme.checked) return toast('Marque la casilla de conformidad', 'error');
     if (!pad.trazos()) return toast('Falta la firma', 'error');
     b.disabled = true; b.innerHTML = '<span class="cargando"></span>';
-    const { error: ef } = await sb.rpc('firmar_albaran', { p_token: token, p_nombre: f.nombre.value.trim(), p_dni: f.dni.value.trim(), p_firma: pad.png(), p_dispositivo: navigator.userAgent.slice(0, 180) });
-    b.disabled = false; b.textContent = 'Firmar albarán';
-    if (ef) return toast(msgError(ef), 'error', 7000);
+    const firmaPng = pad.png(), disp = navigator.userAgent.slice(0, 180);
+    const { data: rf, error: ef } = await sb.rpc('firmar_albaran', { p_token: token, p_nombre: f.nombre.value.trim(), p_dni: f.dni.value.trim(), p_firma: firmaPng, p_dispositivo: disp });
+    if (ef) { b.disabled = false; b.textContent = 'Firmar albarán'; return toast(msgError(ef), 'error', 7000); }
+    // el PDF firmado se genera aquí y se guarda en el programa (si falla, lo genera la oficina)
+    b.innerHTML = '<span class="cargando"></span> Guardando el documento firmado…';
+    try {
+      const orig = await (await fetch(a.pdf_url)).arrayBuffer();
+      const bytes = await sellarAlbaran(orig, { numero: a.numero, fecha: a.fecha, empresa: a.empresa, cif: a.cif, cliente: a.cliente, token,
+        firma_img: firmaPng, firma_nombre: f.nombre.value.trim(), firma_dni: f.dni.value.trim(), firmado_en: rf?.firmado_en || new Date().toISOString(), firma_dispositivo: disp });
+      const { error: eu } = await sb.storage.from('albaranes').upload(`firmas/${token}.pdf`, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+      if (eu) throw eu;
+      const { error: ea } = await sb.rpc('adjuntar_albaran_firmado', { p_token: token });
+      if (ea) throw ea;
+    } catch (x) { console.warn('PDF firmado: lo generará la oficina', x); }
     hecho('✅', 'Albarán firmado', `Gracias, ${esc(f.nombre.value.trim())}. La firma se ha registrado el ${new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}. Ya puede cerrar esta página.`);
   };
   $('#fa-rechazar').onclick = async () => {
