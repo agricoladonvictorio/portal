@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Portal del Trabajador</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-apple-180.png">
 <meta name="apple-mobile-web-app-title" content="Portal">
 <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', function () { navigator.serviceWorker && navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
 <script>
@@ -52,7 +52,7 @@ window.PORTAL_CONFIG = {
 })();
 </script>
 
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23ffffff'/><g transform='translate(96 116) scale(2.1333)'><path d='M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z' fill='%231e8c46'/><path d='M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z' fill='%238dc63f'/><path d='M75 86 C76 62 86 40 102 26' fill='none' stroke='%235b3a1a' stroke-width='3.5' stroke-linecap='round'/><path d='M16 94 Q75 82 134 94' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M28 105 Q75 95 122 105' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M42 115 Q75 108 108 115' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/></g></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffffff'/><stop offset='1' stop-color='%23f3f4f1'/></linearGradient></defs><rect x='20' y='20' width='472' height='472' rx='106' fill='url(%23g)' stroke='%23dcdde0' stroke-width='4'/><g transform='translate(99.2 126.7) scale(2.05)'><path d='M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z' fill='%231e8c46'/><path d='M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z' fill='%238dc63f'/><path d='M75 86 C76 62 86 40 102 26' fill='none' stroke='%235b3a1a' stroke-width='3.5' stroke-linecap='round'/><path d='M16 94 Q75 82 134 94' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M28 105 Q75 95 122 105' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M42 115 Q75 108 108 115' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/></g></svg>">
 <style>/* =====================================================================
    Portal del Trabajador · estilo claro inspirado en macOS / iOS
    Para cambiar el color principal basta con tocar --acento.
@@ -263,7 +263,15 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   .adm-cab nav button{flex:none;background:none;border:0;color:var(--texto);padding:.38rem .8rem;cursor:pointer;font-weight:500;font-size:.86rem;border-radius:8px;white-space:nowrap;display:flex;align-items:center;gap:.35rem;transition:background .15s}
   .adm-cab nav button:hover{background:rgba(0,0,0,.05)}
   .adm-cab nav button.activo{background:var(--acento-cl);color:var(--acento);font-weight:600}
-  .adm-usuario{position:relative;margin-left:auto}
+  .adm-usuario{position:relative}
+  .adm-emp{margin-left:auto;display:inline-flex;align-items:center;gap:.4rem;color:var(--suave)}
+  .adm-emp .ic{color:var(--terciario)}
+  #adm .adm-emp select{min-height:32px;padding:.25rem 2rem .25rem .75rem;border-radius:999px;border:0;background-color:var(--gris);font-size:.85rem;font-weight:500;width:auto;max-width:260px}
+  .solo-lector{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .adm-cab nav button{text-transform:uppercase;letter-spacing:.04em;font-size:.76rem!important}
+  .md-fila,#menu-movil-txt{text-transform:uppercase;letter-spacing:.04em;font-size:.82rem}
+  #subnav:empty{display:none}
+  @media(max-width:600px){#adm .adm-emp select{max-width:150px}.adm-emp .ic{display:none}.adm-usuario summary span#adm-usuario{display:none}}
   .adm-usuario summary{list-style:none;cursor:pointer;padding:.3rem .8rem;border-radius:999px;background:var(--gris);font-weight:500;font-size:.85rem;color:var(--texto)}
   .adm-usuario summary:hover{background:var(--gris2)}
   .adm-usuario summary::-webkit-details-marker{display:none}
@@ -389,6 +397,32 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   }
   @media(min-width:901px){#menu-todo{display:none}}
   @media(prefers-reduced-motion:reduce){.menu-desp,.md-item,.md-fila{transition:none!important}}
+  /* Iconos de línea en gris, como en la app */
+  .ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+  .adm-cab nav button .ic{color:var(--terciario);width:18px;height:18px}
+  .adm-cab nav button.activo .ic{color:var(--acento)}
+  .adm-usuario summary{display:inline-flex;align-items:center;gap:.35rem}
+  .adm-usuario summary .ic{color:var(--suave)}
+  .adm-usuario summary .chev{display:inline-block;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);margin-left:.15rem;opacity:.6}
+  .md-ico{color:var(--suave)} .md-ico .ic{width:19px;height:19px}
+  .md-item.activo .md-ico{color:var(--acento)}
+  .md-fila .ic{color:var(--terciario);width:18px;height:18px}
+  .md-fila.activo .ic{color:var(--acento)}
+  .menu-movil .ic{color:var(--suave)}
+  .subpestanas .ic,.pestanas .ic{color:var(--terciario);width:16px;height:16px;margin-right:.15rem}
+  .subpestanas button.activo .ic{color:var(--acento)}
+  .btn .ic{width:16px;height:16px}
+  .btn.mini .ic{width:15px;height:15px}
+  .btn.borde .ic{color:var(--suave)}
+  .chip .ic{width:13px;height:13px;vertical-align:-2px}
+  h2 .ic{width:22px;height:22px;color:var(--terciario);vertical-align:-3px}
+  .interruptor .ic{color:var(--suave);margin-right:.4rem}
+  .btn-ic{min-width:32px;padding-left:.5rem!important;padding-right:.5rem!important}
+  .acc-ic{display:inline-flex;gap:.3rem;justify-content:flex-end;white-space:nowrap}
+  .acc-ic .btn{width:32px;height:32px;min-height:32px!important;padding:0!important;border-radius:50%!important;color:var(--suave)}
+  .acc-ic .btn .ic{width:16px;height:16px}
+  .acc-ic .btn:hover{color:var(--acento);background:var(--acento-cl)}
+  .acc-ic .btn.ic-peligro:hover{color:var(--rojo);background:var(--rojo-cl)}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -727,6 +761,7 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
 
 
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
@@ -744,25 +779,23 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   <header class="adm-cab">
     <div class="fila1">
       <div class="marca"><i style="background:#fff"><svg width="26" height="21" viewBox="0 0 150 120" aria-hidden="true"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></svg></i>PérezDíaz · Admin</div>
-      <details class="adm-usuario"><summary>👤 <span id="adm-usuario"></span> ▾</summary>
+      <label class="adm-emp" title="Empresa con la que estás trabajando"><svg class="ic"><use href="#a-empresa"/></svg><select id="adm-empresa" aria-label="Empresa"></select></label>
+      <details class="adm-usuario"><summary><svg class="ic"><use href="#a-usuario"/></svg> <span id="adm-usuario"></span> <span class="chev" aria-hidden="true"></span></summary>
         <div class="pie"><button class="enlace" style="padding:0" id="adm-salir">Cerrar sesión</button></div>
       </details>
     </div>
     <nav id="menu">
-      <button data-sec="fichajes" class="activo">⏱ Fichajes</button>
-      <button data-sec="partes">📋 Partes</button>
-      <button data-sec="combustible">⛽ Combustible</button>
-      <button data-sec="albaranes">🧾 Albaranes</button>
-      <button data-sec="nominas">📄 Nóminas y contratos</button>
-      <button data-sec="recibidos">📨 Documentos recibidos <span class="insignia oculto" id="menu-recibidos"></span></button>
-      <button data-sec="config">⚙ Configuración</button>
+      <button data-sec="fichajes" class="activo"><svg class="ic"><use href="#a-reloj"/></svg> Fichajes</button>
+      <button data-sec="partes"><svg class="ic"><use href="#a-parte"/></svg> Partes</button>
+      <button data-sec="combustible"><svg class="ic"><use href="#a-gasoil"/></svg> Combustible</button>
+      <button data-sec="albaranes"><svg class="ic"><use href="#a-recibo"/></svg> Albaranes</button>
+      <button data-sec="nominas"><svg class="ic"><use href="#a-doc"/></svg> Nóminas y contratos</button>
+      <button data-sec="recibidos"><svg class="ic"><use href="#a-bandeja"/></svg> Documentos recibidos <span class="insignia oculto" id="menu-recibidos"></span></button>
+      <button data-sec="config"><svg class="ic"><use href="#a-ajustes"/></svg> Configuración</button>
     </nav>
   </header>
   <div class="contenido">
-    <div class="top">
-      <h1 id="sec-titulo">Fichajes</h1>
-      <label class="suave peq" style="font-weight:700">Empresa <select id="adm-empresa"></select></label>
-    </div>
+    <h1 id="sec-titulo" class="solo-lector">Fichajes</h1>
     <div id="subnav"></div>
     <div id="sec"></div>
   </div>
@@ -824,8 +857,11 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) =>
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
   'Septiembre', 'Octubre', 'Noviembre', 'Diciembre', 'Paga extra junio', 'Paga extra diciembre'];
 
-const fmtFecha = (d) => new Date(d).toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
-const fmtFechaCorta = (d) => new Date(d).toLocaleDateString('es-ES');
+// Formato único de fechas en toda la app: DD/MM/AAAA (y DD/MM/AAAA HH:MM con hora)
+const _2 = (n) => String(n).padStart(2, '0');
+const fmtFecha = (d) => { const x = new Date(d); return isNaN(x) ? '' : `${_2(x.getDate())}/${_2(x.getMonth() + 1)}/${x.getFullYear()}`; };
+const fmtFechaCorta = fmtFecha;
+const fmtFechaHora = (d, seg = false) => { const x = new Date(d); return isNaN(x) ? '' : `${fmtFecha(x)} ${_2(x.getHours())}:${_2(x.getMinutes())}${seg ? ':' + _2(x.getSeconds()) : ''}`; };
 const fmtHora = (d) => new Date(d).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 const fmtNum = (n, dec = 2) => (n == null || n === '' ? '' : Number(n).toLocaleString('es-ES', { maximumFractionDigits: dec }));
 const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -942,7 +978,7 @@ async function sellarAlbaran(bytes, d) {
   const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
   const t = (x) => String(x ?? '').replace(/[^\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, '');
   const firma = await doc.embedPng(Uint8Array.from(atob(d.firma_img.split(',')[1]), (c) => c.charCodeAt(0)));
-  const cuando = new Date(d.firmado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const cuando = fmtFechaHora(d.firmado_en);
   const VERDE = rgb(0.12, 0.29, 0.16), GRIS = rgb(0.4, 0.43, 0.41);
   const pags = doc.getPages();
   pags.forEach((pg) => pg.drawText(t(`Firmado electrónicamente por ${d.firma_nombre} el ${cuando} · Albarán nº ${d.numero}`), { x: 18, y: 8, size: 6.5, font: fn, color: GRIS }));
@@ -958,12 +994,12 @@ async function sellarAlbaran(bytes, d) {
   const linea = (txt, o = {}) => { pg.drawText(t(txt), { x: 56, y, size: o.size || 10.5, font: o.b ? fb : fn, color: o.color }); y -= (o.size || 10.5) * 1.6; };
   linea('Hoja de firma del albarán', { size: 16, b: true, color: VERDE }); y -= 6;
   linea(`Empresa: ${d.empresa || ''}${d.cif ? ' (CIF ' + d.cif + ')' : ''}`);
-  linea(`Albarán nº: ${d.numero}${d.fecha ? '   ·   Fecha: ' + new Date(d.fecha + 'T12:00').toLocaleDateString('es-ES') : ''}`);
+  linea(`Albarán nº: ${d.numero}${d.fecha ? '   ·   Fecha: ' + fmtFecha(d.fecha + 'T12:00') : ''}`);
   linea(`Cliente: ${d.cliente || '—'}`); y -= 8;
   linea('El cliente ha revisado el albarán y lo ha firmado de conformidad mediante el enlace recibido por WhatsApp.', { size: 9.5 });
   y -= 6;
   linea(`Firmado por: ${d.firma_nombre}${d.firma_dni ? '   ·   DNI: ' + d.firma_dni : ''}`, { b: true });
-  linea(`Fecha y hora: ${new Date(d.firmado_en).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'medium' })}`);
+  linea(`Fecha y hora: ${fmtFechaHora(d.firmado_en, true)}`);
   const k2 = Math.min(300 / firma.width, 110 / firma.height);
   pg.drawRectangle({ x: 56, y: y - firma.height * k2 - 8, width: firma.width * k2 + 16, height: firma.height * k2 + 16, borderColor: rgb(0.8, 0.82, 0.8), borderWidth: 0.8 });
   pg.drawImage(firma, { x: 64, y: y - firma.height * k2, width: firma.width * k2, height: firma.height * k2 }); y -= firma.height * k2 + 30;
@@ -973,9 +1009,9 @@ async function sellarAlbaran(bytes, d) {
   return doc.save();
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, descargarCSV, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · panel de administración
 // =====================================================================
@@ -996,6 +1032,12 @@ const cabModal = (t) => `<div class="cab"><h2>${t}</h2><button type="button" cla
 const cargando = () => '<div class="vacio"><span class="cargando"></span></div>';
 const err = (e) => `<div class="aviso rojo">${esc(msgError(e))}</div>`;
 const quienAdmin = (id) => { const p = A.perfiles.find((x) => x.id === id); return p ? (p.rol === 'admin' ? (p.email || 'ADMIN') : p.nombre) : '¿?'; };
+const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#a-${n}"/></svg>`;
+const botonIc = (icono, attrs, titulo, peligro = false) => `<button type="button" class="btn mini borde${peligro ? ' ic-peligro' : ''}" ${attrs} title="${titulo}" aria-label="${titulo}">${ic(icono)}</button>`;
+const accionesIc = (editar, eliminar) => `<span class="acc-ic">${editar ? botonIc('lapiz', editar, 'Editar') : ''}${eliminar ? botonIc('papelera', eliminar, 'Eliminar', true) : ''}</span>`;
+// Grupo: los que trabajan solos tienen como grupo «*SU NOMBRE» y se muestran sin grupo
+const esIndividual = (p) => !p.grupo || (String(p.grupo).startsWith('*') && norm(p.grupo) === norm(p.nombre));
+const grupoVisible = (p) => (esIndividual(p) ? '' : p.grupo);
 const nomTrab = (id) => (A.perfiles.find((p) => p.id === id) || {}).nombre || '¿?';
 const trabajadoresEmpresa = () => {
   const ids = new Set(A.empleos.filter((e) => e.empresa_id === A.empresaId).map((e) => e.usuario_id));
@@ -1028,7 +1070,7 @@ async function procesarLogo(file) {
 
 // PT (puesto de trabajo) de las tareas
 const normPT = (v) => { const t = String(v ?? '').trim(); if (!t) return null; if (/^tract/i.test(t)) return 'TRACTORISTA'; if (/^pe[oó]n/i.test(t)) return 'PEON AGRICOLA'; return undefined; };
-const nomPT = (v) => (v === 'TRACTORISTA' ? '🚜 Tractorista' : v === 'PEON AGRICOLA' ? '🌱 Peón agrícola' : '');
+const nomPT = (v) => (v === 'TRACTORISTA' ? ic('tractor') + ' Tractorista' : v === 'PEON AGRICOLA' ? ic('brote') + ' Peón agrícola' : '');
 const finDia = (d) => new Date(d + 'T23:59:59.999');
 const iniDia = (d) => new Date(d + 'T00:00:00');
 async function urlFirmada(bucket, ruta) {
@@ -1097,14 +1139,14 @@ const SECCIONES = {
 // Apartados de Configuración: [clave, icono, nombre, título, abrir, descripción, apartado padre]
 const SUBS = {
   config: [
-    ['admin', '🔐', 'Administración', 'Configuración · cuentas de administración', () => verAdmins(), 'Cuentas de acceso al panel'],
-    ['trabajadores', '👷', 'Trabajadores', 'Configuración · trabajadores', () => verTrabajadores(), 'Fichas, accesos, cuadrillas y protección de datos'],
-    ['consent', '✍', 'Protección de datos', 'Configuración · trabajadores · protección de datos', () => verConsentimiento(), '', 'trabajadores'],
-    ['tareas', '📝', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de tractorista y peón agrícola'],
-    ['maquinas', '🚜', 'Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas'), 'Tractores, vehículos y matrículas'],
-    ['empresas', '🏢', 'Empresas', 'Configuración · empresas', () => verCatalogos('empresas'), 'Datos fiscales y logotipos'],
-    ['clientes', '🌳', 'Clientes', 'Configuración · clientes y fincas', () => verCatalogos('clientes'), 'Clientes, sus fincas, teléfono y correo'],
-    ['importar', '📥', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
+    ['admin', 'candado', 'Administración', 'Configuración · cuentas de administración', () => verAdmins(), 'Cuentas de acceso al panel'],
+    ['trabajadores', 'personas', 'Trabajadores', 'Configuración · trabajadores', () => verTrabajadores(), 'Fichas, accesos, cuadrillas y protección de datos'],
+    ['consent', 'escudo', 'Protección de datos', 'Configuración · trabajadores · protección de datos', () => verConsentimiento(), '', 'trabajadores'],
+    ['tareas', 'tareas', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de tractorista y peón agrícola'],
+    ['maquinas', 'tractor', 'Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas'), 'Tractores, vehículos y matrículas'],
+    ['empresas', 'empresa', 'Empresas', 'Configuración · empresas', () => verCatalogos('empresas'), 'Datos fiscales y logotipos'],
+    ['clientes', 'maletin', 'Clientes', 'Configuración · clientes y fincas', () => verCatalogos('clientes'), 'Clientes, sus fincas, teléfono y correo'],
+    ['importar', 'importar', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
   ],
 };
 const subDef = (sec, k) => SUBS[sec].find((x) => x[0] === k);
@@ -1115,7 +1157,7 @@ function subnav(sec, sub) {
   $$('#menu-desp [data-ir-sub]').forEach((b) => b.classList.toggle('activo', b.dataset.irSub === (def[6] || sub)));
   // pestañas dentro de un apartado (p. ej. Trabajadores | Protección de datos)
   const padre = def[6] || sub, hijos = SUBS[sec].filter((x) => x[0] === padre || x[6] === padre);
-  $('#subnav').innerHTML = hijos.length > 1 ? `<div class="subpestanas">${hijos.map(([k, ico, t]) => `<button type="button" data-sub="${k}" class="${k === sub ? 'activo' : ''}">${ico} ${t}</button>`).join('')}</div>` : '';
+  $('#subnav').innerHTML = hijos.length > 1 ? `<div class="subpestanas">${hijos.map(([k, ico, t]) => `<button type="button" data-sub="${k}" class="${k === sub ? 'activo' : ''}">${ic(ico)} ${t}</button>`).join('')}</div>` : '';
   $('#subnav').onclick = (e) => { const b = e.target.closest('[data-sub]'); if (!b) return; $('#sec').innerHTML = cargando(); subDef(sec, b.dataset.sub)[4]().catch((x) => { $('#sec').innerHTML = err(x); }); };
 }
 function irSub(sec, sub) {
@@ -1126,17 +1168,17 @@ function irSub(sec, sub) {
 
 // ---------- Menús desplegables (Configuración y, en pantallas estrechas, todo el menú) ----------
 const itemsConfig = () => SUBS.config.filter((x) => !x[6]).map(([k, ico, t, , , d], i) =>
-  `<button type="button" class="md-item" data-ir-sub="${k}" style="--i:${i}"><span class="md-ico">${ico}</span><span class="md-txt"><b>${t}</b><small>${d}</small></span></button>`).join('');
+  `<button type="button" class="md-item" data-ir-sub="${k}" style="--i:${i}"><span class="md-ico">${ic(ico)}</span><span class="md-txt"><b>${t}</b><small>${d}</small></span></button>`).join('');
 function montarMenus() {
   const cfg = $('#menu [data-sec=config]');
-  cfg.innerHTML = '⚙ Configuración <span class="chev" aria-hidden="true"></span>';
+  cfg.innerHTML = ic('ajustes') + ' Configuración <span class="chev" aria-hidden="true"></span>';
   cfg.setAttribute('aria-haspopup', 'true'); cfg.setAttribute('aria-expanded', 'false');
   document.querySelector('.adm-cab').insertAdjacentHTML('beforeend', `
     <div class="menu-desp" id="menu-desp" role="menu" aria-label="Configuración"><div class="md-grid">${itemsConfig()}</div></div>
     <div class="menu-desp todo" id="menu-todo" role="menu" aria-label="Menú">
       <div class="md-lista">${[...$$('#menu [data-sec]')].filter((b) => b.dataset.sec !== 'config').map((b, i) => `<button type="button" class="md-fila" data-ir-sec="${b.dataset.sec}" style="--i:${i}">${b.innerHTML}</button>`).join('')}</div>
       <div class="md-sep">Configuración</div><div class="md-grid">${itemsConfig()}</div></div>`);
-  $('#menu').insertAdjacentHTML('beforebegin', '<button type="button" class="menu-movil" id="menu-movil" aria-haspopup="true">☰ <span id="menu-movil-txt">Menú</span> <span class="chev" aria-hidden="true"></span></button>');
+  $('#menu').insertAdjacentHTML('beforebegin', '<button type="button" class="menu-movil" id="menu-movil" aria-haspopup="true">' + ic('menu') + ' <span id="menu-movil-txt">Menú</span> <span class="chev" aria-hidden="true"></span></button>');
   let t = null;
   const abrir = () => { clearTimeout(t); posicionar(); $('#menu-desp').classList.add('abierto'); cfg.classList.add('desplegado'); cfg.setAttribute('aria-expanded', 'true'); };
   const cerrarLuego = () => { clearTimeout(t); t = setTimeout(() => { if (!$('#menu-desp').matches(':hover') && !cfg.matches(':hover')) cerrarMenus(); }, 220); };
@@ -1211,7 +1253,7 @@ async function pintarSinFichar() {
     <h3><span>Sin fichar hoy</span> <span class="chip ${sin.length ? 'rojo' : 'verde'}">${sin.length}</span></h3>
     ${sin.length ? `<div class="hoy-lista">${sin.map((p) => { const wa = enlaceWhatsApp(p); return `<div class="hoy-item"><span class="nom">${esc(p.nombre)}</span>
       ${wa ? `<a class="btn mini wa" href="${wa}" target="_blank" rel="noopener" title="${esc(p.telefono)}">WhatsApp</a>` : '<span class="chip" title="Añade su teléfono en su ficha">sin teléfono</span>'}</div>`; }).join('')}</div>`
-      : '<p class="suave" style="margin:.4rem 0 0">Todos han fichado hoy. 👍</p>'}</div>`;
+      : '<p class="suave" style="margin:.4rem 0 0">Todos han fichado hoy.</p>'}</div>`;
 }
 async function verFichajes() {
   const f = A.filtFich ||= { desde: primeroDeMes(), hasta: hoyISO(), usuario: '', revisado: '' };
@@ -1224,8 +1266,7 @@ async function verFichajes() {
       <button class="btn mini" id="ff-ver">Consultar</button>
       <span class="crecer"></span>
       <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
-      <button class="btn mini borde" id="ff-pdf">📄 Informe PDF</button>
-      <button class="btn mini borde" id="ff-csv">Exportar CSV</button>
+      <button class="btn mini borde" id="ff-pdf">${ic('doc')} Informe PDF</button>
     </div><div id="ff-res">${cargando()}</div><div id="ff-sinfichar" style="margin-top:1rem"></div>`;
   pintarSinFichar();
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value, revisado: $('#ff-rev').value }); verFichajes(); };
@@ -1284,7 +1325,7 @@ async function verFichajes() {
         <td>${r.l.map((x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}">${x.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado ? ' ✎' : ''}</button>`).join(' ')}</td>
         <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${d.minutos}′`).join('<br>')}</td>
         <td class="num">${fmtDuracion(r.ms)}${r.minDesc ? `<div class="peq suave">de ${fmtDuracion(r.bruto)}</div>` : ''}</td><td>${r.incid.join(' ')}</td>
-        <td class="centro"><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${new Date(r.rev.revisado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}` : 'Marcar como revisado'}">
+        <td class="centro"><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
           <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="4">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num">${fmtDuracion(total)}</td><td colspan="2"></td></tr></tfoot></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
@@ -1317,33 +1358,19 @@ async function verFichajes() {
     if (!filas.length) return toast('No hay fichajes con estos filtros', 'error');
     const b = $('#ff-pdf'); b.disabled = true; b.textContent = 'Generando…';
     try { await informeFichajesPDF(filas, f); } catch (x) { toast('No se ha podido generar el PDF: ' + msgError(x), 'error', 6000); }
-    b.disabled = false; b.textContent = '📄 Informe PDF';
-  };
-  $('#ff-csv').onclick = () => {
-    const filasCSV = [['Empresa', 'Trabajador', 'DNI', 'Fecha', 'Entrada', 'Salida', 'Horas tramo', 'Descansos del día (min)', 'Horas netas del día', 'Incidencias', 'Revisado']];
-    const VER = { fallida: 'cara no coincide', no_comprobada: 'identidad sin comprobar', sin_referencia: 'sin foto en ficha', sin_consentimiento: 'sin reconocimiento facial (no aceptado)' };
-    const emp = A.empresas.find((x) => x.id === A.empresaId)?.nombre;
-    filas.slice().reverse().forEach((r) => {
-      const p = A.perfiles.find((x) => x.id === r.uid) || {};
-      r.tramos.forEach(([e, s], i) => filasCSV.push([emp, p.nombre, p.dni, fmtFechaCorta(r.dia + 'T12:00'),
-        e ? fmtHora(e.momento) : '', s ? fmtHora(s.momento) : '',
-        e && s ? ((new Date(s.momento) - new Date(e.momento)) / 3600000).toFixed(2).replace('.', ',') : '',
-        i === 0 ? r.minDesc : '', i === 0 ? (r.ms / 3600000).toFixed(2).replace('.', ',') : '',
-        [e, s].filter(Boolean).map((x) => [x.manual && 'manual', x.editado && `hora corregida (original ${fmtHora(x.momento_original)})`, x.sin_conexion && 'sin cobertura', x.lat == null && 'sin ubicación', VER[x.verificacion]].filter(Boolean).join('/')).filter(Boolean).join(' '), i === 0 ? (r.rev ? 'Sí' : 'No') : '']));
-    });
-    descargarCSV(`registro_jornada_${f.desde}_${f.hasta}.csv`, filasCSV);
+    b.disabled = false; b.innerHTML = ic('doc') + ' Informe PDF';
   };
 }
 
 async function detalleFichaje(x) {
   modal(`${cabModal(`${x.tipo === 'entrada' ? 'Entrada' : 'Salida'} · ${esc(nomTrab(x.usuario_id))}`)}
-    <div class="card"><b>${new Date(x.momento).toLocaleString('es-ES')}</b>
-      <div class="peq suave">Recibido en servidor: ${new Date(x.registrado).toLocaleString('es-ES')}</div>
+    <div class="card"><b>${fmtFechaHora(x.momento)}</b>
+      <div class="peq suave">Recibido en servidor: ${fmtFechaHora(x.registrado)}</div>
       ${x.sin_conexion ? '<div class="aviso" style="margin:.5rem 0 0">Fichado sin cobertura: la hora es la del móvil y se envió después.</div>' : ''}
       ${x.manual ? `<div class="aviso" style="margin:.5rem 0 0">Fichaje manual grabado por ${esc(nomTrab(x.creado_por))}.</div>` : ''}
-      ${x.editado ? `<div class="aviso" style="margin:.5rem 0 0">✎ Hora corregida por administración el ${new Date(x.editado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}. Hora original: <b>${new Date(x.momento_original).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</b>.</div>` : ''}
+      ${x.editado ? `<div class="aviso" style="margin:.5rem 0 0">✎ Hora corregida por administración el ${fmtFechaHora(x.editado)}. Hora original: <b>${fmtFechaHora(x.momento_original)}</b>.</div>` : ''}
       ${x.observaciones ? `<p>${esc(x.observaciones)}</p>` : ''}
-      <div style="margin-top:.5rem">${x.lat != null ? `📍 ${x.lat.toFixed(5)}, ${x.lng.toFixed(5)} (±${x.precision_m ?? '?'} m) ·
+      <div style="margin-top:.5rem">${x.lat != null ? `${ic('pin')} ${x.lat.toFixed(5)}, ${x.lng.toFixed(5)} (±${x.precision_m ?? '?'} m) ·
         <a href="https://www.google.com/maps?q=${x.lat},${x.lng}" target="_blank" rel="noopener">Ver en mapa</a>` : '<span class="chip rojo">Sin ubicación</span>'}</div>
       <div class="peq suave" style="margin-top:.4rem">${esc(x.dispositivo || '')}</div></div>
     ${({ ok: `<div class="aviso verde">✓ Identidad verificada con la foto de la ficha (distancia ${fmtNum(x.distancia_facial, 3)}; máximo admitido ${fmtNum(CONFIG.FACE_UMBRAL, 2)}).</div>`,
@@ -1357,7 +1384,7 @@ async function detalleFichaje(x) {
       <div class="grid2"><label class="campo"><span>Tipo</span><select id="df-tipo"><option value="entrada">Entrada</option><option value="salida" ${x.tipo === 'salida' ? 'selected' : ''}>Salida</option></select></label>
         <label class="campo"><span>Fecha y hora</span><input type="datetime-local" id="df-momento" value="${aLocal(x.momento)}"></label></div>
       <div class="fila" style="gap:.5rem;flex-wrap:wrap"><button type="button" class="btn mini" id="df-guardar">Guardar corrección</button>
-        <span class="crecer"></span><button type="button" class="btn mini peligro" id="df-borrar">🗑 Eliminar fichaje</button></div></div>`);
+        <span class="crecer"></span><button type="button" class="btn mini peligro" id="df-borrar">${ic('papelera')} Eliminar fichaje</button></div></div>`);
   $('#df-guardar').onclick = async () => {
     const v = $('#df-momento').value; if (!v) return toast('Indica la fecha y la hora', 'error');
     const momento = new Date(v).toISOString(), tipo = $('#df-tipo').value;
@@ -1367,7 +1394,7 @@ async function detalleFichaje(x) {
     cerrar(); toast('Fichaje corregido'); verFichajes();
   };
   $('#df-borrar').onclick = async () => {
-    if (!confirm(`¿Eliminar por completo el fichaje de ${x.tipo} de ${nomTrab(x.usuario_id)} del ${new Date(x.momento).toLocaleString('es-ES')}? No se puede deshacer.`)) return;
+    if (!confirm(`¿Eliminar por completo el fichaje de ${x.tipo} de ${nomTrab(x.usuario_id)} del ${fmtFechaHora(x.momento)}? No se puede deshacer.`)) return;
     const { error } = await sb.from('fichajes').delete().eq('id', x.id);
     if (error) return toast(msgError(error), 'error', 6000);
     if (x.foto_ruta) await sb.storage.from('fichajes').remove([x.foto_ruta]);
@@ -1416,9 +1443,8 @@ async function verPartes() {
       <label>Estado<select id="fp-est">${['', 'enviado', 'validado', 'rechazado'].map((s) => `<option value="${s}" ${s === f.estado ? 'selected' : ''}>${s ? s[0].toUpperCase() + s.slice(1) : 'Todos'}</option>`).join('')}</select></label>
       <button class="btn mini" id="fp-ver">Consultar</button><span class="crecer"></span>
       <button class="btn mini sec" id="fp-validar">✓ Validar seleccionados</button>
-      <button class="btn mini borde" id="fp-eliminar">🗑 Eliminar seleccionados</button>
-      <button class="btn mini borde" id="fp-pdf">📄 Informe PDF</button>
-      <button class="btn mini borde" id="fp-csv">Exportar CSV</button>
+      <button class="btn mini borde" id="fp-eliminar">${ic('papelera')} Eliminar seleccionados</button>
+      <button class="btn mini borde" id="fp-pdf">${ic('doc')} Informe PDF</button>
     </div><div id="fp-res">${cargando()}</div>`;
   $('#fp-ver').onclick = () => { Object.assign(f, { desde: $('#fp-desde').value, hasta: $('#fp-hasta').value, usuario: $('#fp-usu').value, cliente: $('#fp-cli').value, estado: $('#fp-est').value }); verPartes(); };
 
@@ -1448,7 +1474,7 @@ async function verPartes() {
       <td><span class="chip ${chip[p.estado]}">${p.estado}</span></td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
-        <button class="btn mini borde" data-borrar-parte="${p.id}" title="Eliminar el parte">🗑</button></div></td></tr>`).join('')}
+        <button class="btn mini borde" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="6">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
     <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
@@ -1488,13 +1514,8 @@ async function verPartes() {
     if (!datos.length) return toast('No hay partes con estos filtros', 'error');
     const b = $('#fp-pdf'); b.disabled = true; b.textContent = 'Generando…';
     try { await informePartesPDF(datos, f, clientes || []); } catch (x) { toast('No se ha podido generar el PDF: ' + msgError(x), 'error', 6000); }
-    b.disabled = false; b.textContent = '📄 Informe PDF';
+    b.disabled = false; b.innerHTML = ic('doc') + ' Informe PDF';
   };
-  $('#fp-csv').onclick = () => descargarCSV(`partes_${f.desde}_${f.hasta}.csv`, [
-    ['Fecha', 'Trabajador', 'Cliente', 'Finca', 'Municipio', 'Tarea', 'Máquina', 'Horas', 'Desplazamiento (min)', 'Cantidad', 'Unidad', 'Observaciones', 'Estado'],
-    ...datos.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.fincas?.municipio, p.tareas?.nombre,
-      p.maquinas?.nombre, fmtNum(p.horas), p.desplazamiento_min ?? '', p.cantidad != null ? fmtNum(p.cantidad) : '', p.tareas?.unidad, p.observaciones, p.estado]),
-  ]);
 }
 
 // ---------- Informes PDF (partes y fichajes): cabecera con logotipo, tabla y total ----------
@@ -1519,7 +1540,7 @@ async function informePDF({ titulo, f, filtros, cols, filas, total, archivo }) {
       logo = /^data:image\/png/.test(url) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
     } catch { logo = null; }
   }
-  const ahora = new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const ahora = fmtFechaHora(new Date());
   const periodo = t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`);
   let page, y;
   const nuevaPagina = () => {
@@ -1631,7 +1652,7 @@ async function verCombustible() {
           <td class="num" style="color:${bajo ? 'var(--rojo)' : 'inherit'};font-weight:700">${st ? fmtNum(st.stock, 0) + ' L' : '—'}${bajo ? ' <span class="chip rojo">bajo</span>' : ''}</td>
           <td class="num">${c.capacidad_l ? fmtNum(c.capacidad_l, 0) + ' L' : ''}</td><td class="num">${c.aviso_l != null ? fmtNum(c.aviso_l, 0) + ' L' : ''}</td>
           <td>${c.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip">Inactivo</span>'}</td>
-          <td class="acc"><button class="btn mini borde" data-ed-cont="${c.id}">Editar</button><button class="btn mini peligro" data-del-cont="${c.id}">Borrar</button></td></tr>`; }).join('')}
+          <td style="text-align:right">${accionesIc(`data-ed-cont="${c.id}"`, `data-del-cont="${c.id}"`)}</td></tr>`; }).join('')}
       </tbody></table></div>` : '<p class="suave" style="margin:.6rem 0 0">Todavía no hay contadores. Añade el primero.</p>'}
       <p class="suave peq" style="margin:.5rem 0 0">Los trabajadores eligen el contador y la máquina al repostar. El stock solo lo ve administración.</p></div>
     <div class="filtros">
@@ -1640,7 +1661,6 @@ async function verCombustible() {
       <label>Contador<select id="fc-dep"><option value="">Todos</option>${(rd.data || []).map((d) => `<option value="${d.id}" ${d.id === f.deposito ? 'selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></label>
       <button class="btn mini" id="fc-ver">Consultar</button><span class="crecer"></span>
       <button class="btn mini ambar" id="fc-recarga">+ Entrada de gasoil</button>
-      <button class="btn mini borde" id="fc-csv">Exportar CSV</button>
     </div><div id="fc-res">${cargando()}</div>`;
   $('#fc-ver').onclick = () => { Object.assign(f, { desde: $('#fc-desde').value, hasta: $('#fc-hasta').value, deposito: $('#fc-dep').value }); verCombustible(); };
   $('#fc-recarga').onclick = () => nuevaRecarga((rd.data || []).filter((d) => d.activo));
@@ -1693,7 +1713,7 @@ async function verCombustible() {
     </div>
     <h3>Movimientos</h3>
     ${movs.length ? `<div class="scroll"><table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Contador</th><th>Trabajador / proveedor</th><th>Máquina</th><th class="num">Litros</th><th>Detalle</th><th></th></tr></thead><tbody>
-    ${movs.map((m) => `<tr><td style="white-space:nowrap">${m.ent ? fmtFechaCorta(m.f) : m.f.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td>
+    ${movs.map((m) => `<tr><td style="white-space:nowrap">${m.ent ? fmtFechaCorta(m.f) : fmtFechaHora(m.f)}</td>
       <td><span class="chip ${m.ent ? 'verde' : 'ambar'}">${m.t}</span>${m.sc ? ' <span class="chip">sin cobertura</span>' : ''}</td><td>${esc(m.dep)}</td><td>${esc(m.quien)}</td><td>${esc(m.maq)}</td>
       <td class="num" style="color:${m.l < 0 ? 'var(--tierra)' : 'var(--verde)'}">${m.l > 0 ? '+' : ''}${fmtNum(m.l)}</td><td class="peq">${esc(m.extra)}${m.obs ? `<div class="suave">${esc(m.obs)}</div>` : ''}</td>
       <td>${m.foto ? `<button class="btn mini borde" data-foto="${esc(m.foto)}">Foto</button>` : ''}${m.ent ? `<button class="btn mini borde" data-borrar-ent="${m.id}">Borrar</button>` : ''}</td></tr>`).join('')}
@@ -1704,10 +1724,6 @@ async function verCombustible() {
     if (fo) { modal(`${cabModal('Foto del contador')}<div id="fz">${cargando()}</div>`); try { $('#fz').innerHTML = `<img class="foto-grande" src="${await urlFirmada('combustible', fo.dataset.foto)}">`; } catch (x) { $('#fz').innerHTML = err(x); } }
     if (be && confirm('¿Borrar esta entrada de gasoil?')) { const { error } = await sb.from('recargas_deposito').delete().eq('id', be.dataset.borrarEnt); if (error) return toast(msgError(error), 'error'); verCombustible(); }
   };
-  $('#fc-csv').onclick = () => descargarCSV(`combustible_${f.desde}_${f.hasta}.csv`, [
-    ['Fecha', 'Tipo', 'Contador', 'Trabajador/Proveedor', 'Máquina', 'Litros', 'Detalle', 'Observaciones'],
-    ...movs.slice().reverse().map((m) => [m.f.toLocaleString('es-ES'), m.t, m.dep, m.quien, m.maq, fmtNum(m.l), m.extra, m.obs]),
-  ]);
   void maqs;
 }
 
@@ -1766,7 +1782,7 @@ async function verNominas() {
       <label>Mes<select id="fn-mes">${MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === f.mes ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
       <button class="btn mini" id="fn-ver">Ver</button>
       <span class="crecer"></span>
-      <button class="btn mini sec" id="fn-zip">⬇ Descargar todas las nóminas del mes (ZIP)</button>
+      <button class="btn mini sec" id="fn-zip">${ic('importar')} Descargar todas las nóminas del mes (ZIP)</button>
     </div>
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>Repartir el PDF conjunto del mes</h3>
@@ -1822,7 +1838,7 @@ async function listarContratos() {
   const sin = trabajadoresEmpresa().filter((p) => p.activo && !con.has(p.id));
   $('#fn-contratos').innerHTML = (data.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Documento</th><th>Fecha</th><th>Publicado</th><th></th></tr></thead><tbody>
     ${data.map((d) => `<tr><td>${esc(nomTrab(d.usuario_id))}</td><td>${esc(d.nombre)}</td><td>${d.fecha ? fmtFechaCorta(d.fecha + 'T12:00') : ''}</td>
-      <td>${d.subido ? new Date(d.subido).toLocaleDateString('es-ES') : ''}</td>
+      <td>${d.subido ? fmtFecha(d.subido) : ''}</td>
       <td class="acc"><button class="btn mini borde" data-ver-doc="${esc(d.ruta)}">Ver</button><button class="btn mini peligro" data-borrar-doc="${d.id}" data-ruta="${esc(d.ruta)}">Borrar</button></td></tr>`).join('')}
     </tbody></table>` : '<div class="vacio">Todavía no hay contratos publicados</div>')
     + (sin.length ? `<div class="aviso" style="margin-top:.8rem">Sin contrato publicado: ${sin.map((p) => esc(p.nombre)).join(', ')}</div>` : '');
@@ -1873,7 +1889,7 @@ async function verRecibidos() {
       <td class="acc" style="white-space:nowrap"><button class="btn mini borde" data-rec-ver="${d.id}">Ver</button>
         ${d.revisado ? `<button class="btn mini borde" data-rec-pend="${d.id}">Volver a pendiente</button>` : `<button class="btn mini" data-rec-ok="${d.id}">✓ Revisado</button>`}
         <button class="btn mini peligro" data-rec-borrar="${d.id}">Borrar</button></td></tr>`).join('')}
-    </tbody></table></div>` : `<p class="suave">${f.estado === 'pendientes' ? 'No hay documentos pendientes de revisar. 👍' : 'No hay documentos.'}</p>`;
+    </tbody></table></div>` : `<p class="suave">${f.estado === 'pendientes' ? 'No hay documentos pendientes de revisar.' : 'No hay documentos.'}</p>`;
   const porId = (id) => datos.find((x) => x.id === id);
   $('#fr-res').onclick = async (e) => {
     const v = e.target.closest('[data-rec-ver]'), ok = e.target.closest('[data-rec-ok]'), pe = e.target.closest('[data-rec-pend]'), bo = e.target.closest('[data-rec-borrar]');
@@ -1949,8 +1965,8 @@ async function listarNominas(f) {
   const conNomina = new Set(data.map((n) => n.usuario_id));
   const faltan = trabajadoresEmpresa().filter((p) => p.activo && !conNomina.has(p.id));
   $('#fn-lista').innerHTML = (data.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Publicada</th><th>Abierta por el trabajador</th><th></th></tr></thead><tbody>
-    ${data.sort((a, b) => nomTrab(a.usuario_id).localeCompare(nomTrab(b.usuario_id))).map((n) => `<tr><td>${esc(nomTrab(n.usuario_id))}</td><td>${new Date(n.subido).toLocaleString('es-ES')}</td>
-      <td>${n.visto ? '<span class="chip verde">' + new Date(n.visto).toLocaleString('es-ES') + '</span>' : '<span class="chip">No</span>'}</td>
+    ${data.sort((a, b) => nomTrab(a.usuario_id).localeCompare(nomTrab(b.usuario_id))).map((n) => `<tr><td>${esc(nomTrab(n.usuario_id))}</td><td>${fmtFechaHora(n.subido)}</td>
+      <td>${n.visto ? '<span class="chip verde">' + fmtFechaHora(n.visto) + '</span>' : '<span class="chip">No</span>'}</td>
       <td class="acc"><button class="btn mini borde" data-ver="${esc(n.ruta)}">Ver</button><button class="btn mini peligro" data-borrar="${n.id}" data-ruta="${esc(n.ruta)}">Borrar</button></td></tr>`).join('')}
     </tbody></table>` : '<div class="vacio">No hay nóminas publicadas para este mes</div>')
     + (faltan.length ? `<div class="aviso" style="margin-top:.8rem">Sin nómina este mes: ${faltan.map((p) => esc(p.nombre)).join(', ')}</div>` : '');
@@ -2034,29 +2050,29 @@ async function verTrabajadores() {
   await recargarBase();
   const trab = A.perfiles.filter((p) => p.rol !== 'admin');
   const soloEmp = A.verTodos ? trab : trab.filter((p) => A.empleos.some((e) => e.usuario_id === p.id && e.empresa_id === A.empresaId) || !A.empleos.some((e) => e.usuario_id === p.id));
-  const grupos = [...new Set(soloEmp.map((p) => p.grupo).filter(Boolean))].sort();
+  const grupos = [...new Set(soloEmp.map(grupoVisible).filter(Boolean))].sort();
   if (A.filtGrupo && !grupos.includes(A.filtGrupo)) A.filtGrupo = '';
   const lista = soloEmp.filter((p) => !A.filtGrupo || p.grupo === A.filtGrupo)
-    .sort((a, b) => (a.grupo || '').localeCompare(b.grupo || '') || ((b.rol_cuadrilla === 'encargado') - (a.rol_cuadrilla === 'encargado')) || (a.nombre || a.email || '').localeCompare(b.nombre || b.email || ''));
+    .sort((a, b) => (esIndividual(a) - esIndividual(b)) || grupoVisible(a).localeCompare(grupoVisible(b)) || ((b.rol_cuadrilla === 'encargado') - (a.rol_cuadrilla === 'encargado')) || (a.nombre || a.email || '').localeCompare(b.nombre || b.email || ''));
   const empresasDe = (p) => A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ');
   $('#sec').innerHTML = `
-    ${trab.some((p) => p.foto_pendiente_ruta) ? `<div class="aviso fila" style="justify-content:space-between">📷 Hay ${trab.filter((p) => p.foto_pendiente_ruta).length} foto(s) de ficha enviadas por trabajadores pendientes de validar.
+    ${trab.some((p) => p.foto_pendiente_ruta) ? `<div class="aviso fila" style="justify-content:space-between">${ic('camara')} Hay ${trab.filter((p) => p.foto_pendiente_ruta).length} foto(s) de ficha enviadas por trabajadores pendientes de validar.
       <button class="btn mini ambar" data-validar-fotos>Revisar fotos</button></div>` : ''}
-    <div class="fila" style="justify-content:space-between;margin:.2rem 0 .6rem;flex-wrap:wrap;gap:.6rem"><h2 style="margin:0">👷 Trabajadores <span class="suave peq">(${lista.length})</span></h2>
+    <div class="fila" style="justify-content:space-between;margin:.2rem 0 .6rem;flex-wrap:wrap;gap:.6rem"><span class="suave peq">${lista.length} trabajador${lista.length === 1 ? '' : 'es'}</span>
       <div class="fila" style="gap:.6rem;flex-wrap:wrap"><input id="ft-buscar" placeholder="Buscar por nombre, NIF, ref…" style="width:260px;min-height:38px">
       <select id="ft-grupo" style="width:auto;min-height:38px"><option value="">Todos los grupos</option>${grupos.map((g) => `<option ${g === A.filtGrupo ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
       <button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div></div>
     <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Correo de acceso</th><th>Grupo</th><th>Rol</th><th>Empresa</th><th>Puesto</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${lista.map((p) => `<tr data-q="${esc(norm([p.ref, p.nombre, p.email, p.dni, p.telefono, p.grupo].join(' ')))}"" data-editar="${p.id}" style="cursor:pointer">
+    ${lista.map((p) => `<tr data-q="${esc(norm([p.ref, p.nombre, p.email, p.dni, p.telefono, grupoVisible(p)].join(' ')))}"" data-editar="${p.id}" style="cursor:pointer">
       <td>${esc(p.ref || '')}</td><td><b>${esc(p.nombre || '—')}</b></td><td>${esc(p.dni || '')}</td><td style="white-space:nowrap">${esc(p.telefono || '')}</td><td>${p.email ? esc(p.email) + (p.acceso === false ? ' <span class="chip rojo">acceso desactivado</span>' : '') : '<span class="chip">sin acceso</span>'}</td>
-      <td class="peq" style="white-space:nowrap">${esc(p.grupo || '')}</td>
-      <td class="peq">${p.rol_cuadrilla === 'encargado' ? '<span class="chip azul">👷 Encargado</span>' : p.rol_cuadrilla === 'sin_rol' ? '<span class="chip">Sin rol</span>' : ''}</td>
+      <td class="peq" style="white-space:nowrap">${esc(grupoVisible(p))}</td>
+      <td class="peq">${p.rol_cuadrilla === 'encargado' ? '<span class="chip azul">' + ic('personas') + ' Encargado</span>' : p.rol_cuadrilla === 'sin_rol' ? '<span class="chip">Sin rol</span>' : ''}</td>
       <td class="peq">${empresasDe(p) || '<span class="chip rojo">ninguna</span>'}</td>
-      <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && '🚜 Tractorista', p.puede_peon && '🌱 Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
+      <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && ic('tractor') + ' Tractorista', p.puede_peon && ic('brote') + ' Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
-        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">⛽</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>📷 Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">📷</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
-      <td style="text-align:right"><button class="btn mini borde">Editar</button></td></tr>`).join('') || '<tr><td colspan="11" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
+        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">' + ic('gasoil') + '</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>' + ic('camara') + ' Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">' + ic('camara') + '</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
+      <td style="text-align:right">${accionesIc('data-ed-trab', `data-eliminar-trab="${p.id}"`)}</td></tr>`).join('') || '<tr><td colspan="11" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
     </tbody></table></div>
     <p class="suave peq">Si un trabajador se registra por su cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
   $('#ft-buscar').oninput = (e) => { const q = norm(e.target.value); $$('#ft-tabla tbody tr[data-q]').forEach((tr) => { tr.style.display = tr.dataset.q.includes(q) ? '' : 'none'; }); };
@@ -2065,6 +2081,8 @@ async function verTrabajadores() {
   $('#ft-alta').onclick = () => fichaTrabajador(null);
   $('#ft-tabla').onclick = (e) => {
     if (e.target.closest('[data-validar-fotos]')) return;
+    const del = e.target.closest('[data-eliminar-trab]');
+    if (del) { const p = A.perfiles.find((x) => x.id === del.dataset.eliminarTrab); if (p) eliminarCuenta(p, verTrabajadores); return; }
     const tr = e.target.closest('[data-editar]'); if (tr) fichaTrabajador(A.perfiles.find((p) => p.id === tr.dataset.editar));
   };
 }
@@ -2080,10 +2098,13 @@ async function verAdmins() {
     <div class="scroll"><table class="t" id="fa-tabla"><thead><tr><th>Nombre</th><th>Correo de acceso</th><th>Estado</th><th></th></tr></thead><tbody>
       ${admins.map((p) => `<tr><td><b>ADMIN</b>${p.id === A.yo ? ' <span class="chip azul">tú</span>' : ''}</td><td>${esc(p.email || '')}</td>
         <td>${p.activo ? '<span class="chip verde">Activa</span>' : '<span class="chip rojo">Desactivada</span>'}</td>
-        <td style="text-align:right"><button class="btn mini borde" data-editar-admin="${p.id}">Editar</button></td></tr>`).join('')}
+        <td style="text-align:right">${accionesIc(`data-editar-admin="${p.id}"`, p.id === A.yo ? '' : `data-eliminar-admin="${p.id}"`)}</td></tr>`).join('')}
     </tbody></table></div>`;
   $('#fa-alta').onclick = () => fichaAdmin(null);
-  $('#fa-tabla').onclick = (e) => { const b = e.target.closest('[data-editar-admin]'); if (b) fichaAdmin(A.perfiles.find((p) => p.id === b.dataset.editarAdmin)); };
+  $('#fa-tabla').onclick = (e) => {
+    const d = e.target.closest('[data-eliminar-admin]'); if (d) return eliminarCuenta(A.perfiles.find((p) => p.id === d.dataset.eliminarAdmin), verAdmins);
+    const b = e.target.closest('[data-editar-admin]'); if (b) fichaAdmin(A.perfiles.find((p) => p.id === b.dataset.editarAdmin));
+  };
 }
 // Eliminar por completo (ficha, cuenta y todos sus registros)
 async function eliminarCuenta(p, despues) {
@@ -2106,7 +2127,7 @@ async function validarFotos() {
     <div id="vf-lista">${pend.length ? '' : '<div class="vacio">No hay fotos pendientes</div>'}</div>`);
   for (const p of pend) {
     const div = document.createElement('div'); div.className = 'card'; div.dataset.uid = p.id;
-    div.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(p.nombre)}</b><span class="suave peq">Enviada ${p.foto_pendiente_fecha ? new Date(p.foto_pendiente_fecha).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span></div>
+    div.innerHTML = `<div class="fila" style="justify-content:space-between;flex-wrap:wrap"><b>${esc(p.nombre)}</b><span class="suave peq">Enviada ${p.foto_pendiente_fecha ? fmtFechaHora(p.foto_pendiente_fecha) : ''}</span></div>
       <div class="grid2" style="margin:.7rem 0"><div><b class="peq">Foto enviada</b><div data-img="nueva">${cargando()}</div></div>
         <div><b class="peq">Foto de ficha actual</b><div data-img="actual">${p.foto_ref_ruta ? cargando() : '<p class="suave peq">No tiene</p>'}</div></div></div>
       <div class="fila"><button class="btn mini" data-vf-ok>✓ Validar</button><button class="btn mini peligro" data-vf-no>✗ Rechazar</button></div>`;
@@ -2194,20 +2215,20 @@ function fichaTrabajador(p) {
       <div>
         <div class="ficha-foto" id="ft-ref-caja"><span>Sin foto de ficha</span></div>
         <div class="ficha-foto-acc fila" style="justify-content:space-between;margin-top:.5rem">
-          <label class="btn mini borde" style="cursor:pointer">📷 ${p?.foto_ref_ruta ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" capture="user" id="ft-ref-file" hidden></label>
-          ${p?.foto_ref_ruta ? '<button type="button" class="btn mini borde" id="ft-ref-quitar" title="Quitar la foto de ficha">🗑 Quitar</button>' : ''}
+          <label class="btn mini borde" style="cursor:pointer">${ic('camara')} ${p?.foto_ref_ruta ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" capture="user" id="ft-ref-file" hidden></label>
+          ${p?.foto_ref_ruta ? '<button type="button" class="btn mini borde" id="ft-ref-quitar" title="Quitar la foto de ficha">' + ic('papelera') + ' Quitar</button>' : ''}
         </div>
         <div id="ft-ref-estado" class="peq suave" style="margin-top:.4rem">Foto de frente, con buena luz, sin gafas de sol ni gorra. Se usa para comprobar la cara al fichar.</div>
         <label class="interruptor">Puede fichar <input type="checkbox" name="activo" ${p?.activo !== false ? 'checked' : ''}></label>
-        <label class="interruptor">⛽ Usa el apartado de gasoil <input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''}></label>
-        ${p ? '<button type="button" class="btn bloque peligro" id="ft-eliminar" style="margin-top:1.4rem">🗑 Eliminar trabajador</button>' : ''}
+        <label class="interruptor"><span>${ic('gasoil')}Usa el apartado de gasoil</span> <input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''}></label>
+        ${p ? '<button type="button" class="btn bloque peligro" id="ft-eliminar" style="margin-top:1.4rem">' + ic('papelera') + ' Eliminar trabajador</button>' : ''}
       </div>
       <div>
         <div class="tc c3">
           ${celda('Nombre y apellido', `<input name="nombre" required placeholder="APELLIDOS, NOMBRE" value="${esc(p?.nombre_nomina || p?.nombre || '')}" style="text-transform:uppercase">`, true)}
           ${celda('Empresas', A.empresas.map((e) => `<label class="chipsel"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''}>${esc(e.nombre)}</label>`).join(''), true)}
-          ${celda('Puesto de trabajo', `<label class="chipsel"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''}>🚜 Tractorista</label>
-            <label class="chipsel"><input type="checkbox" name="puede_peon" ${p?.puede_peon ? 'checked' : ''}>🌱 Peón agrícola</label>`)}
+          ${celda('Puesto de trabajo', `<label class="chipsel"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''}>${ic('tractor')} Tractorista</label>
+            <label class="chipsel"><input type="checkbox" name="puede_peon" ${p?.puede_peon ? 'checked' : ''}>${ic('brote')} Peón agrícola</label>`)}
         </div>
 
         <h3 class="bloque-tit">Permisos o accesos</h3>
@@ -2228,8 +2249,8 @@ function fichaTrabajador(p) {
         <h3 class="bloque-tit">Recursos humanos</h3>
         <div class="tc c2">
           ${celda('Identificador', `<input name="ref" value="${esc(p?.ref || '')}" placeholder="Nº de trabajador">`)}
-          ${celda('Grupo', `<input name="grupo" list="ft-grupos" value="${esc(p?.grupo || '')}" placeholder="Vacío = él mismo (*APELLIDOS, NOMBRE)" style="text-transform:uppercase">
-            <datalist id="ft-grupos">${[...new Set(A.perfiles.map((x) => x.grupo).filter(Boolean))].sort().map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`)}
+          ${celda('Grupo', `<input name="grupo" list="ft-grupos" value="${esc(p ? grupoVisible(p) : '')}" placeholder="Vacío si no es de una cuadrilla" style="text-transform:uppercase">
+            <datalist id="ft-grupos">${[...new Set(A.perfiles.map(grupoVisible).filter(Boolean))].sort().map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`)}
         </div>
 
         <div class="fila" style="gap:.6rem;margin-top:1.4rem"><button class="btn" type="submit">${p ? 'Guardar cambios' : 'Crear trabajador'}</button>
@@ -2267,7 +2288,7 @@ function fichaTrabajador(p) {
       const a = await analizarCara(await imagenDesdeBlob(blob));
       if (!a.caras) { est.innerHTML = '<span style="color:var(--rojo)">✗ No se detecta ninguna cara. Usa otra foto más de frente y con más luz.</span>'; return; }
       ref.nueva = { blob, descriptor: a.descriptor }; ref.quitar = false;
-      est.innerHTML = a.caras > 1 ? '<span style="color:var(--ambar)">⚠ Hay varias caras; se usará la más grande. Mejor una foto en la que salga solo él.</span>'
+      est.innerHTML = a.caras > 1 ? '<span style="color:var(--ambar)">' + ic('alerta') + ' Hay varias caras; se usará la más grande. Mejor una foto en la que salga solo él.</span>'
         : '<span style="color:var(--verde)">✓ Cara detectada. Se guardará al pulsar «Guardar».</span>';
     } catch (x) { est.innerHTML = `<span style="color:var(--rojo)">No se pudo cargar el reconocimiento facial (${esc(msgError(x))}). Comprueba la conexión a internet.</span>`; }
   };
@@ -2352,10 +2373,10 @@ function fichaAdmin(p) {
     <p class="suave peq" style="margin-top:0">Las cuentas de administración se llaman <b>ADMIN</b> y no llevan datos personales. Entran en el panel de administración.</p>
     <label class="campo"><span>Correo de acceso</span><input type="email" name="email" required value="${esc(p?.email || '')}"></label>
     <label class="campo"><span>Contraseña</span><div class="fila" style="gap:.4rem"><input name="password" minlength="8" style="flex:1"
-      ${p ? 'placeholder="Déjala vacía para no cambiarla"' : `required value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="fa-generar">🎲</button></div></label>
+      ${p ? 'placeholder="Déjala vacía para no cambiarla"' : `required value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="fa-generar" title="Generar contraseña">${ic('recargar')}</button></div></label>
     ${p && !yo ? `<label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p.activo ? 'selected' : ''}>Activa</option><option value="false" ${!p.activo ? 'selected' : ''}>Desactivada (no puede entrar)</option></select></label>` : ''}
     <button class="btn bloque">${p ? 'Guardar' : 'Crear cuenta'}</button>
-    ${p && !yo ? '<button type="button" class="btn bloque peligro" id="fa-eliminar" style="margin-top:.5rem">🗑 Eliminar esta cuenta</button>' : ''}</form>`);
+    ${p && !yo ? '<button type="button" class="btn bloque peligro" id="fa-eliminar" style="margin-top:.5rem">' + ic('papelera') + ' Eliminar esta cuenta</button>' : ''}</form>`);
   const f = $('#f-admin');
   if ($('#fa-eliminar')) $('#fa-eliminar').onclick = () => { cerrar(); eliminarCuenta(p, verAdmins); };
   $('#fa-generar').onclick = () => { f.password.value = claveAleatoria(); };
@@ -2416,7 +2437,7 @@ async function verCatalogos(cat) {
     : tipo === 'cliente' ? esc(clientes.find((c) => c.id === r[k])?.nombre || '') : tipo === 'num' ? fmtNum(r[k], 6) : esc(r[k] ?? '');
   $('#fc-tabla').innerHTML = data.length ? `<div class="scroll"><table class="t"><thead><tr>${def.campos.map((c) => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
     ${data.map((r) => `<tr data-q="${esc(norm(def.campos.filter((c) => c[2] !== 'logo').map((c) => c[2] === 'cliente' ? clientes.find((x) => x.id === r[c[0]])?.nombre : r[c[0]]).join(' ')))}">${def.campos.map((c) => `<td>${val(r, c)}</td>`).join('')}
-      <td class="acc"><button class="btn mini borde" data-ed="${r.id}">Editar</button><button class="btn mini peligro" data-del="${r.id}">Borrar</button></td></tr>`).join('')}</tbody></table></div>`
+      <td style="text-align:right">${accionesIc(`data-ed="${r.id}"`, `data-del="${r.id}"`)}</td></tr>`).join('')}</tbody></table></div>`
     : '<div class="vacio">Todavía no hay registros</div>';
   $('#fc-buscar').oninput = (e) => { const s = norm(e.target.value); $$('#fc-tabla tbody tr').forEach((tr) => { tr.style.display = tr.dataset.q.includes(s) ? '' : 'none'; }); };
 
@@ -2426,7 +2447,7 @@ async function verCatalogos(cat) {
       : tipo?.startsWith('sel:') ? `<label class="campo"><span>${l}</span><select name="${k}" required>${tipo.slice(4).split('|').map((o) => `<option ${o === r[k] ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`
       : tipo === 'logo' ? `<div class="campo"><span class="suave peq" style="font-weight:700">${l} <span style="font-weight:400">(se ve en la app al elegir la empresa)</span></span>
           <div class="fila" style="gap:.8rem;margin-top:.35rem;align-items:center"><div id="lg-caja" style="width:220px;height:90px;border:1px dashed var(--borde);border-radius:10px;display:grid;place-items:center;background:#fff;padding:.4rem">${r[k] ? `<img src="${r[k]}" style="max-width:100%;max-height:100%">` : '<span class="suave peq">Sin logotipo</span>'}</div>
-          <div><label class="btn mini borde" style="cursor:pointer">🖼 Elegir imagen<input type="file" accept="image/*" id="lg-file" hidden></label>
+          <div><label class="btn mini borde" style="cursor:pointer">${ic('imagen')} Elegir imagen<input type="file" accept="image/*" id="lg-file" hidden></label>
           <button type="button" class="enlace peq" id="lg-quitar" style="color:var(--rojo)">Quitar</button></div></div>
           <input type="hidden" name="${k}" value="${esc(r[k] || '')}"><div id="lg-estado" class="peq suave" style="margin-top:.3rem">PNG o JPG. Se recortan solos los márgenes blancos.</div></div>`
       : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos (tractorista y peón)</option>${['TRACTORISTA', 'PEON AGRICOLA'].map((o) => `<option value="${o}" ${o === r[k] ? 'selected' : ''}>${nomPT(o)}</option>`).join('')}</select></label>`
@@ -2534,7 +2555,7 @@ async function verImportar() {
       <div class="card"><h3>1. Rellena la plantilla</h3>
         <p class="suave peq">Una hoja por cada tipo de dato: Empresas, Clientes, Fincas, Tareas, Máquinas, Contadores y Trabajadores. Las columnas con * son obligatorias.
         La fila que empieza por «Ej.:» es un ejemplo y no se importa. Lo que ya exista (mismo nombre en la misma empresa, o mismo correo) no se duplica.</p>
-        <button class="btn mini sec" id="im-plantilla">⬇ Descargar plantilla vacía</button></div>
+        <button class="btn mini sec" id="im-plantilla">${ic('importar')} Descargar plantilla vacía</button></div>
       <div class="card"><h3>2. Sube el Excel relleno</h3>
         <input type="file" accept=".xlsx,.xls,.xlsm" id="im-file">
         <p class="suave peq">Antes de importar se muestra un resumen para revisarlo.</p></div>
@@ -2812,17 +2833,13 @@ async function ejecutarImportacion(P, total) {
   } catch (x) { fallos.push(msgError(x)); }
   avance('Importación terminada.');
   await recargarBase();
-  const url = location.href.split('#')[0].replace(/admin\.html$/, '');
   $('#im-res').insertAdjacentHTML('beforeend', `
     <div class="aviso ${fallos.length ? '' : 'verde'}" style="margin-top:1rem"><b>Importación terminada.</b>
       ${fallos.length ? `<br>Incidencias:<ul style="margin:.3rem 0 0;padding-left:1.2rem">${fallos.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : 'Todo se ha creado correctamente.'}</div>
     ${creds.length ? `<div class="card"><h3>Accesos de los ${creds.length} trabajador(es) creados</h3>
-      <p class="suave peq">Entrega a cada uno su usuario y contraseña (podrán cambiarla en «Mi cuenta»). Esta lista no se vuelve a mostrar: descárgala ahora y bórrala cuando la hayas repartido.</p>
-      <button class="btn mini" id="im-creds">⬇ Descargar accesos (CSV)</button>
+      <p class="suave peq">Entrega a cada uno su usuario y contraseña (podrán cambiarla en «Mi cuenta»). Esta lista no se vuelve a mostrar: anota o fotografía los accesos ahora.</p>
       <table class="t" style="margin-top:.6rem"><thead><tr><th>Trabajador</th><th>Usuario</th><th>Contraseña</th></tr></thead><tbody>
       ${creds.map((t) => `<tr><td>${esc(t.nombre)}</td><td>${esc(t.email)}</td><td><code>${esc(t.password)}</code></td></tr>`).join('')}</tbody></table></div>` : ''}`);
-  if (creds.length) $('#im-creds').onclick = () => descargarCSV(`accesos-trabajadores-${hoyISO()}.csv`,
-    [['Trabajador', 'Usuario (correo)', 'Contraseña inicial', 'Dirección de la app'], ...creds.map((t) => [t.nombre, t.email, t.password, url])]);
 }
 
 window.__abrirAdmin = arrancar;
@@ -2869,7 +2886,7 @@ async function verConsentimiento() {
         const ok = f && act && f.version === act.version;
         const estado = !f ? '<span class="chip rojo">Pendiente</span>' : ok ? '<span class="chip verde">Firmado</span>' : `<span class="chip ambar">Firmó la v${f.version}</span>`;
         const quien = f && f.recogido_por && f.recogido_por !== p.id ? esc(nomTrab(f.recogido_por)) : (f ? 'El propio trabajador' : '');
-        return `<tr><td>${esc(p.nombre)}</td><td class="peq">${esc(p.grupo || '')}</td><td>${estado}</td><td>${f ? fmtFechaHora(f.firmado) : ''}</td>
+        return `<tr><td>${esc(p.nombre)}</td><td class="peq">${esc(grupoVisible(p))}</td><td>${estado}</td><td>${f ? fmtFechaHora(f.firmado) : ''}</td>
           <td>${f ? (f.acepta_biometria ? 'Aceptado' : '<span class="suave">No aceptado</span>') : ''}</td><td class="peq">${quien}</td>
           <td>${f ? `<button type="button" class="btn mini" data-ct-pdf="${f.id}">PDF</button>` : ''}</td></tr>`;
       }).join('') || '<tr><td colspan="7" class="vacio">Nadie en este filtro</td></tr>';
@@ -2891,7 +2908,6 @@ async function verConsentimiento() {
     toast('Nueva versión guardada'); verConsentimiento();
   });
 }
-const fmtFechaHora = (d) => new Date(d).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
 
 // PDF del documento firmado: texto completo con los datos rellenos, opciones marcadas y la firma
 async function consentimientoPDF(id, textos) {
@@ -2900,7 +2916,7 @@ async function consentimientoPDF(id, textos) {
   const tx = textos.find((x) => x.version === c.version) || {};
   const perfil = A.perfiles.find((p) => p.id === c.usuario_id) || {};
   const emps = A.empleos.filter((e) => e.usuario_id === c.usuario_id).map((e) => A.empresas.find((x) => x.id === e.empresa_id)).filter(Boolean);
-  const cuando = new Date(c.firmado).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+  const cuando = fmtFechaHora(c.firmado);
   const texto = String(tx.texto || '').replaceAll('{EMPRESA}', emps.map((e) => `${e.nombre}${e.cif ? ' (CIF ' + e.cif + ')' : ''}`).join(' y '))
     .replaceAll('{TRABAJADOR}', c.nombre || perfil.nombre || '').replaceAll('{DNI}', c.dni || perfil.dni || '—').replaceAll('{FECHA}', cuando);
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib || await cargarPdfLib();
@@ -2979,7 +2995,7 @@ async function verAlbaranes() {
       <label>Nº albarán<input id="fa-buscar" value="${esc(f.buscar)}" placeholder="Buscar…" style="max-width:140px"></label>
       <button class="btn mini" id="fa-ver">Consultar</button>
       <span class="crecer"></span>
-      <button type="button" class="btn mini" id="fa-imp-btn">📥 Importar albaranes (PDF)</button><input type="file" id="fa-importar" accept="application/pdf,.pdf" multiple style="display:none">
+      <button type="button" class="btn mini" id="fa-imp-btn">${ic('importar')} Importar albaranes (PDF)</button><input type="file" id="fa-importar" accept="application/pdf,.pdf" multiple style="display:none">
     </div>
     <div id="fa-cuenta"></div><div id="fa-res">${cargando()}</div>`;
   $('#fa-ver').onclick = () => { Object.assign(f, { desde: $('#fa-desde').value, hasta: $('#fa-hasta').value, cliente: $('#fa-cli').value, estado: $('#fa-est').value, buscar: $('#fa-buscar').value.trim() }); verAlbaranes(); };
@@ -3051,17 +3067,17 @@ function pintarAlbaranes() {
       <td><b>${esc(a.numero)}</b></td>
       <td>${esc(nomCli(a, clientes))}${!a.cliente_id ? ' <span class="chip ambar" title="No está en el catálogo de clientes">?</span>' : ''}</td>
       <td><div class="estados-alb">${ESTADOS_ALB.map(([k, t, c]) => `<label class="est-alb ${c} ${a.estado === k ? 'activo' : ''}"><input type="radio" name="est-${a.id}" value="${k}" data-estado ${a.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
-        ${a.estado === 'firmado' && a.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">✍ Firmado por <b>${esc(a.firma_nombre || '')}</b> el ${new Date(a.firmado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div>` : ''}
-        ${a.estado === 'rechazado' && a.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">✋ ${a.firma_nombre ? esc(a.firma_nombre) + ': ' : ''}${esc(a.rechazo_motivo)}</div>` : ''}
+        ${a.estado === 'firmado' && a.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(a.firma_nombre || '')}</b> el ${fmtFechaHora(a.firmado_en)}</div>` : ''}
+        ${a.estado === 'rechazado' && a.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">${ic('alerta')} ${a.firma_nombre ? esc(a.firma_nombre) + ': ' : ''}${esc(a.rechazo_motivo)}</div>` : ''}
         ${a.estado === 'enviado' ? '<div class="peq suave" style="margin-top:.25rem">Esperando la firma del cliente</div>' : ''}</td>
-      <td class="peq">${a.enviado ? new Date(a.enviado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '<span class="suave">—</span>'}</td>
+      <td class="peq">${a.enviado ? fmtFechaHora(a.enviado) : '<span class="suave">—</span>'}</td>
       <td class="peq" style="max-width:210px;word-break:break-word">${celdaCorreo(a, clientes)}</td>
       <td style="white-space:nowrap">
-        <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán original">👁</button>
+        <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán original">${ic('ojo')}</button>
         <button type="button" class="btn mini wa" data-alb-wa title="Enviar al cliente por WhatsApp para que lo firme">WhatsApp</button>
-        ${a.ruta_firmado ? '<button type="button" class="btn mini sec" data-alb-verfirm title="Ver el albarán firmado">✍</button>' : ''}
-        ${a.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el albarán firmado en papel (PDF o foto)">⬆ Firmado<input type="file" data-alb-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
-        <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">🗑</button></td></tr>`).join('')}
+        ${a.ruta_firmado ? '<button type="button" class="btn mini sec" data-alb-verfirm title="Ver el albarán firmado">' + ic('firma') + '</button>' : ''}
+        ${a.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el albarán firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-alb-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
+        <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`).join('')}
     </tbody></table></div>`
     : '<div class="vacio">No hay albaranes con estos filtros. Pulsa «Importar albaranes (PDF)» para añadirlos.</div>';
   const tab = $('#fa-tabla'); if (!tab) return;
@@ -3289,13 +3305,13 @@ async function enviarAlbaranWA(a) {
 const correoDe = (a, clientes) => a.email_destino || (clientes.find((c) => c.id === a.cliente_id) || {}).email || '';
 function celdaCorreo(a, clientes) {
   if (a.estado !== 'firmado') return '<span class="suave">—</span>';
-  if (!a.ruta_firmado) return a.firmado_en ? '<span class="suave">Preparando el PDF firmado…</span>' : '<span class="suave">Sin PDF firmado: súbelo con «⬆ Firmado»</span>';
+  if (!a.ruta_firmado) return a.firmado_en ? '<span class="suave">Preparando el PDF firmado…</span>' : '<span class="suave">Sin PDF firmado: súbelo con «Firmado»</span>';
   const dest = correoDe(a, clientes);
-  if (a.email_estado === 'enviado') return `<span style="color:var(--verde-osc)">✓ Enviado</span> a ${esc(a.email_destino || dest)}<div class="suave">${a.email_enviado ? new Date(a.email_enviado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : ''} · <button type="button" class="enlace peq" data-alb-correo>Reenviar</button></div>`;
-  if (a.email_estado === 'error') return `<span style="color:var(--rojo)">⚠ No se pudo enviar</span><div class="suave" title="${esc(a.email_error || '')}">${esc((a.email_error || '').slice(0, 60))}</div><button type="button" class="btn mini borde" data-alb-correo>Reintentar</button>`;
+  if (a.email_estado === 'enviado') return `<span style="color:var(--verde-osc)">✓ Enviado</span> a ${esc(a.email_destino || dest)}<div class="suave">${a.email_enviado ? fmtFechaHora(a.email_enviado) : ''} · <button type="button" class="enlace peq" data-alb-correo>Reenviar</button></div>`;
+  if (a.email_estado === 'error') return `<span style="color:var(--rojo)">${ic('alerta')} No se pudo enviar</span><div class="suave" title="${esc(a.email_error || '')}">${esc((a.email_error || '').slice(0, 60))}</div><button type="button" class="btn mini borde" data-alb-correo>Reintentar</button>`;
   if (a.email_estado === 'pendiente' && dest) return `<span class="chip azul">⏳ Enviando</span><div class="suave">a ${esc(dest)}</div>`;
-  if (a.email_estado === 'pendiente') return '<button type="button" class="btn mini ambar" data-alb-correo title="El cliente no tiene correo: escríbelo para enviárselo">📧 Pendiente de envío</button>';
-  return `<button type="button" class="btn mini borde" data-alb-correo>📧 Enviar por correo</button>`;
+  if (a.email_estado === 'pendiente') return '<button type="button" class="btn mini ambar" data-alb-correo title="El cliente no tiene correo: escríbelo para enviárselo">' + ic('correo') + ' Pendiente de envío</button>';
+  return `<button type="button" class="btn mini borde" data-alb-correo>${ic('correo')} Enviar por correo</button>`;
 }
 function correoAlbaran(a) {
   const cli = A.cliAlb.find((c) => c.id === a.cliente_id) || null;
@@ -3323,7 +3339,7 @@ function correoAlbaran(a) {
   };
 }
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -3547,7 +3563,7 @@ async function comprobarConsentimiento() {
 const textoConsent = (txt, quien) => txt
   .replaceAll('{EMPRESA}', S.empresas.map((e) => `${e.nombre}${e.cif ? ' (CIF ' + e.cif + ')' : ''}`).join(' y '))
   .replaceAll('{TRABAJADOR}', quien.nombre || '').replaceAll('{DNI}', quien.dni || '—')
-  .replaceAll('{FECHA}', new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' }));
+  .replaceAll('{FECHA}', fmtFechaHora(new Date()));
 const firma = { trazos: 0 };
 function abrirConsent(para) {
   if (!S.consentTexto) return;
@@ -3642,7 +3658,7 @@ $('#b-perfil').addEventListener('click', () => {
 function tickReloj() {
   const d = new Date();
   $('#reloj-hora').textContent = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  $('#reloj-fecha').textContent = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#reloj-fecha').textContent = `${d.toLocaleDateString('es-ES', { weekday: 'long' })}, ${fmtFecha(d)}`;
   if (S.vista === 'fichar' && S.perfil) pintarResumen();
 }
 setInterval(tickReloj, 15000); tickReloj();
@@ -4013,7 +4029,7 @@ function pararCamara() { if (C.stream) { C.stream.getTracks().forEach((t) => t.s
 
 function lineasSello() {
   const g = C.geo && !C.geo.error ? `${C.geo.lat.toFixed(5)}, ${C.geo.lng.toFixed(5)} ±${C.geo.precision_m}m` : 'Sin ubicación';
-  return [`${C.tipo.toUpperCase()} · ${C.momento.toLocaleString('es-ES')}`, C.para ? `${C.para.nombre} (fichado por ${S.perfil.nombre})` : S.perfil.nombre, g];
+  return [`${C.tipo.toUpperCase()} · ${fmtFechaHora(C.momento)}`, C.para ? `${C.para.nombre} (fichado por ${S.perfil.nombre})` : S.perfil.nombre, g];
 }
 
 async function fotoLista(blob) {
@@ -4121,7 +4137,7 @@ $('#cam-confirmar').addEventListener('click', async () => {
   } catch (e) {
     if (!esErrorRed(e)) { b.disabled = false; b.textContent = 'Confirmar fichaje'; return toast(msgError(e), 'error', 6000); }
     encolar({ tabla: 'fichajes', bucket: 'fichajes', ruta, foto: await blobADataURL(C.blob),
-      etiqueta: `Fichaje de ${C.tipo}${C.para ? ' de ' + C.para.nombre : ''} ${C.momento.toLocaleString('es-ES')}`, datos: { ...datos, sin_conexion: true } });
+      etiqueta: `Fichaje de ${C.tipo}${C.para ? ' de ' + C.para.nombre : ''} ${fmtFechaHora(C.momento)}`, datos: { ...datos, sin_conexion: true } });
     toast('Sin cobertura: fichaje guardado en el móvil. Se enviará solo.', 'ok', 5000);
   }
   b.textContent = 'Confirmar fichaje';
@@ -4427,7 +4443,7 @@ async function verGasoil() {
     cs.innerHTML = todos.length ? todos.map((s) => `<div class="item">
       <div class="ico" style="background:#fdf0d5;color:#8a5a00"><svg width="22" height="22"><use href="#i-gasoil"/></svg></div>
       <div class="txt"><b>${fmtNum(s.litros)} L · ${esc(s.maquinas?.nombre || nombreDe('maquinas', s.maquina_id))}</b>
-        <span class="suave peq">${new Date(s.momento).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(s.depositos?.nombre || nombreDe('depositos', s.deposito_id))}
+        <span class="suave peq">${fmtFechaHora(s.momento)} · ${esc(s.depositos?.nombre || nombreDe('depositos', s.deposito_id))}
         ${s.lectura_inicial != null ? ` · ${fmtNum(s.lectura_inicial)} → ${fmtNum(s.lectura_final)}` : ''}${s.horas_motor ? ` · ${fmtNum(s.horas_motor, 1)} h` : ''}${s.km ? ` · ${fmtNum(s.km, 0)} km` : ''}</span></div>
       ${s.pendiente ? '<span class="chip azul">Pendiente</span>' : ''}</div>`).join('')
       : '<div class="vacio">Aún no has registrado repostajes</div>';
@@ -4515,10 +4531,10 @@ async function verFirmaAlbaran(token) {
   const { data: a, error } = await sb.rpc('albaran_para_firmar', { p_token: token });
   if (error || !a) { cuerpo.innerHTML = `<div class="aviso rojo">${error ? esc(msgError(error)) : 'Este enlace no es válido. Pida a la empresa que le envíe el albarán de nuevo.'}</div>`; return; }
   $('#fa-cab').innerHTML = `${a.logo ? `<img src="${esc(a.logo)}" alt="">` : ''}<div><h1>${esc(a.empresa)}</h1><p class="sub">${a.cif ? 'CIF ' + esc(a.cif) + ' · ' : ''}Firma de albarán</p></div>`;
-  const fecha = a.fecha ? new Date(a.fecha + 'T12:00').toLocaleDateString('es-ES') : '—';
+  const fecha = a.fecha ? fmtFecha(a.fecha + 'T12:00') : '—';
   const datos = `<div class="fa-datos"><div><span>Albarán nº</span><b>${esc(a.numero)}</b></div><div><span>Fecha</span><b>${fecha}</b></div><div><span>Cliente</span><b>${esc(a.cliente || '—')}</b></div></div>`;
   const hecho = (ico, tit, txt) => { cuerpo.innerHTML = `${datos}<div class="card fa-ok"><div class="ico">${ico}</div><h2>${tit}</h2><p class="suave">${txt}</p></div>`; };
-  if (a.estado === 'firmado') return hecho('✅', 'Albarán firmado', `Firmado${a.firma_nombre ? ' por ' + esc(a.firma_nombre) : ''} el ${new Date(a.firmado_en).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}. Ya lo tenemos registrado, gracias.`);
+  if (a.estado === 'firmado') return hecho('✅', 'Albarán firmado', `Firmado${a.firma_nombre ? ' por ' + esc(a.firma_nombre) : ''} el ${fmtFechaHora(a.firmado_en)}. Ya lo tenemos registrado, gracias.`);
   if (a.estado === 'rechazado') return hecho('✋', 'Albarán no conforme', 'Hemos recibido su disconformidad. Nos pondremos en contacto con usted.');
   if (a.estado === 'anulado') return hecho('🚫', 'Albarán anulado', 'Este albarán ha sido anulado por la empresa. No es necesario firmarlo.');
   if (a.caducado) return hecho('⏱', 'Enlace caducado', 'Pida a la empresa que le envíe el albarán de nuevo.');
@@ -4562,7 +4578,7 @@ async function verFirmaAlbaran(token) {
       const { error: ea } = await sb.rpc('adjuntar_albaran_firmado', { p_token: token });
       if (ea) throw ea;
     } catch (x) { console.warn('PDF firmado: lo generará la oficina', x); }
-    hecho('✅', 'Albarán firmado', `Gracias, ${esc(f.nombre.value.trim())}. La firma se ha registrado el ${new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}. Ya puede cerrar esta página.`);
+    hecho('✅', 'Albarán firmado', `Gracias, ${esc(f.nombre.value.trim())}. La firma se ha registrado el ${fmtFechaHora(new Date())}. Ya puede cerrar esta página.`);
   };
   $('#fa-rechazar').onclick = async () => {
     const f = $('#fa-form'), mot = f.motivo.value.trim();
