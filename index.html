@@ -193,6 +193,20 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 .btn.wa{background:#25d366;color:#fff;border:0;text-decoration:none}
 .btn.wa:hover{background:#1ebe5b}
 
+/* Firma de albarán por el cliente */
+.firma-alb{max-width:760px;margin:0 auto;padding:1rem 1rem 3rem}
+.fa-cab{display:flex;align-items:center;gap:1rem;padding:.4rem 0 1rem;border-bottom:1px solid var(--borde);margin-bottom:1rem}
+.fa-cab img{max-height:56px;max-width:180px;object-fit:contain}
+.fa-cab h1{font-size:1.15rem;margin:0}.fa-cab .sub{margin:0;color:var(--suave);font-size:.85rem}
+.fa-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:1rem}
+.fa-datos div{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:.6rem .8rem}
+.fa-datos span{display:block;font-size:.72rem;color:var(--suave);text-transform:uppercase;letter-spacing:.03em}
+.fa-datos b{font-size:1rem;word-break:break-word}
+.fa-pdf{background:#d9dcd6;border-radius:12px;padding:.6rem;display:flex;flex-direction:column;gap:.6rem;max-height:70vh;overflow:auto;margin-bottom:1rem}
+.fa-pdf canvas{width:100%;height:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);border-radius:4px}
+.fa-ok{text-align:center;padding:2rem 1rem}.fa-ok .ico{font-size:3rem}
+@media (max-width:520px){.fa-datos{grid-template-columns:1fr 1fr}.fa-datos div:last-child{grid-column:1/-1}}
+
 
   html,#adm{background:#eef0ea}
   .adm-cab{position:sticky;top:0;z-index:40;background:var(--verde-osc);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -283,7 +297,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 .est-alb input{width:14px;height:14px;min-height:0;padding:0;margin:0;accent-color:currentColor;flex:none}
 .est-alb.activo{font-weight:700;border-color:currentColor}
 .est-alb.activo.ambar{background:#fff4dc;color:#8a5a00}.est-alb.activo.verde{background:var(--verde-cl);color:var(--verde-osc)}
-.est-alb.activo.rojo{background:var(--rojo-cl);color:var(--rojo)}.est-alb.activo:not(.ambar):not(.verde):not(.rojo){background:#eceeea;color:#333}
+.est-alb.activo.rojo{background:var(--rojo-cl);color:var(--rojo)}.est-alb.activo.azul{background:#e3edfb;color:#1d4f91}.est-alb.activo:not(.ambar):not(.verde):not(.rojo):not(.azul){background:#eceeea;color:#333}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -322,6 +336,14 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
       <code style="font-size:.75rem;word-break:break-all">grep "^ANON_KEY=" ~/supabase-project/.env | cut -d= -f2 | tr -d '\n' | clip.exe</code><br>y pega aquí con Ctrl + V.</p>
     <p class="suave peq" id="config-actual"></p>
   </form>
+</section>
+
+<!-- Firma de albarán por el cliente (enlace de WhatsApp, sin iniciar sesión) -->
+<section id="pant-firmar" class="oculto">
+  <div class="firma-alb">
+    <header class="fa-cab" id="fa-cab"></header>
+    <div id="fa-cuerpo"><div class="vacio"><span class="cargando"></span> Cargando albarán…</div></div>
+  </div>
 </section>
 
 <!-- Acceso -->
@@ -2749,7 +2771,7 @@ async function consentimientoPDF(id, textos) {
 // =====================================================================
 //  ALBARANES: importar PDF, leer nº/fecha/cliente, estado y envío por WhatsApp
 // =====================================================================
-const ESTADOS_ALB = [['pendiente', 'Pendiente', 'ambar'], ['firmado', 'Firmado', 'verde'], ['anulado', 'Anulado', ''], ['rechazado', 'Rechazado', 'rojo']];
+const ESTADOS_ALB = [['pendiente', 'Pendiente', 'ambar'], ['enviado', 'Enviado', 'azul'], ['firmado', 'Firmado', 'verde'], ['anulado', 'Anulado', ''], ['rechazado', 'Rechazado', 'rojo']];
 const nomCli = (a, clientes) => (clientes.find((c) => c.id === a.cliente_id) || {}).nombre || a.cliente_nombre || '—';
 
 async function verAlbaranes() {
@@ -2773,14 +2795,15 @@ async function verAlbaranes() {
   $('#fa-imp-btn').onclick = () => $('#fa-importar').click();
   $('#fa-importar').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importarAlbaranes(fs); };
 
-  let q = sb.from('albaranes').select('*').eq('empresa_id', A.empresaId).order('fecha', { ascending: false }).order('numero', { ascending: false });
+  const COLS = 'id,empresa_id,numero,fecha,cliente_id,cliente_nombre,estado,ruta,nombre_archivo,ruta_firmado,enviado,notas,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo';
+  let q = sb.from('albaranes').select(COLS).eq('empresa_id', A.empresaId).order('fecha', { ascending: false }).order('numero', { ascending: false });
   if (f.desde) q = q.gte('fecha', f.desde);
   if (f.hasta) q = q.lte('fecha', f.hasta);
   if (f.cliente) q = q.eq('cliente_id', f.cliente);
   const { data, error } = await q;
   if (error) throw error;
   // los que no tienen fecha leída también se muestran
-  const { data: sinFecha } = await sb.from('albaranes').select('*').eq('empresa_id', A.empresaId).is('fecha', null);
+  const { data: sinFecha } = await sb.from('albaranes').select(COLS).eq('empresa_id', A.empresaId).is('fecha', null);
   let lista = [...(sinFecha || []), ...(data || [])];
   if (f.cliente) lista = lista.filter((a) => a.cliente_id === f.cliente);
   const cuenta = Object.fromEntries(ESTADOS_ALB.map(([k]) => [k, lista.filter((a) => a.estado === k).length]));
@@ -2789,6 +2812,74 @@ async function verAlbaranes() {
   A.albaranes = lista;
   $('#fa-cuenta').innerHTML = `<div class="fila" style="gap:.4rem;flex-wrap:wrap;margin:.2rem 0 .8rem">${ESTADOS_ALB.map(([k, t, c]) => `<span class="chip ${c}">${t}: <b>${cuenta[k]}</b></span>`).join('')}</div>`;
   pintarAlbaranes();
+  guardarFirmadosPendientes();
+  clearInterval(A.timerAlb);
+  A.timerAlb = setInterval(refrescarAlbaranes, 45000);
+}
+// Cada poco se comprueba si algún cliente ha firmado o rechazado (sin recargar la pantalla)
+async function refrescarAlbaranes() {
+  if (A.sec !== 'albaranes' || !$('#fa-res')) return clearInterval(A.timerAlb);
+  const vivos = (A.albaranes || []).filter((a) => ['pendiente', 'enviado'].includes(a.estado));
+  if (!vivos.length || !$('#m-gen')?.classList.contains('oculto')) return;
+  const { data } = await sb.from('albaranes').select('id,estado,firmado_en,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado').in('id', vivos.map((a) => a.id));
+  let cambio = false;
+  (data || []).forEach((x) => { const a = A.albaranes.find((y) => y.id === x.id); if (a && a.estado !== x.estado) { Object.assign(a, x); cambio = true; } });
+  if (cambio) { pintarAlbaranes(); guardarFirmadosPendientes(); }
+}
+// Albaranes firmados por el cliente desde el enlace: se genera y guarda el PDF firmado automáticamente
+async function guardarFirmadosPendientes() {
+  const pend = (A.albaranes || []).filter((a) => a.estado === 'firmado' && a.firmado_en && !a.ruta_firmado);
+  for (const a of pend) {
+    try { await generarAlbaranFirmado(a); } catch (x) { console.warn('No se pudo generar el PDF firmado de', a.numero, x); }
+  }
+  if (pend.length && A.sec === 'albaranes' && $('#fa-res')) { pintarAlbaranes(); toast(`${pend.length} albarán(es) firmado(s) por el cliente guardado(s)`); }
+}
+async function generarAlbaranFirmado(a) {
+  const { data: f, error } = await sb.from('albaranes').select('firma_img,firma_nombre,firma_dni,firmado_en,firma_dispositivo,firma_token').eq('id', a.id).single();
+  if (error) throw error; if (!f.firma_img) return;
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib || await cargarPdfLib();
+  const orig = await (await fetch(await urlFirmada('albaranes', a.ruta))).arrayBuffer();
+  const doc = await PDFDocument.load(orig, { ignoreEncryption: true });
+  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const t = (x) => String(x ?? '').replace(/[^ -~ -ÿ€–—‘’“”•…]/g, '');
+  const firma = await doc.embedPng(Uint8Array.from(atob(f.firma_img.split(',')[1]), (c) => c.charCodeAt(0)));
+  const cuando = new Date(f.firmado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const VERDE = rgb(0.12, 0.29, 0.16), GRIS = rgb(0.4, 0.43, 0.41);
+  // sello en cada página y recuadro de firma en la última
+  const pags = doc.getPages();
+  pags.forEach((pg) => { const txt = t(`Firmado electrónicamente por ${f.firma_nombre} el ${cuando} · Albarán nº ${a.numero}`); pg.drawText(txt, { x: 18, y: 8, size: 6.5, font: fn, color: GRIS }); });
+  const ult = pags[pags.length - 1], { width: W } = ult.getSize();
+  const bw = 190, bh = 84, bx = W - bw - 24, by = 22;
+  ult.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: rgb(1, 1, 1), borderColor: VERDE, borderWidth: 1, opacity: 0.96 });
+  ult.drawText('Conforme el cliente:', { x: bx + 6, y: by + bh - 11, size: 7.5, font: fb, color: VERDE });
+  const k = Math.min((bw - 12) / firma.width, (bh - 34) / firma.height);
+  ult.drawImage(firma, { x: bx + (bw - firma.width * k) / 2, y: by + 18, width: firma.width * k, height: firma.height * k });
+  ult.drawText(t(`${f.firma_nombre}${f.firma_dni ? ' · ' + f.firma_dni : ''}`).slice(0, 48), { x: bx + 6, y: by + 9, size: 7, font: fn });
+  ult.drawText(t(cuando), { x: bx + 6, y: by + 2, size: 6.5, font: fn, color: GRIS });
+  // hoja de firma con todos los datos
+  const pg = doc.addPage([595.28, 841.89]); let y = 790;
+  const linea = (txt, o = {}) => { pg.drawText(t(txt), { x: 56, y, size: o.size || 10.5, font: o.b ? fb : fn, color: o.color }); y -= (o.size || 10.5) * 1.6; };
+  const emp = A.empresas.find((x) => x.id === a.empresa_id) || {};
+  linea('Hoja de firma del albarán', { size: 16, b: true, color: VERDE }); y -= 6;
+  linea(`Empresa: ${emp.nombre || ''}${emp.cif ? ' (CIF ' + emp.cif + ')' : ''}`);
+  linea(`Albarán nº: ${a.numero}${a.fecha ? '   ·   Fecha: ' + new Date(a.fecha + 'T12:00').toLocaleDateString('es-ES') : ''}`);
+  linea(`Cliente: ${nomCli(a, A.cliAlb || [])}`); y -= 8;
+  linea('El cliente ha revisado el albarán y lo ha firmado de conformidad mediante el enlace recibido por WhatsApp.', { size: 9.5 });
+  y -= 6;
+  linea(`Firmado por: ${f.firma_nombre}${f.firma_dni ? '   ·   DNI: ' + f.firma_dni : ''}`, { b: true });
+  linea(`Fecha y hora: ${new Date(f.firmado_en).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'medium' })}`);
+  const k2 = Math.min(300 / firma.width, 110 / firma.height);
+  pg.drawRectangle({ x: 56, y: y - firma.height * k2 - 8, width: firma.width * k2 + 16, height: firma.height * k2 + 16, borderColor: rgb(0.8, 0.82, 0.8), borderWidth: 0.8 });
+  pg.drawImage(firma, { x: 64, y: y - firma.height * k2, width: firma.width * k2, height: firma.height * k2 }); y -= firma.height * k2 + 30;
+  linea(`Código de verificación: ${f.firma_token}`, { size: 8, color: GRIS });
+  if (f.firma_dispositivo) linea(`Dispositivo: ${f.firma_dispositivo}`.slice(0, 140), { size: 7, color: GRIS });
+  const blob = new Blob([await doc.save()], { type: 'application/pdf' });
+  const ruta = `${a.empresa_id}/firmados/${rutaSegura(a.numero)}-firmado-${Date.now()}.pdf`;
+  const { error: eu } = await sb.storage.from('albaranes').upload(ruta, blob, { contentType: 'application/pdf', upsert: false });
+  if (eu) throw eu;
+  const { error: e2 } = await sb.from('albaranes').update({ ruta_firmado: ruta }).eq('id', a.id).is('ruta_firmado', null);
+  if (e2) throw e2;
+  a.ruta_firmado = ruta;
 }
 
 function pintarAlbaranes() {
@@ -2799,7 +2890,10 @@ function pintarAlbaranes() {
       <td style="white-space:nowrap">${a.fecha ? fmtFechaCorta(a.fecha + 'T12:00') : '<span class="chip ambar">sin fecha</span>'}</td>
       <td><b>${esc(a.numero)}</b></td>
       <td>${esc(nomCli(a, clientes))}${!a.cliente_id ? ' <span class="chip ambar" title="No está en el catálogo de clientes">?</span>' : ''}</td>
-      <td><div class="estados-alb">${ESTADOS_ALB.map(([k, t, c]) => `<label class="est-alb ${c} ${a.estado === k ? 'activo' : ''}"><input type="radio" name="est-${a.id}" value="${k}" data-estado ${a.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div></td>
+      <td><div class="estados-alb">${ESTADOS_ALB.map(([k, t, c]) => `<label class="est-alb ${c} ${a.estado === k ? 'activo' : ''}"><input type="radio" name="est-${a.id}" value="${k}" data-estado ${a.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+        ${a.estado === 'firmado' && a.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">✍ Firmado por <b>${esc(a.firma_nombre || '')}</b> el ${new Date(a.firmado_en).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div>` : ''}
+        ${a.estado === 'rechazado' && a.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">✋ ${a.firma_nombre ? esc(a.firma_nombre) + ': ' : ''}${esc(a.rechazo_motivo)}</div>` : ''}
+        ${a.estado === 'enviado' ? '<div class="peq suave" style="margin-top:.25rem">Esperando la firma del cliente</div>' : ''}</td>
       <td class="peq">${a.enviado ? new Date(a.enviado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '<span class="suave">—</span>'}</td>
       <td style="white-space:nowrap">
         <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán">👁</button>
@@ -2977,46 +3071,51 @@ async function importarAlbaranes(files) {
   };
 }
 
-// --- Envío por WhatsApp al cliente (enlace de descarga válido 30 días) ---
+// --- Envío por WhatsApp al cliente: enlace a la página de firma (válido 30 días) ---
+const urlApp = () => location.href.split('#')[0].split('?')[0];
 async function enviarAlbaranWA(a) {
   const cli = A.cliAlb.find((c) => c.id === a.cliente_id) || null;
   const emp = A.empresas.find((x) => x.id === A.empresaId)?.nombre || '';
+  if (['firmado', 'anulado'].includes(a.estado) && !confirm(`El albarán ${a.numero} está ${a.estado}. ¿Enviarlo de todos modos para que lo firmen otra vez?`)) return;
   modal(`${cabModal(`Enviar albarán ${esc(a.numero)} por WhatsApp`)}
     <label class="campo"><span>Teléfono de WhatsApp de ${esc(cli ? cli.nombre : (a.cliente_nombre || 'el cliente'))}</span>
       <input id="wa-tel" type="tel" value="${esc(cli?.telefono || '')}" placeholder="600 123 456"></label>
     ${cli ? `<label class="peq" style="display:flex;align-items:center;justify-content:flex-start;gap:.5rem;margin:-.3rem 0 .8rem;cursor:pointer"><input type="checkbox" id="wa-guardar" ${cli.telefono ? '' : 'checked'} style="width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:var(--verde)"> Guardar este teléfono en la ficha del cliente</label>` : '<p class="peq suave" style="margin-top:-.3rem">Este albarán no tiene cliente del catálogo: el teléfono no se guardará.</p>'}
-    <label class="campo"><span>Mensaje</span><textarea id="wa-msg" rows="6">Preparando enlace…</textarea></label>
-    <div class="fila" style="gap:.5rem;flex-wrap:wrap"><button type="button" class="btn wa" id="wa-abrir">Abrir WhatsApp</button>
-      <button type="button" class="btn borde oculto" id="wa-compartir">Compartir el PDF…</button></div>
-    <p class="peq suave">El mensaje lleva un enlace para descargar el albarán (caduca en 30 días). Cuando el cliente lo devuelva firmado, súbelo con el botón «⬆ Firmado» de la tabla: el albarán pasará a «Firmado».</p>`);
-  let url = '';
-  try { const { data, error } = await sb.storage.from('albaranes').createSignedUrl(a.ruta, 30 * 86400); if (error) throw error; url = data.signedUrl; }
-  catch (x) { toast('No se ha podido crear el enlace: ' + msgError(x), 'error'); }
-  $('#wa-msg').value = `Hola, le enviamos el albarán nº ${a.numero}${a.fecha ? ` del ${fmtFechaCorta(a.fecha + 'T12:00')}` : ''} de ${emp}.\n\nPuede descargarlo aquí:\n${url}\n\nPor favor, devuélvanoslo firmado por este mismo WhatsApp. Gracias.`;
-  if (navigator.canShare) $('#wa-compartir').classList.remove('oculto');
-  const marcarEnviado = async () => {
-    const enviado = new Date().toISOString();
-    const { error } = await sb.from('albaranes').update({ enviado }).eq('id', a.id);
-    if (!error) { a.enviado = enviado; pintarAlbaranes(); }
-  };
+    <label class="campo"><span>Mensaje</span><textarea id="wa-msg" rows="7">Preparando enlace…</textarea></label>
+    <button type="button" class="btn wa" id="wa-abrir" disabled>Abrir WhatsApp</button>
+    <p class="peq suave">El cliente abre el enlace, ve el albarán y lo firma con el dedo. En cuanto firma, el albarán pasa a <b>Firmado</b> y el PDF firmado se guarda aquí. Hasta entonces aparece como <b>Enviado</b>. El enlace caduca en 30 días.</p>`);
+  // se reutiliza el enlace si sigue vigente; si no, se crea uno nuevo
+  const vigente = a.firma_token && a.firma_caduca && new Date(a.firma_caduca) > new Date(Date.now() + 86400000) && ['pendiente', 'enviado'].includes(a.estado);
+  const token = vigente ? a.firma_token : uuid();
+  const caduca = vigente ? a.firma_caduca : new Date(Date.now() + 30 * 86400000).toISOString();
+  let pdfUrl = null;
+  if (!vigente) {
+    try { const { data, error } = await sb.storage.from('albaranes').createSignedUrl(a.ruta, 30 * 86400); if (error) throw error; pdfUrl = data.signedUrl; }
+    catch (x) { $('#wa-msg').value = ''; return toast('No se ha podido preparar el albarán: ' + msgError(x), 'error', 7000); }
+  }
+  const enlace = `${urlApp()}#firmar=${token}`;
+  $('#wa-msg').value = `Hola, le enviamos el albarán nº ${a.numero}${a.fecha ? ` del ${fmtFechaCorta(a.fecha + 'T12:00')}` : ''} de ${emp}.\n\nPuede revisarlo y firmarlo aquí:\n${enlace}\n\nGracias.`;
+  $('#wa-abrir').disabled = false;
   $('#wa-abrir').onclick = async () => {
     const tel = telefonoWA($('#wa-tel').value);
     if (!tel) return toast('Escribe un teléfono válido (móvil español o con prefijo internacional)', 'error');
+    const msg = $('#wa-msg').value;
+    if (!msg.includes(token)) return toast('El mensaje debe incluir el enlace de firma', 'error');
+    const w = window.open('', '_blank'); // abrir antes de esperar al servidor (bloqueo de ventanas)
+    const cambios = { enviado: new Date().toISOString(), estado: 'enviado' };
+    if (!vigente) Object.assign(cambios, { firma_token: token, firma_caduca: caduca, firma_pdf_url: pdfUrl, firmado_en: null, firma_nombre: null, firma_dni: null, firma_img: null, rechazo_motivo: null });
+    if (a.estado === 'rechazado') Object.assign(cambios, { estado: 'enviado', rechazo_motivo: null, firmado_en: null });
+    if (a.estado === 'firmado') Object.assign(cambios, { ruta_firmado: null, firmado_en: null, firma_img: null });
+    const { error } = await sb.from('albaranes').update(cambios).eq('id', a.id);
+    if (error) { if (w) w.close(); return toast(msgError(error), 'error', 7000); }
     if (cli && $('#wa-guardar')?.checked && $('#wa-tel').value.trim() !== (cli.telefono || '')) {
-      const { error } = await sb.from('clientes').update({ telefono: $('#wa-tel').value.trim() }).eq('id', cli.id);
-      if (!error) cli.telefono = $('#wa-tel').value.trim();
+      const { error: et } = await sb.from('clientes').update({ telefono: $('#wa-tel').value.trim() }).eq('id', cli.id);
+      if (!et) cli.telefono = $('#wa-tel').value.trim();
     }
-    window.open(`https://wa.me/${tel}?text=${encodeURIComponent($('#wa-msg').value)}`, '_blank', 'noopener');
-    await marcarEnviado(); cerrar(); toast('Se ha abierto WhatsApp con el mensaje');
-  };
-  $('#wa-compartir').onclick = async () => {
-    try {
-      const blob = await (await fetch(await urlFirmada('albaranes', a.ruta))).blob();
-      const file = new File([blob], `Albaran_${rutaSegura(a.numero)}.pdf`, { type: 'application/pdf' });
-      if (!navigator.canShare({ files: [file] })) return toast('Este navegador no permite compartir archivos', 'error');
-      await navigator.share({ files: [file], text: `Albarán nº ${a.numero} de ${emp}. Por favor, devuélvanoslo firmado. Gracias.` });
-      await marcarEnviado(); cerrar();
-    } catch (x) { if (x?.name !== 'AbortError') toast(msgError(x), 'error'); }
+    const url = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
+    if (w) w.location = url; else window.open(url, '_blank', 'noopener');
+    Object.assign(a, cambios); delete a.firma_img;
+    cerrar(); pintarAlbaranes(); toast('Se ha abierto WhatsApp. El albarán queda como «Enviado» hasta que el cliente lo firme.');
   };
 }
 </script>
@@ -3032,7 +3131,7 @@ const S = {
 };
 
 // ---------- Pantallas ----------
-const PANTALLAS = ['pant-config', 'pant-login', 'pant-clave', 'pant-inactivo', 'pant-empresa', 'pant-app'];
+const PANTALLAS = ['pant-config', 'pant-login', 'pant-clave', 'pant-inactivo', 'pant-empresa', 'pant-app', 'pant-firmar'];
 function mostrar(id) { PANTALLAS.forEach((p) => $('#' + p).classList.toggle('oculto', p !== id)); }
 function abrirModal(id) { $('#' + id).classList.remove('oculto'); }
 function cerrarModal(id) {
@@ -4203,11 +4302,98 @@ $('#f-salida').addEventListener('submit', async (e) => {
 });
 
 // =====================================================================
+//  FIRMA DE ALBARÁN POR EL CLIENTE (enlace recibido por WhatsApp)
+// =====================================================================
+async function verFirmaAlbaran(token) {
+  mostrar('pant-firmar');
+  document.title = 'Firma de albarán';
+  const cuerpo = $('#fa-cuerpo');
+  const { data: a, error } = await sb.rpc('albaran_para_firmar', { p_token: token });
+  if (error || !a) { cuerpo.innerHTML = `<div class="aviso rojo">${error ? esc(msgError(error)) : 'Este enlace no es válido. Pida a la empresa que le envíe el albarán de nuevo.'}</div>`; return; }
+  $('#fa-cab').innerHTML = `${a.logo ? `<img src="${esc(a.logo)}" alt="">` : ''}<div><h1>${esc(a.empresa)}</h1><p class="sub">${a.cif ? 'CIF ' + esc(a.cif) + ' · ' : ''}Firma de albarán</p></div>`;
+  const fecha = a.fecha ? new Date(a.fecha + 'T12:00').toLocaleDateString('es-ES') : '—';
+  const datos = `<div class="fa-datos"><div><span>Albarán nº</span><b>${esc(a.numero)}</b></div><div><span>Fecha</span><b>${fecha}</b></div><div><span>Cliente</span><b>${esc(a.cliente || '—')}</b></div></div>`;
+  const hecho = (ico, tit, txt) => { cuerpo.innerHTML = `${datos}<div class="card fa-ok"><div class="ico">${ico}</div><h2>${tit}</h2><p class="suave">${txt}</p></div>`; };
+  if (a.estado === 'firmado') return hecho('✅', 'Albarán firmado', `Firmado${a.firma_nombre ? ' por ' + esc(a.firma_nombre) : ''} el ${new Date(a.firmado_en).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}. Ya lo tenemos registrado, gracias.`);
+  if (a.estado === 'rechazado') return hecho('✋', 'Albarán no conforme', 'Hemos recibido su disconformidad. Nos pondremos en contacto con usted.');
+  if (a.estado === 'anulado') return hecho('🚫', 'Albarán anulado', 'Este albarán ha sido anulado por la empresa. No es necesario firmarlo.');
+  if (a.caducado) return hecho('⏱', 'Enlace caducado', 'Pida a la empresa que le envíe el albarán de nuevo.');
+  cuerpo.innerHTML = `${datos}
+    <div class="fa-pdf" id="fa-pdf"><div class="vacio"><span class="cargando"></span> Cargando el documento…</div></div>
+    <p class="peq" style="margin:-.4rem 0 1rem;text-align:right"><a href="${esc(a.pdf_url || '#')}" target="_blank" rel="noopener" id="fa-descargar">Abrir o descargar el PDF</a></p>
+    <form class="card" id="fa-form">
+      <h2 style="margin-top:0">Firma del albarán</h2>
+      <label class="campo"><span>Nombre y apellidos de quien firma</span><input name="nombre" required minlength="3" maxlength="120" autocomplete="name"></label>
+      <label class="campo"><span>DNI (opcional)</span><input name="dni" maxlength="20"></label>
+      <label class="fila consent-check"><input type="checkbox" name="conforme" required> <span>He revisado el albarán y <b>lo firmo de conformidad</b>.</span></label>
+      <div class="fila" style="justify-content:space-between;margin:.6rem 0 .3rem"><b>Firma</b><button type="button" class="enlace peq" id="fa-borrar">Borrar firma</button></div>
+      <canvas id="fa-firma" class="consent-firma" width="900" height="300"></canvas>
+      <p class="suave peq" style="margin:.3rem 0 .8rem">Firme con el dedo (o con el ratón) dentro del recuadro.</p>
+      <button class="btn bloque" type="submit" id="fa-enviar">Firmar albarán</button>
+      <p style="text-align:center;margin:.8rem 0 0"><button type="button" class="enlace peq" id="fa-no">No estoy conforme con este albarán</button></p>
+      <div id="fa-rechazo" class="oculto" style="margin-top:.6rem">
+        <label class="campo"><span>Motivo</span><textarea name="motivo" rows="3" maxlength="500" placeholder="Explique qué no es correcto"></textarea></label>
+        <button type="button" class="btn bloque borde" id="fa-rechazar">Enviar disconformidad</button></div>
+    </form>`;
+  const pad = padFirma($('#fa-firma'));
+  $('#fa-borrar').onclick = pad.limpiar;
+  $('#fa-no').onclick = () => { $('#fa-rechazo').classList.toggle('oculto'); };
+  $('#fa-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, b = $('#fa-enviar');
+    if (!f.conforme.checked) return toast('Marque la casilla de conformidad', 'error');
+    if (!pad.trazos()) return toast('Falta la firma', 'error');
+    b.disabled = true; b.innerHTML = '<span class="cargando"></span>';
+    const { error: ef } = await sb.rpc('firmar_albaran', { p_token: token, p_nombre: f.nombre.value.trim(), p_dni: f.dni.value.trim(), p_firma: pad.png(), p_dispositivo: navigator.userAgent.slice(0, 180) });
+    b.disabled = false; b.textContent = 'Firmar albarán';
+    if (ef) return toast(msgError(ef), 'error', 7000);
+    hecho('✅', 'Albarán firmado', `Gracias, ${esc(f.nombre.value.trim())}. La firma se ha registrado el ${new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}. Ya puede cerrar esta página.`);
+  };
+  $('#fa-rechazar').onclick = async () => {
+    const f = $('#fa-form'), mot = f.motivo.value.trim();
+    if (mot.length < 3) return toast('Indique el motivo', 'error');
+    if (!confirm('¿Enviar que NO está conforme con este albarán?')) return;
+    const { error: er } = await sb.rpc('rechazar_albaran', { p_token: token, p_nombre: f.nombre.value.trim(), p_motivo: mot });
+    if (er) return toast(msgError(er), 'error', 7000);
+    hecho('✋', 'Disconformidad enviada', 'La empresa revisará el albarán y se pondrá en contacto con usted.');
+  };
+  // Vista del PDF
+  try {
+    if (!a.pdf_url) throw new Error('sin enlace');
+    const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs';
+    const doc = await pdfjs.getDocument({ url: a.pdf_url }).promise;
+    const cont = $('#fa-pdf'); cont.innerHTML = '';
+    for (let i = 1; i <= Math.min(doc.numPages, 6); i++) {
+      const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 });
+      const esc2 = Math.min(2.2, (cont.clientWidth * (devicePixelRatio || 1)) / v1.width), vp = pg.getViewport({ scale: esc2 });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; cont.appendChild(c);
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+    if (doc.numPages > 6) cont.insertAdjacentHTML('beforeend', `<p class="peq" style="text-align:center">… ${doc.numPages - 6} página(s) más en el PDF.</p>`);
+  } catch { $('#fa-pdf').innerHTML = '<div class="aviso">No se puede mostrar aquí el documento. Ábralo con el enlace «Abrir o descargar el PDF».</div>'; }
+}
+// Recuadro de firma con el dedo
+function padFirma(c) {
+  const cx = c.getContext('2d'); let pintando = false, n = 0;
+  const limpiar = () => { cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); n = 0; };
+  const pos = (e) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * (c.width / b.width), (e.clientY - b.top) * (c.height / b.height)]; };
+  c.addEventListener('pointerdown', (e) => { pintando = true; c.setPointerCapture(e.pointerId); const [x, y] = pos(e); cx.beginPath(); cx.moveTo(x, y);
+    cx.lineWidth = 4; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#14213d'; n++; e.preventDefault(); });
+  c.addEventListener('pointermove', (e) => { if (!pintando) return; const [x, y] = pos(e); cx.lineTo(x, y); cx.stroke(); e.preventDefault(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => c.addEventListener(ev, () => { pintando = false; }));
+  limpiar();
+  return { limpiar, trazos: () => n, png: () => c.toDataURL('image/png') };
+}
+
+// =====================================================================
 //  ARRANQUE
 // =====================================================================
 
 
+const tokenFirma = (location.hash.match(/firmar=([0-9a-f-]{36})/i) || [])[1];
 if (!configurado()) mostrar('pant-config');
+else if (tokenFirma) verFirmaAlbaran(tokenFirma);
 else {
   let recuperando = /type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange((evento) => {
