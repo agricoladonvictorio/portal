@@ -980,6 +980,7 @@ async function verFichajes() {
       <button class="btn mini" id="ff-ver">Consultar</button>
       <span class="crecer"></span>
       <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
+      <button class="btn mini borde" id="ff-pdf">📄 Informe PDF</button>
       <button class="btn mini borde" id="ff-csv">Exportar CSV</button>
     </div><div id="ff-res">${cargando()}</div><div id="ff-sinfichar" style="margin-top:1rem"></div>`;
   pintarSinFichar();
@@ -1036,6 +1037,12 @@ async function verFichajes() {
     : '<div class="vacio">Sin fichajes en el periodo</div>';
 
   $('#ff-res').onclick = (e) => { const b = e.target.closest('[data-fich]'); if (b) detalleFichaje(datos.find((x) => x.id === b.dataset.fich)); };
+  $('#ff-pdf').onclick = async () => {
+    if (!filas.length) return toast('No hay fichajes con estos filtros', 'error');
+    const b = $('#ff-pdf'); b.disabled = true; b.textContent = 'Generando…';
+    try { await informeFichajesPDF(filas, f); } catch (x) { toast('No se ha podido generar el PDF: ' + msgError(x), 'error', 6000); }
+    b.disabled = false; b.textContent = '📄 Informe PDF';
+  };
   $('#ff-csv').onclick = () => {
     const filasCSV = [['Empresa', 'Trabajador', 'DNI', 'Fecha', 'Entrada', 'Salida', 'Horas tramo', 'Descansos del día (min)', 'Horas netas del día', 'Incidencias']];
     const VER = { fallida: 'cara no coincide', no_comprobada: 'identidad sin comprobar', sin_referencia: 'sin foto en ficha' };
@@ -1213,8 +1220,9 @@ async function verPartes() {
   ]);
 }
 
-// ---------- Informe PDF de partes: fecha, trabajador, cliente, finca, máquina, tarea y horas ----------
-async function informePartesPDF(datos, f, clientes) {
+// ---------- Informes PDF (partes y fichajes): cabecera con logotipo, tabla y total ----------
+// cols: [título, ancho, 'der' para alinear a la derecha]; filas: arrays de textos; total: fila final en negrita
+async function informePDF({ titulo, f, filtros, cols, filas, total, archivo }) {
   const { PDFDocument, StandardFonts, rgb } = window.PDFLib || await cargarPdfLib();
   const doc = await PDFDocument.create();
   const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -1225,7 +1233,6 @@ async function informePartesPDF(datos, f, clientes) {
   const VERDE = rgb(0.12, 0.29, 0.16), GRIS = rgb(0.4, 0.43, 0.41), FONDO = rgb(0.955, 0.962, 0.945), LINEA = rgb(0.86, 0.88, 0.85);
   const W = 841.89, H = 595.28, M = 36;
   const emp = A.empresas.find((x) => x.id === A.empresaId) || {};
-  // logotipo de la empresa (PNG/JPG; otros formatos se pasan a PNG)
   let logo = null;
   if (emp.logo) {
     try {
@@ -1235,62 +1242,94 @@ async function informePartesPDF(datos, f, clientes) {
       logo = /^data:image\/png/.test(url) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
     } catch { logo = null; }
   }
-  const filas = datos.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || nomTrab(a.usuario_id).localeCompare(nomTrab(b.usuario_id)) || String(a.hora_inicio || '').localeCompare(String(b.hora_inicio || '')));
-  const COLS = [['Fecha', 60], ['Trabajador', 150], ['Cliente', 135], ['Finca', 125], ['Máquina', 110], ['Tarea', 140], ['Horas', 50]];
-  const filtros = [f.usuario && `Trabajador: ${nomTrab(f.usuario)}`, f.cliente && `Cliente: ${clientes.find((c) => c.id === f.cliente)?.nombre || ''}`,
-    f.estado && `Estado: ${f.estado}`].filter(Boolean).join('   ·   ');
   const ahora = new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const periodo = t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`);
   let page, y;
-  const nuevaPagina = (conTabla = true) => {
+  const nuevaPagina = () => {
     page = doc.addPage([W, H]); y = H - M;
     let x = M;
     if (logo) { const k = Math.min(130 / logo.width, 44 / logo.height); page.drawImage(logo, { x, y: y - logo.height * k, width: logo.width * k, height: logo.height * k }); x += logo.width * k + 16; }
-    page.drawText('Informe de partes de trabajo', { x, y: y - 16, size: 17, font: fb, color: VERDE });
+    page.drawText(t(titulo), { x, y: y - 16, size: 17, font: fb, color: VERDE });
     page.drawText(t(`${emp.nombre || ''}${emp.cif ? '  ·  CIF ' + emp.cif : ''}`), { x, y: y - 31, size: 9.5, font: fn, color: GRIS });
-    page.drawText(t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`), { x: W - M - fb.widthOfTextAtSize(t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`), 10), y: y - 16, size: 10, font: fb });
+    page.drawText(periodo, { x: W - M - fb.widthOfTextAtSize(periodo, 10), y: y - 16, size: 10, font: fb });
     if (filtros) page.drawText(t(filtros), { x: W - M - fn.widthOfTextAtSize(t(filtros), 8.5), y: y - 30, size: 8.5, font: fn, color: GRIS });
     y -= logo ? 72 : 56;   // la tabla empieza por debajo del logotipo
-    if (!conTabla) { y -= 10; return; }
-    // cabecera de la tabla
     page.drawRectangle({ x: M, y: y - 5, width: W - 2 * M, height: 18, color: VERDE });
     let cx = M + 5;
-    COLS.forEach(([n, w], i) => { const tx = i === COLS.length - 1 ? cx + w - 10 - fb.widthOfTextAtSize(n, 8.5) : cx; page.drawText(n, { x: tx, y, size: 8.5, font: fb, color: rgb(1, 1, 1) }); cx += w; });
+    cols.forEach(([n, w, al]) => { const tx = al === 'der' ? cx + w - 10 - fb.widthOfTextAtSize(t(n), 8.5) : cx; page.drawText(t(n), { x: tx, y, size: 8.5, font: fb, color: rgb(1, 1, 1) }); cx += w; });
     y -= 19;
   };
   const fila = (vals, i, negrita) => {
     if (y < M + 24) nuevaPagina();
     if (i % 2) page.drawRectangle({ x: M, y: y - 4.5, width: W - 2 * M, height: 15, color: FONDO });
     let cx = M + 5;
-    COLS.forEach(([, w], j) => {
+    cols.forEach(([, w, al], j) => {
       const font = negrita ? fb : fn, txt = corta(vals[j], font, 8.5, w - 8);
-      const tx = j === COLS.length - 1 ? cx + w - 10 - font.widthOfTextAtSize(txt, 8.5) : cx;
+      const tx = al === 'der' ? cx + w - 10 - font.widthOfTextAtSize(txt, 8.5) : cx;
       page.drawText(txt, { x: tx, y, size: 8.5, font }); cx += w;
     });
     y -= 15;
   };
   nuevaPagina();
-  let total = 0;
-  filas.forEach((p, i) => {
-    total += Number(p.horas || 0);
-    fila([fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.maquinas?.nombre || '—', p.tareas?.nombre, p.horas != null ? fmtNum(p.horas) : ''], i);
-  });
-  if (y < M + 30) nuevaPagina();
-  page.drawLine({ start: { x: M, y: y + 10 }, end: { x: W - M, y: y + 10 }, thickness: 0.8, color: VERDE });
-  fila([`${filas.length} partes`, '', '', '', '', 'TOTAL HORAS', fmtNum(total)], 0, true);
-
-  // pie con número de página
+  filas.forEach((v, i) => fila(v, i));
+  if (total) {
+    if (y < M + 30) nuevaPagina();
+    page.drawLine({ start: { x: M, y: y + 10 }, end: { x: W - M, y: y + 10 }, thickness: 0.8, color: VERDE });
+    fila(total, 0, true);
+  }
   const pags = doc.getPages();
   pags.forEach((pg, i) => {
     pg.drawLine({ start: { x: M, y: M - 8 }, end: { x: W - M, y: M - 8 }, thickness: 0.5, color: LINEA });
     pg.drawText(t(`Generado el ${ahora} · Portal del Trabajador`), { x: M, y: M - 20, size: 7.5, font: fn, color: GRIS });
-    const n = `Página ${i + 1} de ${pags.length}`; pg.drawText(t(n), { x: W - M - fn.widthOfTextAtSize(t(n), 7.5), y: M - 20, size: 7.5, font: fn, color: GRIS });
+    const n = t(`Página ${i + 1} de ${pags.length}`); pg.drawText(n, { x: W - M - fn.widthOfTextAtSize(n, 7.5), y: M - 20, size: 7.5, font: fn, color: GRIS });
   });
-  doc.setTitle(`Informe de partes ${f.desde} a ${f.hasta}`); doc.setAuthor(t(emp.nombre || 'Portal del Trabajador'));
+  doc.setTitle(t(`${titulo} ${f.desde} a ${f.hasta}`)); doc.setAuthor(t(emp.nombre || 'Portal del Trabajador'));
   const blob = new Blob([await doc.save()], { type: 'application/pdf' });
-  const nombre = `informe-partes_${(emp.nombre || 'empresa').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g, '-')}_${f.desde}_${f.hasta}.pdf`;
+  const nombre = `${archivo}_${(emp.nombre || 'empresa').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g, '-')}_${f.desde}_${f.hasta}.pdf`;
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   toast('Informe PDF descargado');
+}
+
+// Partes: fecha, trabajador, cliente, finca, máquina, tarea y horas
+async function informePartesPDF(datos, f, clientes) {
+  const filas = datos.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || nomTrab(a.usuario_id).localeCompare(nomTrab(b.usuario_id)));
+  const total = filas.reduce((s, p) => s + Number(p.horas || 0), 0);
+  await informePDF({
+    titulo: 'Informe de partes de trabajo', f, archivo: 'informe-partes',
+    filtros: [f.usuario && `Trabajador: ${nomTrab(f.usuario)}`, f.cliente && `Cliente: ${clientes.find((c) => c.id === f.cliente)?.nombre || ''}`, f.estado && `Estado: ${f.estado}`].filter(Boolean).join('   ·   '),
+    cols: [['Fecha', 60], ['Trabajador', 150], ['Cliente', 135], ['Finca', 125], ['Máquina', 110], ['Tarea', 140], ['Horas', 50, 'der']],
+    filas: filas.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.maquinas?.nombre || '—', p.tareas?.nombre, p.horas != null ? fmtNum(p.horas) : '']),
+    total: [`${filas.length} partes`, '', '', '', '', 'TOTAL HORAS', fmtNum(total)],
+  });
+}
+
+// Fichajes: una fila por trabajador y día con hora de inicio y fin, descansos, cliente y finca (de sus partes de ese día) y horas netas
+async function informeFichajesPDF(jornadas, f) {
+  let qp = sb.from('partes').select('usuario_id,fecha,clientes(nombre),fincas(nombre)').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
+  if (f.usuario) qp = qp.eq('usuario_id', f.usuario);
+  const { data: partes } = await qp;
+  const lugar = {};
+  (partes || []).forEach((p) => { const k = p.usuario_id + '|' + p.fecha, l = (lugar[k] ||= { c: [], f: [] });
+    if (p.clientes?.nombre && !l.c.includes(p.clientes.nombre)) l.c.push(p.clientes.nombre);
+    if (p.fincas?.nombre && !l.f.includes(p.fincas.nombre)) l.f.push(p.fincas.nombre); });
+  const filas = jornadas.slice().sort((a, b) => a.dia.localeCompare(b.dia) || nomTrab(a.uid).localeCompare(nomTrab(b.uid)));
+  let total = 0;
+  const datos = filas.map((r) => {
+    const ent = r.l.find((x) => x.tipo === 'entrada'), sal = [...r.l].reverse().find((x) => x.tipo === 'salida');
+    const abierta = r.l[r.l.length - 1]?.tipo === 'entrada';
+    const l = lugar[r.uid + '|' + r.dia] || { c: [], f: [] };
+    total += r.ms;
+    return [fmtFechaCorta(r.dia + 'T12:00'), ent ? fmtHora(ent.momento) : '—', abierta ? (r.dia === hoyISO() ? 'en curso' : 'sin salida') : (sal ? fmtHora(sal.momento) : '—'),
+      r.minDesc ? `${r.minDesc} min` : '', nomTrab(r.uid), l.c.join(' / '), l.f.join(' / '), fmtDuracion(r.ms)];
+  });
+  await informePDF({
+    titulo: 'Informe de fichajes · registro de jornada', f, archivo: 'informe-fichajes',
+    filtros: f.usuario ? `Trabajador: ${nomTrab(f.usuario)}` : '',
+    cols: [['Fecha', 60], ['Hora inicio', 58], ['Hora fin', 58], ['Descanso', 58], ['Trabajador', 158], ['Cliente', 140], ['Finca', 135], ['Horas totales', 95, 'der']],
+    filas: datos,
+    total: [`${filas.length} jornadas`, '', '', '', '', '', 'TOTAL', fmtDuracion(total)],
+  });
 }
 
 // =====================================================================
