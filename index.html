@@ -525,10 +525,7 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
     <label class="campo"><span>Finca</span><select name="finca_id" required></select></label>
     <label class="campo"><span>Tarea</span><select name="tarea_id" required></select></label>
     <label class="campo"><span>Máquina / vehículo (opcional)</span><select name="maquina_id"></select></label>
-    <div class="grid2">
-      <label class="campo"><span>Hora inicio</span><input type="time" name="hora_inicio" required></label>
-      <label class="campo"><span>Hora fin</span><input type="time" name="hora_fin" required></label>
-    </div>
+    <label class="campo"><span>Horas trabajadas en esta labor</span><input type="number" name="horas" required min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="Ej.: 7,5"></label>
     <label class="campo"><span>Desplazamiento hasta esta finca (minutos, opcional)</span><input type="number" name="desplazamiento_min" min="0" max="600" step="1" inputmode="numeric" placeholder="Ej.: 20 — cuenta como tiempo trabajado"></label>
     <label class="campo"><span id="lbl-cantidad">Cantidad (opcional)</span><input type="number" name="cantidad" step="0.01" min="0" inputmode="decimal"></label>
     <label class="campo"><span>Observaciones</span><textarea name="observaciones" maxlength="1000"></textarea></label>
@@ -1157,19 +1154,18 @@ async function verPartes() {
   datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
 
   $('#fp-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" id="fp-todos" style="min-height:0;width:auto"></th>
-    <th>Fecha</th><th>Trabajador</th><th>Cliente / Finca</th><th>Tarea</th><th>Máquina</th><th>Horario</th><th class="num">Horas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th>Estado</th><th></th></tr></thead><tbody>
+    <th>Fecha</th><th>Trabajador</th><th>Cliente / Finca</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th>Estado</th><th></th></tr></thead><tbody>
     ${datos.map((p) => `<tr><td>${p.estado !== 'validado' ? `<input type="checkbox" class="fp-sel" value="${p.id}" style="min-height:0;width:auto">` : ''}</td>
       <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td><td>${esc(nomTrab(p.usuario_id))}</td>
       <td><b>${esc(p.clientes?.nombre)}</b><div class="peq suave">${esc(p.fincas?.nombre)}${p.fincas?.municipio ? ' · ' + esc(p.fincas.municipio) : ''}</div></td>
       <td>${esc(p.tareas?.nombre)}</td><td>${esc(p.maquinas?.nombre || '')}</td>
-      <td style="white-space:nowrap">${(p.hora_inicio || '').slice(0, 5)}–${(p.hora_fin || '').slice(0, 5)}</td>
       <td class="num">${fmtNum(p.horas)}</td><td class="num">${p.desplazamiento_min ? p.desplazamiento_min + '′' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
       <td class="peq">${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}</td>
       <td><span class="chip ${chip[p.estado]}">${p.estado}</span></td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
         <button class="btn mini borde" data-borrar-parte="${p.id}" title="Eliminar el parte">🗑</button></div></td></tr>`).join('')}
-    </tbody><tfoot><tr><td colspan="7">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
+    </tbody><tfoot><tr><td colspan="6">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
     <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
     ${Object.entries(res).sort().map(([k, r]) => `<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${fmtNum(r.h)}</td><td class="num">${r.c ? fmtNum(r.c) + ' ' + esc(r.u) : ''}</td></tr>`).join('')}
@@ -1211,9 +1207,9 @@ async function verPartes() {
     b.disabled = false; b.textContent = '📄 Informe PDF';
   };
   $('#fp-csv').onclick = () => descargarCSV(`partes_${f.desde}_${f.hasta}.csv`, [
-    ['Fecha', 'Trabajador', 'Cliente', 'Finca', 'Municipio', 'Tarea', 'Máquina', 'Inicio', 'Fin', 'Horas', 'Desplazamiento (min)', 'Cantidad', 'Unidad', 'Observaciones', 'Estado'],
+    ['Fecha', 'Trabajador', 'Cliente', 'Finca', 'Municipio', 'Tarea', 'Máquina', 'Horas', 'Desplazamiento (min)', 'Cantidad', 'Unidad', 'Observaciones', 'Estado'],
     ...datos.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.fincas?.municipio, p.tareas?.nombre,
-      p.maquinas?.nombre, (p.hora_inicio || '').slice(0, 5), (p.hora_fin || '').slice(0, 5), fmtNum(p.horas), p.desplazamiento_min ?? '', p.cantidad != null ? fmtNum(p.cantidad) : '', p.tareas?.unidad, p.observaciones, p.estado]),
+      p.maquinas?.nombre, fmtNum(p.horas), p.desplazamiento_min ?? '', p.cantidad != null ? fmtNum(p.cantidad) : '', p.tareas?.unidad, p.observaciones, p.estado]),
   ]);
 }
 
@@ -1253,7 +1249,7 @@ async function informePartesPDF(datos, f, clientes) {
     page.drawText(t(`${emp.nombre || ''}${emp.cif ? '  ·  CIF ' + emp.cif : ''}`), { x, y: y - 31, size: 9.5, font: fn, color: GRIS });
     page.drawText(t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`), { x: W - M - fb.widthOfTextAtSize(t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`), 10), y: y - 16, size: 10, font: fb });
     if (filtros) page.drawText(t(filtros), { x: W - M - fn.widthOfTextAtSize(t(filtros), 8.5), y: y - 30, size: 8.5, font: fn, color: GRIS });
-    y -= 56;
+    y -= logo ? 72 : 56;   // la tabla empieza por debajo del logotipo
     if (!conTabla) { y -= 10; return; }
     // cabecera de la tabla
     page.drawRectangle({ x: M, y: y - 5, width: W - 2 * M, height: 18, color: VERDE });
@@ -1281,25 +1277,6 @@ async function informePartesPDF(datos, f, clientes) {
   if (y < M + 30) nuevaPagina();
   page.drawLine({ start: { x: M, y: y + 10 }, end: { x: W - M, y: y + 10 }, thickness: 0.8, color: VERDE });
   fila([`${filas.length} partes`, '', '', '', '', 'TOTAL HORAS', fmtNum(total)], 0, true);
-
-  // resúmenes
-  const resumen = (titulo, clave) => {
-    const m = {}; filas.forEach((p) => { const k = clave(p); m[k] = (m[k] || 0) + Number(p.horas || 0); });
-    const lista = Object.entries(m).sort((a, b) => b[1] - a[1]);
-    const alto = 32 + lista.length * 15;
-    if (y - 14 - alto < M + 10 && alto < H - 2 * M - 80) nuevaPagina(false); else if (y < M + 60) nuevaPagina(false); else y -= 14;
-    page.drawText(t(titulo), { x: M, y, size: 11, font: fb, color: VERDE }); y -= 17;
-    lista.forEach(([k, h], i) => {
-      if (y < M + 20) { nuevaPagina(false); page.drawText(t(titulo + ' (cont.)'), { x: M, y, size: 11, font: fb, color: VERDE }); y -= 17; }
-      if (i % 2) page.drawRectangle({ x: M, y: y - 4.5, width: 420, height: 15, color: FONDO });
-      page.drawText(corta(k, fn, 8.5, 340), { x: M + 5, y, size: 8.5, font: fn });
-      const hs = fmtNum(h) + ' h'; page.drawText(hs, { x: M + 415 - fn.widthOfTextAtSize(hs, 8.5), y, size: 8.5, font: fn });
-      y -= 15;
-    });
-  };
-  resumen('Horas por trabajador', (p) => nomTrab(p.usuario_id));
-  resumen('Horas por cliente · finca', (p) => `${p.clientes?.nombre || ''} · ${p.fincas?.nombre || ''}`);
-  resumen('Horas por tarea', (p) => p.tareas?.nombre || '');
 
   // pie con número de página
   const pags = doc.getPages();
@@ -3432,7 +3409,7 @@ async function verPartes() {
       <div class="ico"><svg width="22" height="22"><use href="#i-parte"/></svg></div>
       <div class="txt"><b>${esc(tar)} · ${esc(fin)}</b>
         <div class="peq suave">${esc(cli)} · <span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>
-          ${p.hora_inicio ? ` · ${p.hora_inicio.slice(0, 5)}–${(p.hora_fin || '').slice(0, 5)}` : ''}${p.desplazamiento_min ? ` · 🚜 ${p.desplazamiento_min} min desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
+          ${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.desplazamiento_min ? ` · 🚜 ${p.desplazamiento_min} min desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
         ${p.estado === 'rechazado' && p.motivo_rechazo ? `<div class="peq" style="color:var(--rojo)">Motivo: ${esc(p.motivo_rechazo)}</div>` : ''}
         <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : CHIP_ESTADO[p.estado]}
           ${!p.pendiente && p.estado !== 'validado' ? `<button class="enlace peq" data-editar="${p.id}">${p.estado === 'rechazado' ? 'Corregir' : 'Editar'}</button>` : ''}
@@ -3471,14 +3448,9 @@ function abrirParte(p = null) {
   f.tarea_id.innerHTML = opciones(tareasPermitidas(p?.tarea_id), 'Elige tarea…', p?.tarea_id);
   f.maquina_id.innerHTML = opciones(S.cat.maquinas, '— Ninguna —', p?.maquina_id);
   if (p) {
-    f.hora_inicio.value = (p.hora_inicio || '').slice(0, 5); f.hora_fin.value = (p.hora_fin || '').slice(0, 5);
+    f.horas.value = p.horas ?? '';
     f.cantidad.value = p.cantidad ?? ''; f.observaciones.value = p.observaciones || ''; f.desplazamiento_min.value = p.desplazamiento_min ?? '';
   } else {
-    // Propuesta: horas del fichaje de hoy
-    const lista = fichajesDeHoyConPendientes();
-    const ent = lista.find((x) => x.tipo === 'entrada'), sal = [...lista].reverse().find((x) => x.tipo === 'salida');
-    if (ent) f.hora_inicio.value = fmtHora(ent.momento);
-    if (sal) f.hora_fin.value = fmtHora(sal.momento);
     const ult = JSON.parse(localStorage.getItem('ult_parte_' + S.empresaId) || 'null');
     if (ult) { f.cliente_id.value = ult.cliente_id; rellenarFincas(ult.cliente_id, ult.finca_id); }
   }
@@ -3504,10 +3476,12 @@ $('#f-parte').addEventListener('submit', async (e) => {
   const f = e.target, b = f.querySelector('button[type=submit]');
   const datos = {
     empresa_id: S.empresaId, fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value,
-    tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null, hora_inicio: f.hora_inicio.value, hora_fin: f.hora_fin.value,
+    tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null, hora_inicio: null, hora_fin: null,
+    horas: Math.round(Number(String(f.horas.value).replace(',', '.')) * 100) / 100,
     desplazamiento_min: f.desplazamiento_min.value === '' ? null : Math.round(Number(f.desplazamiento_min.value)),
     cantidad: f.cantidad.value === '' ? null : Number(f.cantidad.value), observaciones: f.observaciones.value.trim() || null,
   };
+  if (!(datos.horas > 0 && datos.horas <= 24)) return toast('Indica las horas trabajadas (entre 0,25 y 24)', 'error');
   b.disabled = true;
   try {
     if (S.editandoParte) {
