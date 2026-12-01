@@ -1136,6 +1136,7 @@ async function verPartes() {
       <button class="btn mini" id="fp-ver">Consultar</button><span class="crecer"></span>
       <button class="btn mini sec" id="fp-validar">✓ Validar seleccionados</button>
       <button class="btn mini borde" id="fp-eliminar">🗑 Eliminar seleccionados</button>
+      <button class="btn mini borde" id="fp-pdf">📄 Informe PDF</button>
       <button class="btn mini borde" id="fp-csv">Exportar CSV</button>
     </div><div id="fp-res">${cargando()}</div>`;
   $('#fp-ver').onclick = () => { Object.assign(f, { desde: $('#fp-desde').value, hasta: $('#fp-hasta').value, usuario: $('#fp-usu').value, cliente: $('#fp-cli').value, estado: $('#fp-est').value }); verPartes(); };
@@ -1203,11 +1204,116 @@ async function verPartes() {
     toast(`${ids.length} parte(s) eliminado(s)`); verPartes();
   };
   $('#fp-validar').onclick = () => { const ids = $$('.fp-sel:checked').map((c) => c.value); if (!ids.length) return toast('Selecciona partes', 'error'); cambiar(ids, 'validado'); };
+  $('#fp-pdf').onclick = async () => {
+    if (!datos.length) return toast('No hay partes con estos filtros', 'error');
+    const b = $('#fp-pdf'); b.disabled = true; b.textContent = 'Generando…';
+    try { await informePartesPDF(datos, f, clientes || []); } catch (x) { toast('No se ha podido generar el PDF: ' + msgError(x), 'error', 6000); }
+    b.disabled = false; b.textContent = '📄 Informe PDF';
+  };
   $('#fp-csv').onclick = () => descargarCSV(`partes_${f.desde}_${f.hasta}.csv`, [
     ['Fecha', 'Trabajador', 'Cliente', 'Finca', 'Municipio', 'Tarea', 'Máquina', 'Inicio', 'Fin', 'Horas', 'Desplazamiento (min)', 'Cantidad', 'Unidad', 'Observaciones', 'Estado'],
     ...datos.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.fincas?.municipio, p.tareas?.nombre,
       p.maquinas?.nombre, (p.hora_inicio || '').slice(0, 5), (p.hora_fin || '').slice(0, 5), fmtNum(p.horas), p.desplazamiento_min ?? '', p.cantidad != null ? fmtNum(p.cantidad) : '', p.tareas?.unidad, p.observaciones, p.estado]),
   ]);
+}
+
+// ---------- Informe PDF de partes: fecha, trabajador, cliente, finca, máquina, tarea y horas ----------
+async function informePartesPDF(datos, f, clientes) {
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib || await cargarPdfLib();
+  const doc = await PDFDocument.create();
+  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  // solo caracteres que admite la fuente del PDF (acentos y ñ sí; emojis no)
+  const t = (x) => String(x ?? '').replace(/[^\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, '').trim();
+  const corta = (txt, font, tam, ancho) => { let s = t(txt); if (font.widthOfTextAtSize(s, tam) <= ancho) return s;
+    while (s && font.widthOfTextAtSize(s + '…', tam) > ancho) s = s.slice(0, -1); return s + '…'; };
+  const VERDE = rgb(0.12, 0.29, 0.16), GRIS = rgb(0.4, 0.43, 0.41), FONDO = rgb(0.955, 0.962, 0.945), LINEA = rgb(0.86, 0.88, 0.85);
+  const W = 841.89, H = 595.28, M = 36;
+  const emp = A.empresas.find((x) => x.id === A.empresaId) || {};
+  // logotipo de la empresa (PNG/JPG; otros formatos se pasan a PNG)
+  let logo = null;
+  if (emp.logo) {
+    try {
+      let url = emp.logo;
+      if (!/^data:image\/(png|jpe?g)/.test(url)) { const im = new Image(); im.src = url; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); url = c.toDataURL('image/png'); }
+      const bytes = Uint8Array.from(atob(url.split(',')[1]), (ch) => ch.charCodeAt(0));
+      logo = /^data:image\/png/.test(url) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+    } catch { logo = null; }
+  }
+  const filas = datos.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || nomTrab(a.usuario_id).localeCompare(nomTrab(b.usuario_id)) || String(a.hora_inicio || '').localeCompare(String(b.hora_inicio || '')));
+  const COLS = [['Fecha', 60], ['Trabajador', 150], ['Cliente', 135], ['Finca', 125], ['Máquina', 110], ['Tarea', 140], ['Horas', 50]];
+  const filtros = [f.usuario && `Trabajador: ${nomTrab(f.usuario)}`, f.cliente && `Cliente: ${clientes.find((c) => c.id === f.cliente)?.nombre || ''}`,
+    f.estado && `Estado: ${f.estado}`].filter(Boolean).join('   ·   ');
+  const ahora = new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  let page, y;
+  const nuevaPagina = (conTabla = true) => {
+    page = doc.addPage([W, H]); y = H - M;
+    let x = M;
+    if (logo) { const k = Math.min(130 / logo.width, 44 / logo.height); page.drawImage(logo, { x, y: y - logo.height * k, width: logo.width * k, height: logo.height * k }); x += logo.width * k + 16; }
+    page.drawText('Informe de partes de trabajo', { x, y: y - 16, size: 17, font: fb, color: VERDE });
+    page.drawText(t(`${emp.nombre || ''}${emp.cif ? '  ·  CIF ' + emp.cif : ''}`), { x, y: y - 31, size: 9.5, font: fn, color: GRIS });
+    page.drawText(t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`), { x: W - M - fb.widthOfTextAtSize(t(`Periodo: ${fmtFechaCorta(f.desde + 'T12:00')} – ${fmtFechaCorta(f.hasta + 'T12:00')}`), 10), y: y - 16, size: 10, font: fb });
+    if (filtros) page.drawText(t(filtros), { x: W - M - fn.widthOfTextAtSize(t(filtros), 8.5), y: y - 30, size: 8.5, font: fn, color: GRIS });
+    y -= 56;
+    if (!conTabla) { y -= 10; return; }
+    // cabecera de la tabla
+    page.drawRectangle({ x: M, y: y - 5, width: W - 2 * M, height: 18, color: VERDE });
+    let cx = M + 5;
+    COLS.forEach(([n, w], i) => { const tx = i === COLS.length - 1 ? cx + w - 10 - fb.widthOfTextAtSize(n, 8.5) : cx; page.drawText(n, { x: tx, y, size: 8.5, font: fb, color: rgb(1, 1, 1) }); cx += w; });
+    y -= 19;
+  };
+  const fila = (vals, i, negrita) => {
+    if (y < M + 24) nuevaPagina();
+    if (i % 2) page.drawRectangle({ x: M, y: y - 4.5, width: W - 2 * M, height: 15, color: FONDO });
+    let cx = M + 5;
+    COLS.forEach(([, w], j) => {
+      const font = negrita ? fb : fn, txt = corta(vals[j], font, 8.5, w - 8);
+      const tx = j === COLS.length - 1 ? cx + w - 10 - font.widthOfTextAtSize(txt, 8.5) : cx;
+      page.drawText(txt, { x: tx, y, size: 8.5, font }); cx += w;
+    });
+    y -= 15;
+  };
+  nuevaPagina();
+  let total = 0;
+  filas.forEach((p, i) => {
+    total += Number(p.horas || 0);
+    fila([fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.maquinas?.nombre || '—', p.tareas?.nombre, p.horas != null ? fmtNum(p.horas) : ''], i);
+  });
+  if (y < M + 30) nuevaPagina();
+  page.drawLine({ start: { x: M, y: y + 10 }, end: { x: W - M, y: y + 10 }, thickness: 0.8, color: VERDE });
+  fila([`${filas.length} partes`, '', '', '', '', 'TOTAL HORAS', fmtNum(total)], 0, true);
+
+  // resúmenes
+  const resumen = (titulo, clave) => {
+    const m = {}; filas.forEach((p) => { const k = clave(p); m[k] = (m[k] || 0) + Number(p.horas || 0); });
+    const lista = Object.entries(m).sort((a, b) => b[1] - a[1]);
+    const alto = 32 + lista.length * 15;
+    if (y - 14 - alto < M + 10 && alto < H - 2 * M - 80) nuevaPagina(false); else if (y < M + 60) nuevaPagina(false); else y -= 14;
+    page.drawText(t(titulo), { x: M, y, size: 11, font: fb, color: VERDE }); y -= 17;
+    lista.forEach(([k, h], i) => {
+      if (y < M + 20) { nuevaPagina(false); page.drawText(t(titulo + ' (cont.)'), { x: M, y, size: 11, font: fb, color: VERDE }); y -= 17; }
+      if (i % 2) page.drawRectangle({ x: M, y: y - 4.5, width: 420, height: 15, color: FONDO });
+      page.drawText(corta(k, fn, 8.5, 340), { x: M + 5, y, size: 8.5, font: fn });
+      const hs = fmtNum(h) + ' h'; page.drawText(hs, { x: M + 415 - fn.widthOfTextAtSize(hs, 8.5), y, size: 8.5, font: fn });
+      y -= 15;
+    });
+  };
+  resumen('Horas por trabajador', (p) => nomTrab(p.usuario_id));
+  resumen('Horas por cliente · finca', (p) => `${p.clientes?.nombre || ''} · ${p.fincas?.nombre || ''}`);
+  resumen('Horas por tarea', (p) => p.tareas?.nombre || '');
+
+  // pie con número de página
+  const pags = doc.getPages();
+  pags.forEach((pg, i) => {
+    pg.drawLine({ start: { x: M, y: M - 8 }, end: { x: W - M, y: M - 8 }, thickness: 0.5, color: LINEA });
+    pg.drawText(t(`Generado el ${ahora} · Portal del Trabajador`), { x: M, y: M - 20, size: 7.5, font: fn, color: GRIS });
+    const n = `Página ${i + 1} de ${pags.length}`; pg.drawText(t(n), { x: W - M - fn.widthOfTextAtSize(t(n), 7.5), y: M - 20, size: 7.5, font: fn, color: GRIS });
+  });
+  doc.setTitle(`Informe de partes ${f.desde} a ${f.hasta}`); doc.setAuthor(t(emp.nombre || 'Portal del Trabajador'));
+  const blob = new Blob([await doc.save()], { type: 'application/pdf' });
+  const nombre = `informe-partes_${(emp.nombre || 'empresa').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g, '-')}_${f.desde}_${f.hasta}.pdf`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast('Informe PDF descargado');
 }
 
 // =====================================================================
