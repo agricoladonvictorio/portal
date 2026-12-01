@@ -942,18 +942,16 @@ async function pintarSinFichar() {
   const enCurso = trab.filter((p) => ult[p.id]?.tipo === 'entrada').map((p) => ({ p, f: ult[p.id] })).sort((a, b) => new Date(a.f.momento) - new Date(b.f.momento));
   const sin = trab.filter((p) => !ult[p.id]);
   const c = $('#ff-sinfichar'); if (!c) return;
+  void enCurso;
   c.innerHTML = `<div class="card hoy-card">
-    <h3><span>⏱ Fichajes en curso</span> <span class="chip ${enCurso.length ? 'verde' : ''}">${enCurso.length}</span></h3>
-    ${enCurso.length ? `<div class="hoy-lista">${enCurso.map(({ p, f }) => `<div class="hoy-item"><span class="nom">${esc(p.nombre)}</span><span class="suave peq">desde <b>${fmtHora(f.momento)}</b></span></div>`).join('')}</div>`
-      : '<p class="suave" style="margin:.4rem 0 0">Nadie en jornada ahora mismo.</p>'}
-    <h3 style="margin-top:1.1rem"><span>Sin fichar hoy</span> <span class="chip ${sin.length ? 'rojo' : 'verde'}">${sin.length}</span></h3>
+    <h3><span>Sin fichar hoy</span> <span class="chip ${sin.length ? 'rojo' : 'verde'}">${sin.length}</span></h3>
     ${sin.length ? `<div class="hoy-lista">${sin.map((p) => { const wa = enlaceWhatsApp(p); return `<div class="hoy-item"><span class="nom">${esc(p.nombre)}</span>
       ${wa ? `<a class="btn mini wa" href="${wa}" target="_blank" rel="noopener" title="${esc(p.telefono)}">WhatsApp</a>` : '<span class="chip" title="Añade su teléfono en su ficha">sin teléfono</span>'}</div>`; }).join('')}</div>`
       : '<p class="suave" style="margin:.4rem 0 0">Todos han fichado hoy. 👍</p>'}</div>`;
 }
 async function verFichajes() {
   const f = A.filtFich ||= { desde: primeroDeMes(), hasta: hoyISO(), usuario: '' };
-  $('#sec').innerHTML = `<div id="ff-sinfichar"></div>
+  $('#sec').innerHTML = `
     <div class="filtros">
       <label>Desde<input type="date" id="ff-desde" value="${f.desde}"></label>
       <label>Hasta<input type="date" id="ff-hasta" value="${f.hasta}"></label>
@@ -962,7 +960,7 @@ async function verFichajes() {
       <span class="crecer"></span>
       <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
       <button class="btn mini borde" id="ff-csv">Exportar CSV</button>
-    </div><div id="ff-res">${cargando()}</div>`;
+    </div><div id="ff-res">${cargando()}</div><div id="ff-sinfichar" style="margin-top:1rem"></div>`;
   pintarSinFichar();
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value }); verFichajes(); };
   $('#ff-manual').onclick = fichajeManual;
@@ -1780,7 +1778,7 @@ function fichaTrabajador(p) {
         <h3 class="bloque-tit">Permisos o accesos</h3>
         <div class="tc c4">
           ${celda('Credenciales activas', `<select name="cred"><option value="si">Sí</option><option value="no" ${credActivas ? '' : 'selected'}>No</option></select>`)}
-          ${celda('Email', `<input type="email" name="email" value="${esc(p?.email || '')}" ${tieneCuenta ? 'disabled title="El correo de acceso no se puede cambiar"' : ''} placeholder="correo de acceso">`)}
+          ${celda('Email', `<input type="email" name="email" value="${esc(p?.email || '')}" placeholder="correo de acceso">`)}
           ${celda('Contraseña', `<input name="password" minlength="8" ${tieneCuenta ? 'placeholder="(sin cambios)"' : `value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="ft-generar" title="Generar una contraseña">🎲</button>`)}
           ${celda('Rol', `<select name="rol_cuadrilla"><option value="">— (ficha él mismo)</option><option value="encargado" ${p?.rol_cuadrilla === 'encargado' ? 'selected' : ''}>Encargado</option><option value="sin_rol" ${p?.rol_cuadrilla === 'sin_rol' ? 'selected' : ''}>Sin rol (lo ficha su encargado)</option></select>`)}
         </div>
@@ -1808,7 +1806,7 @@ function fichaTrabajador(p) {
   $('#ft-generar').onclick = () => { f.password.value = claveAleatoria(); };
   const pintarCred = () => {
     const si = f.cred.value === 'si';
-    if (!tieneCuenta) f.email.disabled = !si;
+    f.email.disabled = !si;
     f.password.disabled = !si; $('#ft-generar').disabled = !si;
   };
   f.cred.onchange = pintarCred; pintarCred();
@@ -1851,6 +1849,11 @@ function fichaTrabajador(p) {
       if (clave && clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
       if (correo && !clave) throw new Error('Pon una contraseña para darle acceso a la app');
       if (correo && A.perfiles.some((x) => (x.email || '').toLowerCase() === correo)) throw new Error('Ese correo ya lo usa otra cuenta');
+      const correoNuevo = tieneCuenta && credSi ? f.email.value.trim().toLowerCase() : '';   // cambio de correo de una cuenta existente
+      if (tieneCuenta && credSi && !correoNuevo) throw new Error('El email no puede quedar vacío (pon «Credenciales activas: No» para quitarle el acceso)');
+      const cambiaCorreo = !!correoNuevo && correoNuevo !== (p.email || '').toLowerCase();
+      if (cambiaCorreo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoNuevo)) throw new Error('El email no es válido');
+      if (cambiaCorreo && A.perfiles.some((x) => x.id !== p.id && (x.email || '').toLowerCase() === correoNuevo)) throw new Error('Ese correo ya lo usa otra cuenta');
       const rolC = f.rol_cuadrilla.value || null;
       if (rolC === 'encargado' && !credSi) throw new Error('Un encargado necesita credenciales activas para poder fichar a su cuadrilla');
       const grupo = (f.grupo.value.trim().replace(/\s+/g, ' ') || '*' + nomCompleto).toUpperCase();
@@ -1877,7 +1880,8 @@ function fichaTrabajador(p) {
       const baja = [...tengo].filter((x) => !quiero.has(x));
       if (alta.length) { const { error: ea } = await sb.from('empleos').insert(alta); if (ea) throw ea; }
       if (baja.length) { const { error: eb } = await sb.from('empleos').delete().eq('usuario_id', uid).in('empresa_id', baja); if (eb) throw eb; }
-      // contraseña nueva (trabajador con cuenta)
+      // correo nuevo y contraseña nueva (trabajador con cuenta)
+      if (cambiaCorreo) { const { error: em } = await sb.rpc('admin_cambiar_correo', { u: uid, correo: correoNuevo }); if (em) throw em; }
       if (tieneCuenta && clave) { const { error: ec } = await sb.rpc('admin_cambiar_clave', { u: uid, clave }); if (ec) throw ec; }
       // foto de referencia
       if (ref.nueva) {
@@ -1894,7 +1898,7 @@ function fichaTrabajador(p) {
       }
       await verTrabajadores();
       if (correo) mostrarCredenciales(p ? 'Acceso a la app creado' : 'Trabajador creado', correo, clave);
-      else if (tieneCuenta && clave) mostrarCredenciales('Contraseña cambiada', p.email, clave);
+      else if (tieneCuenta && (clave || cambiaCorreo)) mostrarCredenciales(clave ? 'Datos de acceso cambiados' : 'Correo de acceso cambiado', cambiaCorreo ? correoNuevo : p.email, clave || '(la misma de antes)');
       else if (!p) toast('Trabajador creado sin acceso a la app', 'ok', 5000);
       else toast('Datos guardados');
     } catch (x) { toast(msgError(x), 'error', 7000); b.disabled = false; }
@@ -1906,7 +1910,7 @@ function fichaAdmin(p) {
   const yo = p && p.id === A.yo;
   modal(`${cabModal(p ? 'Cuenta de administración' : 'Nueva cuenta de administración')}<form id="f-admin" autocomplete="off">
     <p class="suave peq" style="margin-top:0">Las cuentas de administración se llaman <b>ADMIN</b> y no llevan datos personales. Entran en el panel de administración.</p>
-    <label class="campo"><span>Correo de acceso</span><input type="email" name="email" required value="${esc(p?.email || '')}" ${p ? 'disabled' : ''}></label>
+    <label class="campo"><span>Correo de acceso</span><input type="email" name="email" required value="${esc(p?.email || '')}"></label>
     <label class="campo"><span>Contraseña</span><div class="fila" style="gap:.4rem"><input name="password" minlength="8" style="flex:1"
       ${p ? 'placeholder="Déjala vacía para no cambiarla"' : `required value="${claveAleatoria()}"`}><button type="button" class="btn mini borde" id="fa-generar">🎲</button></div></label>
     ${p && !yo ? `<label class="campo"><span>Estado</span><select name="activo"><option value="true" ${p.activo ? 'selected' : ''}>Activa</option><option value="false" ${!p.activo ? 'selected' : ''}>Desactivada (no puede entrar)</option></select></label>` : ''}
@@ -1920,14 +1924,17 @@ function fichaAdmin(p) {
     try {
       const clave = f.password.value.trim();
       if (clave && clave.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres');
-      const email = p ? p.email : f.email.value.trim().toLowerCase();
+      const email = f.email.value.trim().toLowerCase();
+      const cambiaCorreo = !!p && email !== (p.email || '').toLowerCase();
+      if (A.perfiles.some((x) => x.id !== p?.id && (x.email || '').toLowerCase() === email)) throw new Error('Ese correo ya lo usa otra cuenta');
       const uid = p ? p.id : await nuevaCuenta(email, clave, 'ADMIN');
+      if (cambiaCorreo) { const { error: em } = await sb.rpc('admin_cambiar_correo', { u: uid, correo: email }); if (em) throw em; }
       const datos = { nombre: 'ADMIN', nombre_nomina: null, rol: 'admin' };
       datos.activo = p && !yo && f.activo ? f.activo.value === 'true' : true;
       const { error } = await sb.from('perfiles').update(datos).eq('id', uid); if (error) throw error;
       if (p && clave) { const { error: ec } = await sb.rpc('admin_cambiar_clave', { u: uid, clave }); if (ec) throw ec; }
       cerrar(); await verAdmins();
-      if (!p || clave) mostrarCredenciales(p ? 'Contraseña cambiada' : 'Cuenta de administración creada', email, clave);
+      if (!p || clave || cambiaCorreo) mostrarCredenciales(p ? 'Datos de acceso cambiados' : 'Cuenta de administración creada', email, clave || '(la misma de antes)');
       else toast('Guardado');
     } catch (x) { toast(msgError(x), 'error', 7000); b.disabled = false; }
   };
