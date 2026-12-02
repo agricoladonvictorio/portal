@@ -679,6 +679,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
     </div>
     <div id="lista-nominas" class="lista"></div>
     <div id="mis-contratos" style="margin-top:.6rem"></div>
+    <div id="mis-firmados" style="margin-top:.2rem"></div>
     <form class="card" id="f-envio" style="margin-top:.4rem">
       <h3>Enviar un documento a administración</h3>
       <p class="suave peq" style="margin-top:0">Parte de baja o de alta, DNI renovado, justificantes… Haz una foto o elige un archivo (PDF o imagen).</p>
@@ -781,6 +782,28 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
     <p class="suave peq" style="margin:.3rem 0 .8rem">Firma con el dedo dentro del recuadro.</p>
     <button class="btn bloque" type="submit" id="cs-enviar">Firmar y aceptar</button>
     <button type="button" class="btn bloque borde oculto" id="cs-cancelar" style="margin-top:.5rem">Ahora no</button>
+  </form>
+</div>
+
+<!-- MODAL: documento o contrato para firmar (al abrir la app) -->
+<div class="modal oculto" id="m-docfirma" data-fijo>
+  <form class="hoja" id="f-docfirma">
+    <div class="cab"><h2 id="dfm-titulo">Documento para firmar</h2></div>
+    <p class="suave peq" style="margin-top:0" id="dfm-sub"></p>
+    <div class="fa-pdf" id="dfm-pdf"></div>
+    <p class="peq" style="margin:-.4rem 0 .8rem;text-align:right"><a href="#" id="dfm-abrir">Abrir el documento en grande</a></p>
+    <label class="campo"><span>Nombre y apellidos</span><input name="nombre" required minlength="3" maxlength="120" autocomplete="name"></label>
+    <label class="campo"><span>DNI / NIE</span><input name="dni" maxlength="20"></label>
+    <label class="fila consent-check"><input type="checkbox" name="leido" required> <span id="dfm-check">He recibido y leído el documento y <b>lo firmo</b>.</span></label>
+    <div class="fila" style="justify-content:space-between;margin:.6rem 0 .3rem"><b>Firma</b><button type="button" class="enlace peq" id="dfm-borrar">Borrar firma</button></div>
+    <canvas id="dfm-firma" class="consent-firma" width="900" height="300"></canvas>
+    <p class="suave peq" style="margin:.3rem 0 .8rem">Firma con el dedo dentro del recuadro.</p>
+    <button class="btn bloque" type="submit" id="dfm-enviar">Firmar</button>
+    <p style="text-align:center;margin:.8rem 0 0"><button type="button" class="enlace peq" id="dfm-no">No estoy conforme / tengo una duda</button></p>
+    <div id="dfm-rechazo" class="oculto" style="margin-top:.6rem">
+      <label class="campo"><span>Explica el motivo a la oficina</span><textarea name="motivo" rows="3" maxlength="500"></textarea></label>
+      <button type="button" class="btn bloque borde" id="dfm-rechazar">Enviar a la oficina sin firmar</button></div>
+    <button type="button" class="btn bloque borde oculto" id="dfm-luego" style="margin-top:.6rem">Firmar más tarde (sin conexión)</button>
   </form>
 </div>
 
@@ -2148,7 +2171,7 @@ async function verNominas() {
         <input type="file" accept="application/pdf" id="fn-pdf"><div id="fn-reparto" style="margin-top:.8rem"></div></div>
       <div class="card"><h3>Subir un documento suelto</h3>
         <label class="campo"><span>Trabajador</span><select id="fn-trab">${optTrab('', false)}</select></label>
-        <label class="fila" style="margin:0 0 .7rem"><input type="checkbox" id="fn-contrato" style="width:auto;min-height:0"> <b>Es el contrato</b> <span class="suave peq">(si no, es la nómina del mes elegido arriba)</span></label>
+        <label class="fila" style="margin:0 0 .7rem"><input type="checkbox" id="fn-contrato" style="width:auto;min-height:0"> <b>Es el contrato</b> <span class="suave peq">(el trabajador lo firmará en la app; si no lo marcas, es la nómina del mes elegido arriba)</span></label>
         <div id="fn-contrato-datos" class="oculto"><div class="grid2">
           <label class="campo"><span>Descripción</span><input id="fn-doc-nombre" value="Contrato de trabajo"></label>
           <label class="campo"><span>Fecha del contrato</span><input type="date" id="fn-doc-fecha" value="${hoyISO()}"></label></div></div>
@@ -2158,7 +2181,7 @@ async function verNominas() {
     <p class="aviso verde peq">Las nóminas se publican solas el <b>día 10 de cada mes</b> desde la carpeta de cada trabajador del servidor
       (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO). Lo de esta pantalla es para subir algo a mano.</p>
 `;
-  $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Subir contrato' : 'Subir nómina'; };
+  $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Enviar contrato a firmar' : 'Subir nómina'; };
   $('#fn-zip').onclick = () => descargarZipNominas(f);
   $('#fn-ver').onclick = () => { f.anio = Number($('#fn-anio').value); f.mes = Number($('#fn-mes').value); verNominas(); };
   $('#fn-pdf').onchange = (e) => e.target.files[0] && prepararReparto(e.target.files[0], f);
@@ -2168,22 +2191,14 @@ async function verNominas() {
     if (!uid || !file) return toast('Elige trabajador y PDF', 'error');
     try {
       if ($('#fn-contrato').checked) {
-        await publicarContrato(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
-        toast('Contrato publicado');
+        await enviarContratoFirma(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
+        toast('Contrato enviado: el trabajador lo firmará al abrir la app y luego podrá descargarlo. Lo ves en Documentación › Enviados para firmar.', 'ok', 7000);
       } else { await publicarNomina(uid, f, file); toast('Nómina publicada'); }
       $('#fn-suelta').value = '';
     } catch (e) { toast(msgError(e), 'error'); }
   };
 }
 
-async function publicarContrato(uid, blob, nombre, fecha) {
-  const id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
-  const ruta = `${uid}/${A.empresaId}/contratos/${id}.pdf`;
-  const { error: eu } = await sb.storage.from('nominas').upload(ruta, blob, { contentType: 'application/pdf', upsert: true });
-  if (eu) throw eu;
-  const { error } = await sb.from('documentos').insert({ usuario_id: uid, empresa_id: A.empresaId, tipo: 'contrato', nombre, fecha, ruta });
-  if (error) throw error;
-}
 
 
 // =====================================================================
@@ -3378,8 +3393,8 @@ async function consentimientoPDF(id, textos) {
 // =====================================================================
 //  DOCUMENTACIÓN · ENVIADOS PARA FIRMAR (el trabajador firma desde el enlace de WhatsApp)
 // =====================================================================
-const ESTADOS_DOC = [['pendiente', 'Pendiente', 'ambar'], ['enviado', 'Enviado', 'azul'], ['firmado', 'Firmado', 'verde'], ['rechazado', 'No conforme', 'rojo'], ['anulado', 'Anulado', '']];
-const COLS_DOC = 'id,empresa_id,usuario_id,titulo,ruta,nombre_archivo,estado,enviado,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,ruta_firmado,creado';
+const ESTADOS_DOC = [['pendiente', 'Por firmar', 'ambar'], ['enviado', 'Enviado', 'azul'], ['firmado', 'Firmado', 'verde'], ['rechazado', 'No conforme', 'rojo'], ['anulado', 'Anulado', '']];
+const COLS_DOC = 'id,empresa_id,usuario_id,titulo,tipo,fecha,firmado_en_app,ruta,nombre_archivo,estado,enviado,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,ruta_firmado,creado';
 
 async function verDocFirma() {
   subnav('docs', 'firmar');
@@ -3390,12 +3405,14 @@ async function verDocFirma() {
       <label>Trabajador<select id="fd-usu">${optTrabTodos(f.usuario)}</select></label>
       <label>Documento<input id="fd-buscar" value="${esc(f.buscar)}" placeholder="Buscar…" style="max-width:170px"></label>
       <button class="btn mini" id="fd-ver">Consultar</button><span class="crecer"></span>
-      <button type="button" class="btn mini" id="fd-nuevo">${ic('subir')} Enviar documento para firmar</button>
+      <button type="button" class="btn mini borde" id="fd-plantillas">${ic('doc')} Plantillas</button>
+      <button type="button" class="btn mini" id="fd-nuevo">${ic('firma')} Enviar documento para firmar</button>
     </div><div id="fd-cuenta"></div><div id="fd-res">${cargando()}</div>`;
   $('#fd-ver').onclick = () => { Object.assign(f, { estado: $('#fd-est').value, usuario: $('#fd-usu').value, buscar: $('#fd-buscar').value.trim() }); verDocFirma(); };
   ['#fd-est', '#fd-usu'].forEach((id) => { $(id).onchange = () => $('#fd-ver').click(); });
   $('#fd-buscar').onkeydown = (e) => { if (e.key === 'Enter') $('#fd-ver').click(); };
   $('#fd-nuevo').onclick = () => nuevoDocFirma();
+  $('#fd-plantillas').onclick = () => verPlantillasDoc();
   let q = sb.from('documentos_firma').select(COLS_DOC).order('creado', { ascending: false });
   if (f.usuario) q = q.eq('usuario_id', f.usuario);
   const { data, error } = await q;
@@ -3415,7 +3432,7 @@ async function refrescarDocFirma() {
   if (A.sec !== 'recibidos' || !$('#fd-res')) return clearInterval(A.timerDoc);
   const vivos = (A.docsFirma || []).filter((d) => ['pendiente', 'enviado'].includes(d.estado) || (d.estado === 'firmado' && !d.ruta_firmado));
   if (!vivos.length || !$('#m-gen')?.classList.contains('oculto')) return;
-  const { data } = await sb.from('documentos_firma').select('id,estado,firmado_en,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado').in('id', vivos.map((d) => d.id));
+  const { data } = await sb.from('documentos_firma').select('id,estado,firmado_en,firmado_en_app,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado').in('id', vivos.map((d) => d.id));
   let cambio = false;
   (data || []).forEach((x) => { const d = A.docsFirma.find((y) => y.id === x.id); if (d && ['estado', 'ruta_firmado'].some((k) => d[k] !== x[k])) { Object.assign(d, x); cambio = true; } });
   if (cambio) { pintarDocFirma(); guardarDocsFirmadosPendientes(); }
@@ -3429,7 +3446,7 @@ async function guardarDocsFirmadosPendientes() {
       if (error) throw error; if (!x.firma_img) continue;
       const orig = await (await fetch(await urlFirmada('documentos_firma', d.ruta))).arrayBuffer();
       const emp = A.empresas.find((e) => e.id === d.empresa_id) || {}, p = A.perfiles.find((y) => y.id === d.usuario_id) || {};
-      const bytes = await sellarAlbaran(orig, { ...x, tipo: 'documento', titulo: d.titulo, trabajador: p.nombre_nomina || p.nombre, empresa: emp.nombre, cif: emp.cif, token: x.firma_token });
+      const bytes = await sellarAlbaran(orig, { ...x, tipo: 'documento', enApp: d.firmado_en_app, esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: p.nombre_nomina || p.nombre, empresa: emp.nombre, cif: emp.cif, token: x.firma_token });
       const ruta = `${d.empresa_id}/firmados/${rutaSegura(d.titulo)}-${d.id.slice(0, 8)}-${Date.now()}.pdf`;
       const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
       if (eu) throw eu;
@@ -3447,12 +3464,12 @@ function pintarDocFirma() {
       <th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Empresa</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead><tbody>
     ${lista.map((d) => `<tr data-doc="${d.id}">
       <td style="white-space:nowrap">${fmtFechaCorta(d.creado)}</td>
-      <td><b>${esc(d.titulo)}</b></td>
+      <td>${d.tipo === 'contrato' ? '<span class="chip azul">Contrato</span> ' : ''}<b>${esc(d.titulo)}</b>${d.fecha ? `<div class="peq suave">Fecha: ${fmtFecha(d.fecha + 'T12:00')}</div>` : ''}</td>
       <td>${celTrab(d.usuario_id)}</td><td class="peq">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td><div class="estados-alb">${ESTADOS_DOC.map(([k, t, c]) => `<label class="est-alb ${c} ${d.estado === k ? 'activo' : ''}"><input type="radio" name="estd-${d.id}" value="${k}" data-estado ${d.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
-        ${d.estado === 'firmado' && d.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(d.firma_nombre || '')}</b> el ${fmtFechaHora(d.firmado_en)}</div>` : ''}
+        ${d.estado === 'firmado' && d.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(d.firma_nombre || '')}</b> el ${fmtFechaHora(d.firmado_en)}${d.firmado_en_app ? ' (en la app)' : ''}</div>` : ''}
         ${d.estado === 'rechazado' && d.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">${ic('alerta')} ${esc(d.rechazo_motivo)}</div>` : ''}
-        ${d.estado === 'enviado' ? '<div class="peq suave" style="margin-top:.25rem">Esperando la firma del trabajador</div>' : ''}</td>
+        ${['enviado', 'pendiente'].includes(d.estado) ? '<div class="peq suave" style="margin-top:.25rem">Le saldrá para firmar al abrir la app</div>' : ''}</td>
       <td class="peq">${d.enviado ? fmtFechaHora(d.enviado) : '<span class="suave">—</span>'}</td>
       <td style="white-space:nowrap">
         <button type="button" class="btn mini borde" data-doc-ver title="Ver el documento original">${ic('ojo')}</button>
@@ -3494,65 +3511,151 @@ function pintarDocFirma() {
       const { error } = await sb.from('documentos_firma').delete().eq('id', d.id);
       if (error) return toast(msgError(error), 'error');
       // el PDF original puede estar compartido con otros trabajadores
-      const { count } = await sb.from('documentos_firma').select('id', { count: 'exact', head: true }).eq('ruta', d.ruta);
-      await sb.storage.from('documentos_firma').remove([count ? null : d.ruta, d.ruta_firmado].filter(Boolean));
+      const [{ count }, { count: cPl }] = await Promise.all([sb.from('documentos_firma').select('id', { count: 'exact', head: true }).eq('ruta', d.ruta),
+        sb.from('documentos_plantillas').select('id', { count: 'exact', head: true }).eq('ruta', d.ruta)]);
+      await sb.storage.from('documentos_firma').remove([count || cPl ? null : d.ruta, d.ruta_firmado].filter(Boolean));
       A.docsFirma = A.docsFirma.filter((x) => x.id !== d.id); toast('Documento eliminado'); pintarDocFirma();
     }
   };
 }
 
 // Nuevo documento: un PDF para uno o varios trabajadores (una firma por trabajador)
-function nuevoDocFirma() {
+// Nuevo documento: de una plantilla guardada o subiendo un PDF; para uno o varios trabajadores.
+// El trabajador lo verá para firmar al abrir la app (y se le puede mandar también el enlace por WhatsApp).
+async function nuevoDocFirma(opc = {}) {
   const trabs = trabajadoresTodos();
   if (!trabs.length) return toast('No hay trabajadores', 'error');
+  const { data: plantillas } = await sb.from('documentos_plantillas').select('*').order('titulo');
+  const pls = plantillas || [];
   modal(`${cabModal('Enviar documento para firmar')}<form id="f-docf">
-    <label class="campo"><span>Título del documento</span><input name="titulo" required minlength="2" maxlength="150" placeholder="Ej.: Normas de seguridad en el tractor"></label>
-    <div class="campo"><span class="suave peq" style="font-weight:700">Documento (PDF)</span>
-      <div class="fila" style="gap:.6rem;align-items:center;margin-top:.3rem"><button type="button" class="btn mini borde" id="df-pdf-btn">${ic('subir')} Elegir PDF</button><span class="peq suave" id="df-pdf-nom">Ningún archivo</span></div>
-      <input type="file" id="df-pdf" accept="application/pdf,.pdf" style="display:none"></div>
+    <div class="campo"><span class="suave peq" style="font-weight:700">Documento</span>
+      <div class="seg-docf" style="display:flex;gap:.4rem;margin:.35rem 0 .6rem">
+        <label class="chip ${pls.length ? 'azul' : ''}" style="cursor:pointer"><input type="radio" name="origen" value="plantilla" ${pls.length ? 'checked' : 'disabled'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Una plantilla guardada (${pls.length})</label>
+        <label class="chip ${pls.length ? '' : 'azul'}" style="cursor:pointer"><input type="radio" name="origen" value="pdf" ${pls.length ? '' : 'checked'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Subir un PDF</label></div>
+      <div id="df-o-plantilla" ${pls.length ? '' : 'hidden'}><select id="df-plantilla" name="plantilla_id"><option value="">Elige la plantilla…</option>${pls.map((x) => `<option value="${x.id}">${esc(x.titulo)}</option>`).join('')}</select></div>
+      <div id="df-o-pdf" ${pls.length ? 'hidden' : ''}>
+        <div class="fila" style="gap:.6rem;align-items:center"><button type="button" class="btn mini borde" id="df-pdf-btn">${ic('subir')} Elegir PDF</button><span class="peq suave" id="df-pdf-nom">Ningún archivo</span></div>
+        <input type="file" id="df-pdf" accept="application/pdf,.pdf" style="display:none">
+        <label class="peq" style="display:flex;align-items:center;gap:.5rem;margin:.55rem 0 0;cursor:pointer"><input type="checkbox" id="df-guardar-pl" checked style="width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:var(--acento)"> Guardarlo como plantilla para las próximas veces</label>
+      </div></div>
+    <label class="campo"><span>Título</span><input name="titulo" required minlength="2" maxlength="150" placeholder="Ej.: Entrega de EPIs"></label>
     <div class="campo"><div class="fila" style="justify-content:space-between;align-items:center"><span class="suave peq" style="font-weight:700">Trabajadores (<span id="df-n">0</span>)</span>
       <span class="peq"><button type="button" class="enlace peq" id="df-todos">Todos</button> · <button type="button" class="enlace peq" id="df-ninguno">Ninguno</button></span></div>
-      <input id="df-filtro" placeholder="Buscar trabajador o grupo…" style="margin:.35rem 0">
-      <div id="df-lista" style="max-height:260px;overflow:auto;border:1px solid var(--borde);border-radius:10px;padding:.2rem .6rem">
-        ${trabs.map((p) => `<label class="fila peq" data-q="${esc(norm(p.nombre + ' ' + (grupoVisible(p) || '') + ' ' + empresasDe(p.id).map(nomEmpCorto).join(' ')))}" style="justify-content:flex-start;gap:.55rem;padding:.32rem 0;cursor:pointer;border-bottom:1px solid var(--borde-suave, #f0f0f2)">
-          <input type="checkbox" value="${p.id}" style="width:17px;height:17px;min-height:0;margin:0;flex:none;accent-color:var(--acento)">
-          <span>${esc(p.nombre)} <span class="suave">· ${esc(empresasDe(p.id).map(nomEmpCorto).join(' / '))}${grupoVisible(p) ? ' · ' + esc(grupoVisible(p)) : ''}</span>${p.telefono ? '' : ' <span class="chip ambar" title="Sin teléfono: se pedirá al enviar">sin teléfono</span>'}</span></label>`).join('')}
+      <input id="df-filtro" placeholder="Buscar trabajador, NIF, grupo o empresa…" style="margin:.35rem 0">
+      <div id="df-lista" style="max-height:250px;overflow:auto;border:1px solid var(--borde);border-radius:10px;padding:.2rem .6rem">
+        ${trabs.map((p) => `<label class="fila peq" data-q="${esc(norm(p.nombre + ' ' + (p.dni || '') + ' ' + (grupoVisible(p) || '') + ' ' + empresasDe(p.id).map(nomEmpCorto).join(' ')))}" style="justify-content:flex-start;gap:.55rem;padding:.32rem 0;cursor:pointer;border-bottom:1px solid var(--borde-suave, #f0f0f2)">
+          <input type="checkbox" value="${p.id}" ${(opc.usuarios || []).includes(p.id) ? 'checked' : ''} style="width:17px;height:17px;min-height:0;margin:0;flex:none;accent-color:var(--acento)">
+          <span>${esc(p.nombre)} <span class="suave">· ${esc(p.dni || '')} · ${esc(empresasDe(p.id).map(nomEmpCorto).join(' / '))}${grupoVisible(p) ? ' · ' + esc(grupoVisible(p)) : ''}</span></span></label>`).join('')}
       </div></div>
-    <p class="peq suave">Se crea una firma por trabajador. Después envías el enlace a cada uno por WhatsApp desde la lista. El enlace caduca a los 30 días.</p>
-    <button class="btn bloque" id="df-guardar">Crear</button></form>`);
+    <p class="peq suave">Cada trabajador lo verá para firmar <b>al abrir la app</b> (como la protección de datos). Si quieres, también puedes mandarle el enlace por WhatsApp desde la lista.</p>
+    <button class="btn bloque" id="df-guardar">Enviar a firmar</button></form>`);
+  const f0 = $('#f-docf');
   const sel = () => [...$$('#df-lista input:checked')].map((i) => i.value);
   const cuenta = () => { $('#df-n').textContent = sel().length; };
+  cuenta();
   $('#df-lista').onchange = cuenta;
+  f0.querySelectorAll('[name=origen]').forEach((rb) => { rb.onchange = () => {
+    const pl = f0.origen.value === 'plantilla';
+    $('#df-o-plantilla').hidden = !pl; $('#df-o-pdf').hidden = pl;
+    f0.querySelectorAll('.seg-docf .chip').forEach((c) => c.classList.toggle('azul', c.querySelector('input').checked));
+  }; });
+  $('#df-plantilla').onchange = (e) => { const p = pls.find((x) => x.id === e.target.value); if (p) f0.titulo.value = p.titulo; };
   $('#df-filtro').oninput = (e) => { const s = norm(e.target.value); $$('#df-lista label').forEach((l) => { l.style.display = l.dataset.q.includes(s) ? '' : 'none'; }); };
   $('#df-todos').onclick = () => { $$('#df-lista label').forEach((l) => { if (l.style.display !== 'none') l.querySelector('input').checked = true; }); cuenta(); };
   $('#df-ninguno').onclick = () => { $$('#df-lista input').forEach((i) => { i.checked = false; }); cuenta(); };
   $('#df-pdf-btn').onclick = () => $('#df-pdf').click();
   $('#df-pdf').onchange = (e) => {
     const file = e.target.files[0]; $('#df-pdf-nom').textContent = file ? `${file.name} · ${fmtTam(file.size)}` : 'Ningún archivo';
-    const t = $('#f-docf').titulo; if (file && !t.value.trim()) t.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 150);
+    if (file && !f0.titulo.value.trim()) f0.titulo.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 150);
   };
-  $('#f-docf').onsubmit = async (e) => {
+  f0.onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target, file = $('#df-pdf').files[0], ids = sel(), titulo = f.titulo.value.trim();
-    if (!file) return toast('Elige el PDF del documento', 'error');
-    if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('El documento debe ser un PDF', 'error');
-    if (file.size > 15 * 1048576) return toast('El PDF supera 15 MB', 'error');
+    const deP = f0.origen.value === 'plantilla', file = $('#df-pdf').files[0], ids = sel(), titulo = f0.titulo.value.trim();
+    const pl = deP ? pls.find((x) => x.id === $('#df-plantilla').value) : null;
+    if (deP && !pl) return toast('Elige la plantilla', 'error');
+    if (!deP) {
+      if (!file) return toast('Elige el PDF del documento', 'error');
+      if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('El documento debe ser un PDF', 'error');
+      if (file.size > 15 * 1048576) return toast('El PDF supera 15 MB', 'error');
+    }
     if (!ids.length) return toast('Elige al menos un trabajador', 'error');
-    const b = $('#df-guardar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span> Subiendo…';
+    const b = $('#df-guardar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span> Enviando…';
+    let rutaNueva = null;
     try {
-      const ruta = `${A.empresaId}/originales/${Date.now()}-${rutaSegura(titulo)}.pdf`;
-      const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
-      if (eu) throw eu;
+      let ruta = pl?.ruta, nombreArch = pl?.nombre_archivo;
+      if (!deP) {
+        const guardarPl = $('#df-guardar-pl').checked;
+        ruta = rutaNueva = `${guardarPl ? 'plantillas' : A.empresaId + '/originales'}/${Date.now()}-${rutaSegura(titulo)}.pdf`; nombreArch = file.name;
+        const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
+        if (eu) throw eu;
+        if (guardarPl) { const { error: ep } = await sb.from('documentos_plantillas').insert({ titulo, ruta, nombre_archivo: file.name }); if (ep) throw ep; rutaNueva = null; }
+      }
       // cada firma va a nombre de la empresa del trabajador (la seleccionada arriba si trabaja en las dos)
       const empDe = (u) => { const es = empresasDe(u); return es.includes(A.empresaId) ? A.empresaId : es[0] || A.empresaId; };
-      const { data, error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: file.name }))).select(COLS_DOC);
-      if (error) { await sb.storage.from('documentos_firma').remove([ruta]); throw error; }
-      cerrar(); toast(ids.length === 1 ? 'Documento creado' : `Documento creado para ${ids.length} trabajadores. Envíalo a cada uno con el botón WhatsApp.`, 'ok', 6000);
+      const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: 'documento' })));
+      if (error) throw error;
+      cerrar(); toast(ids.length === 1 ? 'Enviado: lo firmará al abrir la app' : `Enviado a ${ids.length} trabajadores: lo firmarán al abrir la app`, 'ok', 6000);
       A.filtDoc = { estado: '', usuario: '', buscar: '' };
-      await verDocFirma();
-      if (data?.length === 1) enviarDocWA(A.docsFirma.find((x) => x.id === data[0].id) || data[0]);
-    } catch (x) { b.disabled = false; b.textContent = 'Crear'; toast(msgError(x), 'error', 7000); }
+      verDocFirma();
+    } catch (x) {
+      if (rutaNueva) sb.storage.from('documentos_firma').remove([rutaNueva]);
+      b.disabled = false; b.textContent = 'Enviar a firmar'; toast(msgError(x), 'error', 7000);
+    }
   };
+}
+
+// Plantillas de documentos (EPIs, baja voluntaria…): se suben una vez y se reutilizan
+async function verPlantillasDoc() {
+  const { data, error } = await sb.from('documentos_plantillas').select('*').order('titulo');
+  if (error) return toast(msgError(error), 'error');
+  modal(`${cabModal('Plantillas de documentos')}<div id="pl-cont">
+    <p class="peq suave" style="margin-top:0">Documentos que se repiten (entrega de EPIs, baja voluntaria, normas…). Se suben una vez y luego se envían a firmar eligiéndolos de la lista.</p>
+    ${data.length ? `<table class="t"><tbody>${data.map((x) => `<tr><td><b>${esc(x.titulo)}</b><div class="peq suave">${esc(x.nombre_archivo || '')}</div></td>
+      <td style="text-align:right;white-space:nowrap">${botonIc('ojo', `data-pl-ver="${x.id}"`, 'Ver')}${botonIc('papelera', `data-pl-del="${x.id}"`, 'Eliminar plantilla', true)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="vacio">Todavía no hay plantillas</div>'}
+    <form id="f-plant" style="margin-top:1rem;border-top:1px solid var(--borde);padding-top:.9rem">
+      <h3 style="margin-top:0">Añadir plantilla</h3>
+      <label class="campo"><span>Título</span><input name="titulo" required minlength="2" maxlength="150" placeholder="Ej.: Baja voluntaria"></label>
+      <div class="fila" style="gap:.6rem;align-items:center;margin-bottom:.8rem"><button type="button" class="btn mini borde" id="pl-pdf-btn">${ic('subir')} Elegir PDF</button><span class="peq suave" id="pl-pdf-nom">Ningún archivo</span></div>
+      <input type="file" id="pl-pdf" accept="application/pdf,.pdf" style="display:none">
+      <button class="btn bloque" id="pl-guardar">Guardar plantilla</button></form></div>`);
+  $('#pl-pdf-btn').onclick = () => $('#pl-pdf').click();
+  $('#pl-pdf').onchange = (e) => { const file = e.target.files[0]; $('#pl-pdf-nom').textContent = file ? file.name : 'Ningún archivo'; const t = $('#f-plant').titulo; if (file && !t.value.trim()) t.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 150); };
+  $('#pl-cont').onclick = async (e) => {
+    const v = e.target.closest('[data-pl-ver]'), d = e.target.closest('[data-pl-del]');
+    if (v) abrirArchivo('documentos_firma', data.find((x) => x.id === v.dataset.plVer).ruta);
+    if (d) {
+      const x = data.find((y) => y.id === d.dataset.plDel);
+      if (!confirm(`¿Eliminar la plantilla «${x.titulo}»? Los documentos ya enviados con ella no se tocan.`)) return;
+      const { error: e1 } = await sb.from('documentos_plantillas').delete().eq('id', x.id);
+      if (e1) return toast(msgError(e1), 'error');
+      const { count } = await sb.from('documentos_firma').select('id', { count: 'exact', head: true }).eq('ruta', x.ruta);
+      if (!count) await sb.storage.from('documentos_firma').remove([x.ruta]);
+      toast('Plantilla eliminada'); verPlantillasDoc();
+    }
+  };
+  $('#f-plant').onsubmit = async (e) => {
+    e.preventDefault();
+    const file = $('#pl-pdf').files[0], titulo = e.target.titulo.value.trim();
+    if (!file) return toast('Elige el PDF', 'error');
+    if (file.size > 15 * 1048576) return toast('El PDF supera 15 MB', 'error');
+    const b = $('#pl-guardar'); b.disabled = true;
+    const ruta = `plantillas/${Date.now()}-${rutaSegura(titulo)}.pdf`;
+    const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
+    if (eu) { b.disabled = false; return toast(msgError(eu), 'error'); }
+    const { error } = await sb.from('documentos_plantillas').insert({ titulo, ruta, nombre_archivo: file.name });
+    if (error) { b.disabled = false; sb.storage.from('documentos_firma').remove([ruta]); return toast(msgError(error), 'error'); }
+    toast('Plantilla guardada'); verPlantillasDoc();
+  };
+}
+
+// Contrato: se sube y el trabajador lo firma en la app; firmado, lo descarga en «Mis documentos»
+async function enviarContratoFirma(uid, file, titulo, fecha) {
+  const ruta = `${A.empresaId}/contratos/${Date.now()}-${rutaSegura(titulo)}.pdf`;
+  const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
+  if (eu) throw eu;
+  const { error } = await sb.from('documentos_firma').insert({ empresa_id: A.empresaId, usuario_id: uid, titulo, ruta, nombre_archivo: file.name, tipo: 'contrato', fecha: fecha || null });
+  if (error) { await sb.storage.from('documentos_firma').remove([ruta]); throw error; }
 }
 
 async function enviarDocWA(d) {
@@ -4007,6 +4110,7 @@ function siguienteAviso() {
   if (!S.perfil || !S.avisosVistos || $$('.modal:not(.oculto)').length) return;
   const toca = (k, cond) => cond && !S.avisosVistos.has(k) && S.avisosVistos.add(k);
   if (S.consentPendiente) return abrirConsent(null);
+  if (S.docsFirma?.length && !S.docsFirmaLuego) return abrirDocFirma(S.docsFirma[0]);
   if (toca('permisos', !localStorage.getItem('permisos_ok_' + S.user.id))) return abrirPermisos();
   if (toca('selfie', necesitaSelfie())) return abrirSelfie();
 }
@@ -4192,6 +4296,7 @@ async function entrarEmpresa(id) {
   vaciarCola();
   S.avisosVistos = new Set();
   await comprobarConsentimiento();
+  await comprobarDocsFirma();
   siguienteAviso();
 }
 
@@ -4828,15 +4933,114 @@ async function abrirPdf(bucket, ruta, nombre) {
 
 async function pintarContratos() {
   const c = $('#mis-contratos');
-  const { data, error } = await sb.from('documentos').select('id,nombre,fecha,ruta,empresas(nombre)').order('fecha', { ascending: false });
-  if (error || !data?.length) { c.innerHTML = ''; return; }
+  const [{ data: d1, error }, { data: d2 }] = await Promise.all([
+    sb.from('documentos').select('id,nombre,fecha,ruta,empresas(nombre)').order('fecha', { ascending: false }),
+    sb.from('documentos_firma').select('id,titulo,fecha,firmado_en,ruta_firmado,empresas(nombre)').eq('usuario_id', S.user.id).eq('tipo', 'contrato').eq('estado', 'firmado').not('ruta_firmado', 'is', null),
+  ]);
+  // contratos firmados en la app (bucket documentos_firma) + los publicados antes (bucket nominas)
+  const data = [...(d2 || []).map((x) => ({ nombre: x.titulo, fecha: x.fecha || String(x.firmado_en || '').slice(0, 10), ruta: x.ruta_firmado, empresas: x.empresas, bucket: 'documentos_firma', firmado: true })),
+    ...(error ? [] : d1 || []).map((x) => ({ ...x, bucket: 'nominas' }))].sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+  if (!data.length) { c.innerHTML = ''; return; }
   c.innerHTML = `<h3 style="margin:.2rem 0 .5rem">Mi contrato</h3><div class="lista" style="margin-bottom:.9rem">${data.map((d) => `
-    <div class="item" role="button" data-doc="${esc(d.ruta)}" style="cursor:pointer">
+    <div class="item" role="button" data-doc="${esc(d.ruta)}" data-bucket="${d.bucket}" style="cursor:pointer">
       <div class="ico" style="background:#e3eefa;color:var(--azul)"><svg width="22" height="22"><use href="#i-doc"/></svg></div>
-      <div class="txt"><b>${esc(d.nombre)}</b><span class="suave peq">${esc(d.empresas?.nombre || '')}${d.fecha ? ' · ' + fmtFechaCorta(d.fecha + 'T12:00') : ''}</span></div>
+      <div class="txt"><b>${esc(d.nombre)}</b><span class="suave peq">${esc(d.empresas?.nombre || '')}${d.fecha ? ' · ' + fmtFechaCorta(d.fecha + 'T12:00') : ''}${d.firmado ? ' · firmado' : ''}</span></div>
       <span class="suave peq">Ver</span></div>`).join('')}</div>`;
 }
-$('#mis-contratos').addEventListener('click', (e) => { const d = e.target.closest('[data-doc]'); if (d) abrirPdf('nominas', d.dataset.doc, 'contrato.pdf'); });
+$('#mis-contratos').addEventListener('click', (e) => { const d = e.target.closest('[data-doc]'); if (d) abrirPdf(d.dataset.bucket || 'nominas', d.dataset.doc, 'contrato.pdf'); });
+// =====================================================================
+//  DOCUMENTOS Y CONTRATOS PARA FIRMAR (aviso al abrir la app, como la protección de datos)
+// =====================================================================
+async function comprobarDocsFirma() {
+  try {
+    const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,fecha,ruta,empresa_id,creado,empresas(nombre,cif)')
+      .eq('usuario_id', S.user.id).in('estado', ['pendiente', 'enviado']).order('creado');
+    if (error) throw error;
+    S.docsFirma = data || [];
+  } catch { S.docsFirma = S.docsFirma || []; } // sin cobertura: se pedirá la próxima vez
+}
+let DFM = null;
+async function abrirDocFirma(d) {
+  const f = $('#f-docfirma'), n = S.docsFirma.length;
+  f.reset(); $('#dfm-rechazo').classList.add('oculto');
+  const contrato = d.tipo === 'contrato';
+  $('#dfm-titulo').textContent = contrato ? 'Contrato para firmar' : 'Documento para firmar';
+  $('#dfm-sub').innerHTML = `<b>${esc(d.titulo)}</b>${d.fecha ? ' · ' + fmtFecha(d.fecha + 'T12:00') : ''} · ${esc(d.empresas?.nombre || '')}<br>`
+    + `${contrato ? 'La empresa te ha enviado tu contrato. Léelo y fírmalo; después podrás descargarlo en «Mis documentos».' : 'La oficina te ha enviado este documento. Léelo y fírmalo.'}${n > 1 ? ` <span class="chip">${n} pendientes</span>` : ''}`;
+  $('#dfm-check').innerHTML = contrato ? 'He leído el contrato y <b>lo firmo</b>.' : 'He recibido y leído el documento y <b>lo firmo</b>.';
+  f.nombre.value = S.perfil?.nombre_nomina || S.perfil?.nombre || '';
+  f.dni.value = S.perfil?.dni || '';
+  $('#dfm-luego').classList.toggle('oculto', navigator.onLine);
+  $('#dfm-pdf').innerHTML = '<div class="vacio"><span class="cargando"></span> Cargando el documento…</div>';
+  DFM = { d, pad: padFirma($('#dfm-firma')), url: null };
+  abrirModal('m-docfirma');
+  try {
+    const { data, error } = await sb.storage.from('documentos_firma').createSignedUrl(d.ruta, 3600);
+    if (error) throw error;
+    DFM.url = data.signedUrl;
+    pintarPdfFirma(DFM.url, $('#dfm-pdf'));
+  } catch (x) {
+    $('#dfm-pdf').innerHTML = `<div class="aviso">No se ha podido cargar el documento${navigator.onLine ? '' : ' (sin conexión)'}. ${esc(msgError(x))}</div>`;
+    $('#dfm-luego').classList.remove('oculto');
+  }
+}
+$('#dfm-borrar').addEventListener('click', () => DFM?.pad.limpiar());
+$('#dfm-abrir').addEventListener('click', (e) => { e.preventDefault(); if (DFM?.url) (window.__verArchivo ? window.__verArchivo(DFM.url, DFM.d.titulo + '.pdf') : window.open(DFM.url, '_blank', 'noopener')); });
+$('#dfm-no').addEventListener('click', () => $('#dfm-rechazo').classList.toggle('oculto'));
+$('#dfm-luego').addEventListener('click', () => { cerrarModal('m-docfirma'); S.docsFirmaLuego = true; });
+function terminarDocFirma(id) {
+  S.docsFirma = (S.docsFirma || []).filter((x) => x.id !== id);
+  cerrarModal('m-docfirma'); DFM = null;
+  pintarFirmados(); pintarContratos();
+  setTimeout(siguienteAviso, 400);
+}
+$('#f-docfirma').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!DFM) return;
+  const f = e.target, b = $('#dfm-enviar'), d = DFM.d, nombre = f.nombre.value.trim(), dni = f.dni.value.trim();
+  if (!f.leido.checked) return toast('Marca la casilla de que lo has leído', 'error');
+  if (!DFM.pad.trazos()) return toast('Falta la firma', 'error');
+  b.disabled = true; b.innerHTML = '<span class="cargando"></span> Firmando…';
+  const firmaPng = DFM.pad.png(), disp = navigator.userAgent.slice(0, 180);
+  const { data: rf, error: ef } = await sb.rpc('firmar_documento_mio', { p_id: d.id, p_nombre: nombre, p_dni: dni, p_firma: firmaPng, p_dispositivo: disp });
+  if (ef) { b.disabled = false; b.textContent = 'Firmar'; return toast(msgError(ef), 'error', 7000); }
+  b.innerHTML = '<span class="cargando"></span> Guardando el documento firmado…';
+  try {
+    const orig = await (await fetch(DFM.url)).arrayBuffer();
+    const bytes = await sellarAlbaran(orig, { tipo: 'documento', enApp: true, esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: nombre, empresa: d.empresas?.nombre, cif: d.empresas?.cif,
+      firma_img: firmaPng, firma_nombre: nombre, firma_dni: dni, firmado_en: rf?.firmado_en || new Date().toISOString(), firma_dispositivo: disp });
+    const { error: eu } = await sb.storage.from('documentos_firma').upload(`firmas/${d.id}.pdf`, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+    if (eu) throw eu;
+    const { error: ea } = await sb.rpc('adjuntar_documento_mio', { p_id: d.id }); if (ea) throw ea;
+  } catch (x) { console.warn('PDF firmado: lo generará la oficina', x); }
+  b.disabled = false; b.textContent = 'Firmar';
+  toast(d.tipo === 'contrato' ? 'Contrato firmado. Lo tienes en «Mis documentos».' : 'Documento firmado. Gracias.', 'ok', 5000);
+  terminarDocFirma(d.id);
+});
+$('#dfm-rechazar').addEventListener('click', async () => {
+  if (!DFM) return;
+  const mot = $('#f-docfirma').motivo.value.trim();
+  if (mot.length < 3) return toast('Explica el motivo', 'error');
+  if (!confirm('¿Enviar a la oficina sin firmar el documento?')) return;
+  const { error } = await sb.rpc('rechazar_documento_mio', { p_id: DFM.d.id, p_motivo: mot });
+  if (error) return toast(msgError(error), 'error', 7000);
+  toast('La oficina ha recibido tu mensaje');
+  terminarDocFirma(DFM.d.id);
+});
+// «Mis documentos»: documentos firmados (los contratos van en «Mi contrato»)
+async function pintarFirmados() {
+  const c = $('#mis-firmados'); if (!c || !S.user) return;
+  const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,firmado_en,ruta_firmado,empresas(nombre)')
+    .eq('usuario_id', S.user.id).eq('estado', 'firmado').not('ruta_firmado', 'is', null).eq('tipo', 'documento').order('firmado_en', { ascending: false });
+  if (error || !data?.length) { c.innerHTML = ''; return; }
+  c.innerHTML = `<h3 style="margin:.2rem 0 .5rem">Documentos firmados</h3><div class="lista" style="margin-bottom:.9rem">${data.map((d) => `
+    <div class="item" role="button" data-firmado="${esc(d.ruta_firmado)}" data-nombre="${esc(d.titulo)}" style="cursor:pointer">
+      <div class="ico" style="background:#e7f6ec;color:var(--verde)"><svg width="22" height="22"><use href="#i-doc"/></svg></div>
+      <div class="txt"><b>${esc(d.titulo)}</b><span class="suave peq">${esc(d.empresas?.nombre || '')} · firmado el ${fmtFecha(d.firmado_en)}</span></div>
+      <span class="suave peq">Ver</span></div>`).join('')}</div>`;
+}
+$('#mis-firmados').addEventListener('click', (e) => { const d = e.target.closest('[data-firmado]'); if (d) abrirPdf('documentos_firma', d.dataset.firmado, d.dataset.nombre + ' - firmado.pdf'); });
+
 
 function prepararSelector(data) {
   const anios = [...new Set(data.map((n) => n.anio))].sort((a, b) => b - a);
@@ -4870,7 +5074,7 @@ async function abrirNomina(n) {
 }
 
 async function verNominas() {
-  pintarContratos();
+  pintarContratos(); pintarFirmados();
   pintarEnvios();
   const cont = $('#lista-nominas'); cont.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
   const { data, error } = await sb.from('nominas').select('id,anio,mes,ruta,visto,empresas(nombre)')
