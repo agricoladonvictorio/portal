@@ -270,10 +270,11 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
 .esc-punto{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #0a84ff;background:rgba(255,255,255,.85);touch-action:none;cursor:grab;box-shadow:0 1px 6px rgba(0,0,0,.4)}
 .esc-punto::after{content:'';position:absolute;inset:-14px}
 .esc-ayuda{color:#c7c7cc;text-align:center;font-size:.85rem;margin:.2rem 0 .4rem}
-.esc-pie{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;padding:.4rem .6rem .8rem}
+.esc-pie{display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem;padding:.4rem .6rem .8rem}
 .esc-btn{background:none;border:0;color:#fff;font-size:1.35rem;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.4rem 0;cursor:pointer}
 .esc-btn span{font-size:.72rem;color:#d1d1d6}
 .esc-btn.activo span{color:#0a84ff}
+.esc-ayuda.aviso-esc{color:#ffd60a}
 
 
   /* Panel de administración · estilo macOS */
@@ -799,9 +800,10 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
       <span class="esc-punto" data-i="0"></span><span class="esc-punto" data-i="1"></span><span class="esc-punto" data-i="2"></span><span class="esc-punto" data-i="3"></span>
     </div>
   </div>
-  <p class="esc-ayuda">Arrastra las cuatro esquinas hasta los bordes del papel</p>
+  <p class="esc-ayuda" id="esc-ayuda">Arrastra las cuatro esquinas hasta los bordes del papel</p>
   <div class="esc-pie">
     <button type="button" class="esc-btn" id="esc-girar">↻<span>Girar</span></button>
+    <button type="button" class="esc-btn" id="esc-auto">⌗<span>Detectar folio</span></button>
     <button type="button" class="esc-btn" id="esc-a4">▭<span>Marco A4</span></button>
     <button type="button" class="esc-btn" id="esc-toda">⤢<span>Toda la foto</span></button>
     <button type="button" class="esc-btn" id="esc-filtro">◐<span id="esc-filtro-t">Documento</span></button>
@@ -4771,11 +4773,103 @@ function escanear(origen, previo = null) {
     src.getContext('2d').drawImage(origen, 0, 0, src.width, src.height);
     ESC = { src, origen, pts: null, filtro: previo ? previo.filtro : true, resolver, giro: 0 };
     if (previo?.giro) for (let g = 0; g < previo.giro; g++) girarEsc(false);
-    ESC.pts = previo?.pts ? previo.pts.map((p) => [...p]) : marcoA4(ESC.src);
+    let auto = null;
+    if (!previo?.pts) { try { auto = detectarPapel(ESC.src); } catch (x) { console.warn('detección del folio', x); } }
+    ESC.pts = previo?.pts ? previo.pts.map((p) => [...p]) : auto || marcoA4(ESC.src);
+    ayudaEsc(previo?.pts ? 'Arrastra las esquinas para retocar el recorte' : auto ? 'Folio detectado. Si hace falta, arrastra las esquinas' : 'No se ha encontrado el folio: arrastra las cuatro esquinas hasta sus bordes', !previo?.pts && !auto);
     abrirModal('m-escaner');
     $('#esc-filtro').classList.toggle('activo', ESC.filtro);
     requestAnimationFrame(pintarEsc);
   });
+}
+// Detección automática del folio en la foto: el papel es la zona clara y poco saturada más grande.
+// Devuelve las 4 esquinas [sup-izq, sup-dcha, inf-dcha, inf-izq] en píxeles de «src», o null si no lo encuentra.
+function detectarPapel(src) {
+  const K = 520 / Math.max(src.width, src.height), w = Math.max(8, Math.round(src.width * K)), h = Math.max(8, Math.round(src.height * K)), n = w * h;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  let v = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    v[i] = 0.299 * r + 0.587 * gg + 0.114 * b - 0.5 * (mx - mn); // claro y poco saturado = papel
+  }
+  const desenfocar = (a) => { // caja 5×5 (dos pasadas)
+    const t = new Float32Array(n), o = new Float32Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, k = 0; for (let dx = -2; dx <= 2; dx++) { const xx = x + dx; if (xx >= 0 && xx < w) { s += a[y * w + xx]; k++; } } t[y * w + x] = s / k; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, k = 0; for (let dy = -2; dy <= 2; dy++) { const yy = y + dy; if (yy >= 0 && yy < h) { s += t[yy * w + x]; k++; } } o[y * w + x] = s / k; }
+    return o;
+  };
+  v = desenfocar(v);
+  // umbral de Otsu
+  let mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { if (v[i] < mn) mn = v[i]; if (v[i] > mx) mx = v[i]; }
+  if (mx - mn < 25) return null;
+  const hist = new Float64Array(256); for (let i = 0; i < n; i++) hist[Math.min(255, ((v[i] - mn) / (mx - mn)) * 255 | 0)]++;
+  let tot = 0; for (let i = 0; i < 256; i++) tot += i * hist[i];
+  let wB = 0, sB = 0, mejor = 0, umbral = 128;
+  for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += i * hist[i]; const m1 = sB / wB, m2 = (tot - sB) / wF, s = wB * wF * (m1 - m2) ** 2; if (s > mejor) { mejor = s; umbral = i; } }
+  const um = mn + (umbral / 255) * (mx - mn);
+  let m = new Uint8Array(n); for (let i = 0; i < n; i++) m[i] = v[i] > um ? 1 : 0;
+  // cierre morfológico (rellena el texto del folio)
+  const morf = (a, dil) => { const o = new Uint8Array(n); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let r = dil ? 0 : 1; for (let dy = -2; dy <= 2 && r === (dil ? 0 : 1); dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, xx = x + dx; const p = yy < 0 || yy >= h || xx < 0 || xx >= w ? (dil ? 0 : 1) : a[yy * w + xx]; if (dil ? p : !p) { r = dil ? 1 : 0; break; } } o[y * w + x] = r; } return o; };
+  m = morf(morf(m, true), false);
+  // componente clara más grande
+  const et = new Int32Array(n).fill(-1), pila = new Int32Array(n); let mejorC = -1, mejorT = 0, nc = 0;
+  for (let i = 0; i < n; i++) {
+    if (!m[i] || et[i] >= 0) continue;
+    let sp = 0, t = 0; pila[sp++] = i; et[i] = nc;
+    while (sp) { const p = pila[--sp]; t++; const x = p % w, y = (p / w) | 0;
+      if (x > 0 && m[p - 1] && et[p - 1] < 0) { et[p - 1] = nc; pila[sp++] = p - 1; }
+      if (x < w - 1 && m[p + 1] && et[p + 1] < 0) { et[p + 1] = nc; pila[sp++] = p + 1; }
+      if (y > 0 && m[p - w] && et[p - w] < 0) { et[p - w] = nc; pila[sp++] = p - w; }
+      if (y < h - 1 && m[p + w] && et[p + w] < 0) { et[p + w] = nc; pila[sp++] = p + w; } }
+    if (t > mejorT) { mejorT = t; mejorC = nc; } nc++;
+  }
+  if (mejorT < n * 0.1) return null;
+  // contorno (extremos de cada fila y columna) → envolvente convexa
+  const pts = [];
+  for (let y = 0; y < h; y++) { let a = -1, b = -1; for (let x = 0; x < w; x++) if (et[y * w + x] === mejorC) { if (a < 0) a = x; b = x; } if (a >= 0) pts.push([a, y], [b + 1, y]); }
+  for (let x = 0; x < w; x++) { let a = -1, b = -1; for (let y = 0; y < h; y++) if (et[y * w + x] === mejorC) { if (a < 0) a = y; b = y; } if (a >= 0) pts.push([x, a], [x, b + 1]); }
+  pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cruz = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const inf = [], sup = [];
+  for (const p of pts) { while (inf.length >= 2 && cruz(inf[inf.length - 2], inf[inf.length - 1], p) <= 0) inf.pop(); inf.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (sup.length >= 2 && cruz(sup[sup.length - 2], sup[sup.length - 1], p) <= 0) sup.pop(); sup.push(p); }
+  let hull = inf.slice(0, -1).concat(sup.slice(0, -1));
+  if (hull.length < 4) return null;
+  // se reduce a 4 vértices quitando el que menos área aporta
+  const area = (P) => Math.abs(P.reduce((s, p, i) => s + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0)) / 2;
+  const areaHull = area(hull);
+  while (hull.length > 4) {
+    let mi = 0, ma = Infinity;
+    for (let i = 0; i < hull.length; i++) { const a = hull[(i - 1 + hull.length) % hull.length], b = hull[i], cc = hull[(i + 1) % hull.length]; const t = Math.abs(cruz(a, b, cc)); if (t < ma) { ma = t; mi = i; } }
+    hull.splice(mi, 1);
+  }
+  const aq = area(hull);
+  if (aq < n * 0.1 || aq < areaHull * 0.85 || mejorT < aq * 0.8) return null; // no parece un folio (no es un cuadrilátero lleno)
+  if (aq > n * 0.96) return null; // ocupa toda la foto: no se distingue el folio del fondo
+  // afinado: recta ajustada a los puntos del borde de cada lado y esquinas = cortes de esas rectas
+  const rectas = hull.map((a, i) => {
+    const b = hull[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 4) return null;
+    const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, tol = Math.max(2, L * 0.03);
+    const sel = pts.filter(([x, y]) => { const t = (x - a[0]) * ux + (y - a[1]) * uy, dn = Math.abs(-(x - a[0]) * uy + (y - a[1]) * ux); return t > L * 0.12 && t < L * 0.88 && dn < tol; });
+    if (sel.length < 6) return null;
+    const mx = sel.reduce((s2, p) => s2 + p[0], 0) / sel.length, my = sel.reduce((s2, p) => s2 + p[1], 0) / sel.length;
+    let sxx = 0, syy = 0, sxy = 0; sel.forEach(([x, y]) => { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); });
+    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+    return { p: [mx, my], d: [Math.cos(ang), Math.sin(ang)] };
+  });
+  if (rectas.every(Boolean)) {
+    const corte = (A, B) => { const den = A.d[0] * B.d[1] - A.d[1] * B.d[0]; if (Math.abs(den) < 1e-6) return null; const t = ((B.p[0] - A.p[0]) * B.d[1] - (B.p[1] - A.p[1]) * B.d[0]) / den; return [A.p[0] + A.d[0] * t, A.p[1] + A.d[1] * t]; };
+    const nuevas = hull.map((v, i) => corte(rectas[(i + 3) % 4], rectas[i]));
+    if (nuevas.every((q, i) => q && Math.hypot(q[0] - hull[i][0], q[1] - hull[i][1]) < Math.max(w, h) * 0.06)) hull = nuevas;
+  }
+  // orden: sup-izq, sup-dcha, inf-dcha, inf-izq
+  const cx = hull.reduce((s, p) => s + p[0], 0) / 4, cy = hull.reduce((s, p) => s + p[1], 0) / 4;
+  hull.sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
+  let i0 = 0; hull.forEach((p, i) => { if (p[0] + p[1] < hull[i0][0] + hull[i0][1]) i0 = i; });
+  hull = [...hull.slice(i0), ...hull.slice(0, i0)];
+  return hull.map(([x, y]) => [Math.min(src.width, Math.max(0, x / K)), Math.min(src.height, Math.max(0, y / K))]);
 }
 function marcoA4(c) { // rectángulo A4 vertical centrado, al 86 %
   let h = c.height * 0.86, w = h / Math.SQRT2;
@@ -4817,8 +4911,14 @@ $$('#esc-lienzo .esc-punto').forEach((p) => {
   });
 });
 $('#esc-girar').addEventListener('click', () => girarEsc());
-$('#esc-a4').addEventListener('click', () => { ESC.pts = marcoA4(ESC.src); pintarPuntosEsc(); });
-$('#esc-toda').addEventListener('click', () => { const s = ESC.src; ESC.pts = [[0, 0], [s.width, 0], [s.width, s.height], [0, s.height]]; pintarPuntosEsc(); });
+const ayudaEsc = (t, aviso = false) => { const p = $('#esc-ayuda'); p.textContent = t; p.classList.toggle('aviso-esc', aviso); };
+$('#esc-a4').addEventListener('click', () => { ESC.pts = marcoA4(ESC.src); pintarPuntosEsc(); ayudaEsc('Arrastra las cuatro esquinas hasta los bordes del papel'); });
+$('#esc-auto').addEventListener('click', () => {
+  const p = detectarPapel(ESC.src);
+  if (p) { ESC.pts = p; pintarPuntosEsc(); ayudaEsc('Folio detectado. Si hace falta, arrastra las esquinas'); }
+  else ayudaEsc('No se ha encontrado el folio. Prueba con el papel sobre un fondo más oscuro o ajusta las esquinas a mano', true);
+});
+$('#esc-toda').addEventListener('click', () => { const s = ESC.src; ESC.pts = [[0, 0], [s.width, 0], [s.width, s.height], [0, s.height]]; pintarPuntosEsc(); ayudaEsc('Se usará la foto entera'); });
 $('#esc-filtro').addEventListener('click', () => { ESC.filtro = !ESC.filtro; $('#esc-filtro').classList.toggle('activo', ESC.filtro); });
 $('#esc-cancelar').addEventListener('click', () => { cerrarModal('m-escaner'); ESC.resolver(null); ESC = null; });
 addEventListener('resize', () => { if (ESC && !$('#m-escaner').classList.contains('oculto')) pintarEsc(); });
