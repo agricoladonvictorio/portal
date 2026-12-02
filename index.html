@@ -171,6 +171,9 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 .btn-fichar:hover{background:#28a046}
 .btn-fichar.salida{background:var(--naranja);box-shadow:0 6px 18px rgba(255,149,0,.28)} .btn-fichar.salida:hover{background:#e68600}
 .resumen-dia{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1rem}
+.resumen-dia.arriba{margin:0 0 .3rem}
+.reloj .hora.abajo{margin-top:1rem}
+.reloj [hidden]{display:none!important}
 .resumen-dia div{background:var(--fondo);border-radius:14px;padding:.65rem;text-align:center;color:var(--suave);font-size:.85rem}
 .resumen-dia b{display:block;font-size:1.15rem;color:var(--texto);font-weight:600}
 .linea-fichaje{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--linea)}
@@ -280,6 +283,10 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   header.barra{padding-top:calc(.6rem + env(titlebar-area-height,0px));-webkit-app-region:drag;app-region:drag}
   header.barra :is(button,a,select,input,label,summary,[data-empresa]){-webkit-app-region:no-drag;app-region:no-drag}
 }
+/* Fechas en DD/MM/AAAA (el texto lo pinta comun.js; el del navegador se oculta) */
+input.fecha-dm{color:transparent!important;-webkit-text-fill-color:transparent}
+input.fecha-dm::-webkit-datetime-edit{color:transparent}
+input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus::-webkit-datetime-edit-month-field:focus,input.fecha-dm:focus::-webkit-datetime-edit-year-field:focus{background:rgba(0,113,227,.12);color:transparent}
 
 
   /* Panel de administración · estilo macOS */
@@ -617,14 +624,14 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   <!-- FICHAR -->
   <main class="vista" id="v-fichar">
     <div class="card reloj">
-      <div class="hora" id="reloj-hora">--:--</div>
-      <div class="fecha" id="reloj-fecha"></div>
-      <button class="btn btn-fichar" id="b-fichar"><svg width="26" height="26"><use href="#i-reloj"/></svg><span>Fichar entrada</span></button>
-      <div id="aviso-cuadrilla" class="aviso oculto" style="margin:.6rem 0 0;text-align:left"></div>
-      <div class="resumen-dia">
+      <div class="resumen-dia arriba">
         <div><span class="suave peq">Estado</span><b id="r-estado">—</b></div>
         <div><span class="suave peq">Trabajado hoy</span><b id="r-horas">0 h 00 min</b></div>
       </div>
+      <button class="btn btn-fichar" id="b-fichar"><svg width="26" height="26"><use href="#i-reloj"/></svg><span>Fichar entrada</span></button>
+      <div id="aviso-cuadrilla" class="aviso oculto" style="margin:.6rem 0 0;text-align:left"></div>
+      <div class="hora abajo" id="reloj-hora" hidden>--:--</div>
+      <div class="fecha" id="reloj-fecha" hidden></div>
     </div>
     <div id="aviso-foto"></div>
     <div id="aviso-pendientes"></div>
@@ -1135,6 +1142,40 @@ async function sellarAlbaran(bytes, d) {
   return doc.save();
 }
 
+// ---------------------------------------------------------------------
+//  Campos de fecha siempre en DD/MM/AAAA
+//  Cada navegador muestra <input type="date"> a su manera (p. ej. «1 dic 2026»
+//  en Safari). Se mantiene el control nativo (calendario y valor ISO para el
+//  código) pero el texto visible se pinta en DD/MM/AAAA.
+// ---------------------------------------------------------------------
+const _DESC_VALOR = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+function _pintarFechaDM(el) {
+  const v = _DESC_VALOR.get.call(el), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+  const txt = m ? `${m[3]}/${m[2]}/${m[1]}` : 'dd/mm/aaaa';
+  const cs = getComputedStyle(el), col = m ? (el.disabled ? '#8e8e93' : cs.getPropertyValue('--texto-fecha') || '#1d1d1f') : '#a1a1a6';
+  const fs = parseFloat(cs.fontSize) || 15, pl = parseFloat(cs.paddingLeft) || 10, h = Math.round(fs * 1.6);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='${h}'><text x='0' y='${h / 2}' dominant-baseline='central' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif' font-size='${fs}' fill='${col.trim()}'>${txt}</text></svg>`;
+  el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  el.style.backgroundRepeat = 'no-repeat';
+  el.style.backgroundPosition = `${pl}px center`;
+}
+function _prepararFechaDM(el) {
+  if (el.dataset.fechaDm) return;
+  el.dataset.fechaDm = '1';
+  el.classList.add('fecha-dm');
+  Object.defineProperty(el, 'value', { configurable: true, get() { return _DESC_VALOR.get.call(this); }, set(v) { _DESC_VALOR.set.call(this, v); _pintarFechaDM(this); } });
+  ['input', 'change', 'blur'].forEach((ev) => el.addEventListener(ev, () => _pintarFechaDM(el)));
+  requestAnimationFrame(() => _pintarFechaDM(el));
+}
+function _revisarFechas(raiz) { (raiz.querySelectorAll ? raiz : document).querySelectorAll('input[type=date]').forEach(_prepararFechaDM); if (raiz.matches?.('input[type=date]')) _prepararFechaDM(raiz); }
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+  const iniciar = () => {
+    _revisarFechas(document);
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) _revisarFechas(n); }))).observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
+}
+
 window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
 </script>
 <script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento } = window.__C;
@@ -1169,6 +1210,14 @@ const trabajadoresEmpresa = () => {
   const ids = new Set(A.empleos.filter((e) => e.empresa_id === A.empresaId).map((e) => e.usuario_id));
   return A.perfiles.filter((p) => ids.has(p.id)).sort((a, b) => a.nombre.localeCompare(b.nombre));
 };
+// Documentación es común a las dos empresas: trabajadores de todas
+const trabajadoresTodos = () => {
+  const ids = new Set(A.empleos.map((e) => e.usuario_id));
+  return A.perfiles.filter((p) => ids.has(p.id)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+};
+const empresasDe = (uid) => [...new Set(A.empleos.filter((e) => e.usuario_id === uid).map((e) => e.empresa_id))];
+const nomEmpCorto = (id) => (A.empresas.find((e) => e.id === id)?.nombre || '').replace(/,?\s*S\.?\s*L\.?\s*$/i, '').trim();
+const optTrabTodos = (sel = '') => '<option value="">Todos</option>' + trabajadoresTodos().map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
 const optTrab = (sel = '', todos = true) => (todos ? '<option value="">Todos</option>' : '<option value="">Elige…</option>') +
   trabajadoresEmpresa().map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
 const primeroDeMes = () => hoyISO().slice(0, 8) + '01';
@@ -1606,7 +1655,7 @@ function fichajeManual({ uid = '', dia = hoyISO(), tipo = 'entrada', motivo = ''
 //  PARTES DE TRABAJO
 // =====================================================================
 async function verPartes() {
-  const f = A.filtPar ||= { desde: primeroDeMes(), hasta: hoyISO(), usuario: '', cliente: '', estado: '' };
+  const f = A.filtPar ||= { desde: hoyISO(), hasta: hoyISO(), usuario: '', cliente: '', estado: '' };
   const { data: clientes } = await sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre');
   $('#sec').innerHTML = `
     <div class="filtros">
@@ -1994,12 +2043,10 @@ async function verNominas() {
     </div>
     <p class="aviso verde peq">Las nóminas se publican solas el <b>día 10 de cada mes</b> desde la carpeta de cada trabajador del servidor
       (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO). Lo de esta pantalla es para subir algo a mano.</p>
-    <h3>Nóminas publicadas en la app · <span id="fn-periodo"></span></h3><div id="fn-lista">${cargando()}</div>
-    <h3 style="margin-top:1.4rem">Contratos publicados</h3><div id="fn-contratos">${cargando()}</div>`;
+`;
   $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Subir contrato' : 'Subir nómina'; };
   $('#fn-zip').onclick = () => descargarZipNominas(f);
   $('#fn-ver').onclick = () => { f.anio = Number($('#fn-anio').value); f.mes = Number($('#fn-mes').value); verNominas(); };
-  $('#fn-periodo').textContent = `${MESES[f.mes - 1]} ${f.anio}`;
   $('#fn-pdf').onchange = (e) => e.target.files[0] && prepararReparto(e.target.files[0], f);
   $('#fn-subir').textContent = 'Subir nómina';
   $('#fn-subir').onclick = async () => {
@@ -2008,13 +2055,11 @@ async function verNominas() {
     try {
       if ($('#fn-contrato').checked) {
         await publicarContrato(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
-        toast('Contrato publicado'); listarContratos();
-      } else { await publicarNomina(uid, f, file); toast('Nómina publicada'); listarNominas(f); }
+        toast('Contrato publicado');
+      } else { await publicarNomina(uid, f, file); toast('Nómina publicada'); }
       $('#fn-suelta').value = '';
     } catch (e) { toast(msgError(e), 'error'); }
   };
-  listarNominas(f);
-  listarContratos();
 }
 
 async function publicarContrato(uid, blob, nombre, fecha) {
@@ -2026,34 +2071,13 @@ async function publicarContrato(uid, blob, nombre, fecha) {
   if (error) throw error;
 }
 
-async function listarContratos() {
-  const { data, error } = await sb.from('documentos').select('*').eq('empresa_id', A.empresaId).order('subido', { ascending: false });
-  if (error) { $('#fn-contratos').innerHTML = err(error); return; }
-  const con = new Set(data.map((d) => d.usuario_id));
-  const sin = trabajadoresEmpresa().filter((p) => p.activo && !con.has(p.id));
-  $('#fn-contratos').innerHTML = (data.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Documento</th><th>Fecha</th><th>Publicado</th><th></th></tr></thead><tbody>
-    ${data.map((d) => `<tr><td>${esc(nomTrab(d.usuario_id))}</td><td>${esc(d.nombre)}</td><td>${d.fecha ? fmtFechaCorta(d.fecha + 'T12:00') : ''}</td>
-      <td>${d.subido ? fmtFecha(d.subido) : ''}</td>
-      <td class="acc"><button class="btn mini borde" data-ver-doc="${esc(d.ruta)}">Ver</button><button class="btn mini peligro" data-borrar-doc="${d.id}" data-ruta="${esc(d.ruta)}">Borrar</button></td></tr>`).join('')}
-    </tbody></table>` : '<div class="vacio">Todavía no hay contratos publicados</div>')
-    + (sin.length ? `<div class="aviso" style="margin-top:.8rem">Sin contrato publicado: ${sin.map((p) => esc(p.nombre)).join(', ')}</div>` : '');
-  $('#fn-contratos').onclick = async (e) => {
-    const v = e.target.closest('[data-ver-doc]'), b = e.target.closest('[data-borrar-doc]');
-    if (v) abrirPdf(await urlFirmada('nominas', v.dataset.verDoc), 'contrato.pdf');
-    if (b && confirm('¿Borrar este contrato? El trabajador dejará de verlo.')) {
-      await sb.storage.from('nominas').remove([b.dataset.ruta]);
-      const { error: e2 } = await sb.from('documentos').delete().eq('id', b.dataset.borrarDoc);
-      if (e2) return toast(msgError(e2), 'error'); listarContratos();
-    }
-  };
-}
 
 // =====================================================================
 //  DOCUMENTOS RECIBIDOS (los envían los trabajadores desde la app)
 // =====================================================================
 async function contarRecibidos() {
   if (!A.empresaId) return;
-  const { count } = await sb.from('envios').select('id', { count: 'exact', head: true }).eq('empresa_id', A.empresaId).is('revisado', null);
+  const { count } = await sb.from('envios').select('id', { count: 'exact', head: true }).is('revisado', null);
   const c = $('#menu-recibidos'); if (!c) return;
   c.textContent = count || ''; c.classList.toggle('oculto', !count);
 }
@@ -2065,20 +2089,20 @@ async function verRecibidos() {
   $('#sec').innerHTML = `
     <div class="filtros">
       <label>Mostrar<select id="fr-est">${[['pendientes', 'Por revisar'], ['revisados', 'Revisados'], ['todos', 'Todos']].map(([v, t]) => `<option value="${v}" ${v === f.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>Trabajador<select id="fr-usu">${optTrab(f.usuario)}</select></label>
+      <label>Trabajador<select id="fr-usu">${optTrabTodos(f.usuario)}</select></label>
       <button class="btn mini" id="fr-ver">Consultar</button>
     </div><div id="fr-res">${cargando()}</div>`;
   $('#fr-ver').onclick = () => { f.estado = $('#fr-est').value; f.usuario = $('#fr-usu').value; verRecibidos(); };
   ['#fr-est', '#fr-usu'].forEach((id) => { $(id).onchange = () => $('#fr-ver').click(); });
   const datos = await todo(() => {
-    let q = sb.from('envios').select('*').eq('empresa_id', A.empresaId).order('enviado', { ascending: false });
+    let q = sb.from('envios').select('*').order('enviado', { ascending: false });
     if (f.estado === 'pendientes') q = q.is('revisado', null);
     if (f.estado === 'revisados') q = q.not('revisado', 'is', null);
     if (f.usuario) q = q.eq('usuario_id', f.usuario);
     return q;
   });
-  $('#fr-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th>Recibido</th><th>Trabajador</th><th>Tipo</th><th>Comentario</th><th>Archivo</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${datos.map((d) => `<tr><td style="white-space:nowrap">${fmtFechaCorta(d.enviado)} ${fmtHora(d.enviado)}</td><td><b>${esc(nomTrab(d.usuario_id))}</b></td>
+  $('#fr-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th>Recibido</th><th>Trabajador</th><th>Empresa</th><th>Tipo</th><th>Comentario</th><th>Archivo</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${datos.map((d) => `<tr><td style="white-space:nowrap">${fmtFechaCorta(d.enviado)} ${fmtHora(d.enviado)}</td><td><b>${esc(nomTrab(d.usuario_id))}</b></td><td class="peq">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td><span class="chip azul">${esc(d.tipo)}</span></td><td class="peq">${esc(d.descripcion || '')}</td>
       <td class="peq">${esc(d.nombre_archivo || '')} <span class="suave">${fmtTam(d.tamano)}</span></td>
       <td>${d.revisado ? `<span class="chip verde">Revisado</span><div class="peq suave">${fmtFechaCorta(d.revisado)}${d.revisado_por ? ' · ' + esc(nomTrab(d.revisado_por)) : ''}</div>${d.nota_admin ? `<div class="peq">${esc(d.nota_admin)}</div>` : ''}` : '<span class="chip rojo">Por revisar</span>'}</td>
@@ -2155,27 +2179,6 @@ async function publicarNomina(uid, f, blob) {
   if (error) throw error;
 }
 
-async function listarNominas(f) {
-  const { data, error } = await sb.from('nominas').select('*').eq('empresa_id', A.empresaId).eq('anio', f.anio).eq('mes', f.mes);
-  if (error) { $('#fn-lista').innerHTML = err(error); return; }
-  const conNomina = new Set(data.map((n) => n.usuario_id));
-  const faltan = trabajadoresEmpresa().filter((p) => p.activo && !conNomina.has(p.id));
-  $('#fn-lista').innerHTML = (data.length ? `<table class="t"><thead><tr><th>Trabajador</th><th>Publicada</th><th>Abierta por el trabajador</th><th></th></tr></thead><tbody>
-    ${data.sort((a, b) => nomTrab(a.usuario_id).localeCompare(nomTrab(b.usuario_id))).map((n) => `<tr><td>${esc(nomTrab(n.usuario_id))}</td><td>${fmtFechaHora(n.subido)}</td>
-      <td>${n.visto ? '<span class="chip verde">' + fmtFechaHora(n.visto) + '</span>' : '<span class="chip">No</span>'}</td>
-      <td class="acc"><button class="btn mini borde" data-ver="${esc(n.ruta)}">Ver</button><button class="btn mini peligro" data-borrar="${n.id}" data-ruta="${esc(n.ruta)}">Borrar</button></td></tr>`).join('')}
-    </tbody></table>` : '<div class="vacio">No hay nóminas publicadas para este mes</div>')
-    + (faltan.length ? `<div class="aviso" style="margin-top:.8rem">Sin nómina este mes: ${faltan.map((p) => esc(p.nombre)).join(', ')}</div>` : '');
-  $('#fn-lista').onclick = async (e) => {
-    const v = e.target.closest('[data-ver]'), b = e.target.closest('[data-borrar]');
-    if (v) { const w = window.open('', '_blank'); try { w.location = await urlFirmada('nominas', v.dataset.ver); } catch (x) { w.close(); toast(msgError(x), 'error'); } }
-    if (b && confirm('¿Borrar esta nómina? El trabajador dejará de verla.')) {
-      await sb.storage.from('nominas').remove([b.dataset.ruta]);
-      const { error: e2 } = await sb.from('nominas').delete().eq('id', b.dataset.borrar);
-      if (e2) return toast(msgError(e2), 'error'); listarNominas(f);
-    }
-  };
-}
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
 const normDni = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -2231,7 +2234,6 @@ async function prepararReparto(file, f) {
     }
     toast(`${uids.length - fallos.length} nóminas publicadas${fallos.length ? `, ${fallos.length} con error` : ''}`, fallos.length ? 'error' : 'ok', 6000);
     cont.innerHTML = fallos.length ? `<div class="aviso rojo">${fallos.map(esc).join('<br>')}</div>` : '<div class="aviso verde">Reparto completado.</div>';
-    listarNominas(f);
   };
 }
 function cargarPdfLib() {
@@ -3271,7 +3273,7 @@ async function verDocFirma() {
   $('#sec').innerHTML = `
     <div class="filtros">
       <label>Estado<select id="fd-est"><option value="">Todos</option>${ESTADOS_DOC.map(([k, t]) => `<option value="${k}" ${k === f.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>Trabajador<select id="fd-usu">${optTrab(f.usuario)}</select></label>
+      <label>Trabajador<select id="fd-usu">${optTrabTodos(f.usuario)}</select></label>
       <label>Documento<input id="fd-buscar" value="${esc(f.buscar)}" placeholder="Buscar…" style="max-width:170px"></label>
       <button class="btn mini" id="fd-ver">Consultar</button><span class="crecer"></span>
       <button type="button" class="btn mini" id="fd-nuevo">${ic('subir')} Enviar documento para firmar</button>
@@ -3280,7 +3282,7 @@ async function verDocFirma() {
   ['#fd-est', '#fd-usu'].forEach((id) => { $(id).onchange = () => $('#fd-ver').click(); });
   $('#fd-buscar').onkeydown = (e) => { if (e.key === 'Enter') $('#fd-ver').click(); };
   $('#fd-nuevo').onclick = () => nuevoDocFirma();
-  let q = sb.from('documentos_firma').select(COLS_DOC).eq('empresa_id', A.empresaId).order('creado', { ascending: false });
+  let q = sb.from('documentos_firma').select(COLS_DOC).order('creado', { ascending: false });
   if (f.usuario) q = q.eq('usuario_id', f.usuario);
   const { data, error } = await q;
   if (error) throw error;
@@ -3328,11 +3330,11 @@ async function guardarDocsFirmadosPendientes() {
 function pintarDocFirma() {
   const lista = A.docsFirma;
   $('#fd-res').innerHTML = lista.length ? `<div class="scroll"><table class="t" id="fd-tabla"><thead><tr>
-      <th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead><tbody>
+      <th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Empresa</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead><tbody>
     ${lista.map((d) => `<tr data-doc="${d.id}">
       <td style="white-space:nowrap">${fmtFechaCorta(d.creado)}</td>
       <td><b>${esc(d.titulo)}</b></td>
-      <td>${esc(nomTrab(d.usuario_id))}</td>
+      <td>${esc(nomTrab(d.usuario_id))}</td><td class="peq">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td><div class="estados-alb">${ESTADOS_DOC.map(([k, t, c]) => `<label class="est-alb ${c} ${d.estado === k ? 'activo' : ''}"><input type="radio" name="estd-${d.id}" value="${k}" data-estado ${d.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
         ${d.estado === 'firmado' && d.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(d.firma_nombre || '')}</b> el ${fmtFechaHora(d.firmado_en)}</div>` : ''}
         ${d.estado === 'rechazado' && d.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">${ic('alerta')} ${esc(d.rechazo_motivo)}</div>` : ''}
@@ -3387,8 +3389,8 @@ function pintarDocFirma() {
 
 // Nuevo documento: un PDF para uno o varios trabajadores (una firma por trabajador)
 function nuevoDocFirma() {
-  const trabs = trabajadoresEmpresa();
-  if (!trabs.length) return toast('No hay trabajadores en esta empresa', 'error');
+  const trabs = trabajadoresTodos();
+  if (!trabs.length) return toast('No hay trabajadores', 'error');
   modal(`${cabModal('Enviar documento para firmar')}<form id="f-docf">
     <label class="campo"><span>Título del documento</span><input name="titulo" required minlength="2" maxlength="150" placeholder="Ej.: Normas de seguridad en el tractor"></label>
     <div class="campo"><span class="suave peq" style="font-weight:700">Documento (PDF)</span>
@@ -3398,9 +3400,9 @@ function nuevoDocFirma() {
       <span class="peq"><button type="button" class="enlace peq" id="df-todos">Todos</button> · <button type="button" class="enlace peq" id="df-ninguno">Ninguno</button></span></div>
       <input id="df-filtro" placeholder="Buscar trabajador o grupo…" style="margin:.35rem 0">
       <div id="df-lista" style="max-height:260px;overflow:auto;border:1px solid var(--borde);border-radius:10px;padding:.2rem .6rem">
-        ${trabs.map((p) => `<label class="fila peq" data-q="${esc(norm(p.nombre + ' ' + (grupoVisible(p) || '')))}" style="justify-content:flex-start;gap:.55rem;padding:.32rem 0;cursor:pointer;border-bottom:1px solid var(--borde-suave, #f0f0f2)">
+        ${trabs.map((p) => `<label class="fila peq" data-q="${esc(norm(p.nombre + ' ' + (grupoVisible(p) || '') + ' ' + empresasDe(p.id).map(nomEmpCorto).join(' ')))}" style="justify-content:flex-start;gap:.55rem;padding:.32rem 0;cursor:pointer;border-bottom:1px solid var(--borde-suave, #f0f0f2)">
           <input type="checkbox" value="${p.id}" style="width:17px;height:17px;min-height:0;margin:0;flex:none;accent-color:var(--acento)">
-          <span>${esc(p.nombre)}${grupoVisible(p) ? ` <span class="suave">· ${esc(grupoVisible(p))}</span>` : ''}${p.telefono ? '' : ' <span class="chip ambar" title="Sin teléfono: se pedirá al enviar">sin teléfono</span>'}</span></label>`).join('')}
+          <span>${esc(p.nombre)} <span class="suave">· ${esc(empresasDe(p.id).map(nomEmpCorto).join(' / '))}${grupoVisible(p) ? ' · ' + esc(grupoVisible(p)) : ''}</span>${p.telefono ? '' : ' <span class="chip ambar" title="Sin teléfono: se pedirá al enviar">sin teléfono</span>'}</span></label>`).join('')}
       </div></div>
     <p class="peq suave">Se crea una firma por trabajador. Después envías el enlace a cada uno por WhatsApp desde la lista. El enlace caduca a los 30 días.</p>
     <button class="btn bloque" id="df-guardar">Crear</button></form>`);
@@ -3427,7 +3429,9 @@ function nuevoDocFirma() {
       const ruta = `${A.empresaId}/originales/${Date.now()}-${rutaSegura(titulo)}.pdf`;
       const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
       if (eu) throw eu;
-      const { data, error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: A.empresaId, usuario_id: u, titulo, ruta, nombre_archivo: file.name }))).select(COLS_DOC);
+      // cada firma va a nombre de la empresa del trabajador (la seleccionada arriba si trabaja en las dos)
+      const empDe = (u) => { const es = empresasDe(u); return es.includes(A.empresaId) ? A.empresaId : es[0] || A.empresaId; };
+      const { data, error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: file.name }))).select(COLS_DOC);
       if (error) { await sb.storage.from('documentos_firma').remove([ruta]); throw error; }
       cerrar(); toast(ids.length === 1 ? 'Documento creado' : `Documento creado para ${ids.length} trabajadores. Envíalo a cada uno con el botón WhatsApp.`, 'ok', 6000);
       A.filtDoc = { estado: '', usuario: '', buscar: '' };
@@ -3439,7 +3443,7 @@ function nuevoDocFirma() {
 
 async function enviarDocWA(d) {
   const p = A.perfiles.find((x) => x.id === d.usuario_id) || {};
-  const emp = A.empresas.find((x) => x.id === A.empresaId)?.nombre || '';
+  const emp = A.empresas.find((x) => x.id === d.empresa_id)?.nombre || '';
   if (['firmado', 'anulado'].includes(d.estado) && !confirm(`Este documento está ${d.estado}. ¿Enviarlo de todos modos para que lo firme otra vez?`)) return;
   modal(`${cabModal('Enviar documento por WhatsApp')}
     <p class="peq" style="margin-top:0"><b>${esc(d.titulo)}</b> · ${esc(p.nombre || '')}</p>
