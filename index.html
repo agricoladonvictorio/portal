@@ -2511,7 +2511,7 @@ function fichaAdmin(p) {
 // =====================================================================
 const CATS = {
   empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['usa_combustible', 'Combustible', 'bool'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
-  clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['_fincas', 'Fincas', 'nfincas'], ['telefono', 'Teléfono'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
+  clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['_fincas', 'Fincas', 'nfincas'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
@@ -2533,8 +2533,7 @@ async function fichaCliente(cli, volver) {
   modal(`${cabModal(cli?.id ? `Cliente · ${esc(cli.nombre)}` : 'Añadir cliente')}
     <form id="f-cli">
       <label class="campo"><span>Nombre / razón social</span><input name="nombre" required value="${esc(cli?.nombre || '')}"></label>
-      <div class="grid2"><label class="campo"><span>Teléfono del cliente</span><input name="telefono" type="tel" value="${esc(cli?.telefono || '')}"></label>
-      <label class="campo"><span>Correo (albaranes firmados)</span><input name="email" type="email" value="${esc(cli?.email || '')}"></label></div>
+      <label class="campo"><span>Correo (albaranes firmados)</span><input name="email" type="email" value="${esc(cli?.email || '')}"></label>
       <label class="campo"><span>Activo</span><select name="activo"><option value="true">Sí</option><option value="false" ${cli && cli.activo === false ? 'selected' : ''}>No</option></select></label>
       <button class="btn bloque">${cli?.id ? 'Guardar cliente' : 'Guardar y añadir fincas'}</button>
     </form>
@@ -2552,7 +2551,7 @@ async function fichaCliente(cli, volver) {
     </div>`);
   $('#f-cli').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target;
-    const d = { nombre: f.nombre.value.trim(), telefono: f.telefono.value.trim() || null, email: f.email.value.trim().toLowerCase() || null, activo: f.activo.value === 'true', empresa_id: A.empresaId };
+    const d = { nombre: f.nombre.value.trim(), email: f.email.value.trim().toLowerCase() || null, activo: f.activo.value === 'true', empresa_id: A.empresaId };
     const res = cli?.id ? await sb.from('clientes').update(d).eq('id', cli.id).select('*').single() : await sb.from('clientes').insert(d).select('*').single();
     if (res.error) return toast(msgError(res.error), 'error');
     toast('Cliente guardado');
@@ -2707,7 +2706,7 @@ async function verCatalogos(cat) {
 // =====================================================================
 const HOJAS = [
   ['Empresas', ['Nombre*', 'CIF']],
-  ['Clientes', ['Empresa*', 'Nombre*', 'Teléfono', 'Correo']],
+  ['Clientes', ['Empresa*', 'Nombre*', 'Correo']],
   ['Fincas', ['Empresa*', 'Cliente*', 'Finca*', 'Encargado', 'Teléfono encargado']],
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Uso (Partes/Combustible)']],
@@ -3677,8 +3676,8 @@ async function enviarAlbaranWA(a) {
   const fincas = cli ? ((await sb.from('fincas').select('id,nombre,encargado_nombre,encargado_telefono').eq('cliente_id', cli.id).eq('activo', true).order('nombre')).data || []) : [];
   const fIni = fincas.find((x) => x.id === a.finca_id) || fincas.find((x) => x.encargado_telefono) || null;
   const opDest = [...fincas.map((x) => [x.id, `${x.nombre}${x.encargado_nombre ? ' · ' + x.encargado_nombre : ''}${x.encargado_telefono ? ' · ' + x.encargado_telefono : ' · sin teléfono'}`]),
-    ...(cli ? [['cliente', `Teléfono del cliente${cli.telefono ? ' · ' + cli.telefono : ''}`]] : []), ['otro', 'Otro número']];
-  const destIni = fIni ? fIni.id : cli?.telefono ? 'cliente' : fincas[0]?.id || (cli ? 'cliente' : 'otro');
+    ...(cli?.telefono ? [['cliente', `Teléfono anterior del cliente · ${cli.telefono}`]] : []), ['otro', 'Otro número']];
+  const destIni = fIni ? fIni.id : fincas[0]?.id || (cli?.telefono ? 'cliente' : 'otro');
   modal(`${cabModal(`Enviar albarán ${esc(a.numero)} por WhatsApp`)}
     <p class="peq" style="margin-top:0">Cliente: <b>${esc(cli ? cli.nombre : (a.cliente_nombre || '—'))}</b></p>
     ${cli ? `<label class="campo"><span>Enviar a</span><select id="wa-dest">${opDest.map(([v, t]) => `<option value="${v}" ${v === destIni ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : ''}
@@ -3693,7 +3692,7 @@ async function enviarAlbaranWA(a) {
   const pintarDest = () => {
     $('#wa-tel').value = telDestino();
     const fs = fincaSel(), lab = $('#wa-guardar-l');
-    lab.style.display = fs || destino() === 'cliente' ? 'flex' : 'none';
+    lab.style.display = fs ? 'flex' : 'none';
     $('#wa-guardar-t').textContent = fs ? `Guardar este teléfono como el del encargado de ${fs.nombre}` : 'Guardar este teléfono en la ficha del cliente';
     $('#wa-guardar').checked = !telDestino();
   };
@@ -3727,7 +3726,6 @@ async function enviarAlbaranWA(a) {
     if ($('#wa-guardar')?.checked && nuevoTel !== telDestino()) {
       const fs = fincaSel();
       if (fs) { const { error: et } = await sb.from('fincas').update({ encargado_telefono: nuevoTel }).eq('id', fs.id); if (!et) fs.encargado_telefono = nuevoTel; }
-      else if (cli && destino() === 'cliente') { const { error: et } = await sb.from('clientes').update({ telefono: nuevoTel }).eq('id', cli.id); if (!et) cli.telefono = nuevoTel; }
     }
     if (cambios.finca_id !== undefined) a.finca_nombre = fincaSel()?.nombre || null;
     const url = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
