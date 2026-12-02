@@ -1615,29 +1615,31 @@ async function informePartesPDF(datos, f, clientes) {
 
 // Fichajes: una fila por trabajador y día con hora de inicio y fin, descansos, cliente y finca (de sus partes de ese día) y horas netas
 async function informeFichajesPDF(jornadas, f) {
-  let qp = sb.from('partes').select('usuario_id,fecha,clientes(nombre),fincas(nombre)').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
+  let qp = sb.from('partes').select('usuario_id,fecha,horas,clientes(nombre),fincas(nombre)').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
   if (f.usuario) qp = qp.eq('usuario_id', f.usuario);
   const { data: partes } = await qp;
   const lugar = {};
-  (partes || []).forEach((p) => { const k = p.usuario_id + '|' + p.fecha, l = (lugar[k] ||= { c: [], f: [] });
+  (partes || []).forEach((p) => { const k = p.usuario_id + '|' + p.fecha, l = (lugar[k] ||= { c: [], f: [], h: 0 });
+    l.h += Number(p.horas) || 0;
     if (p.clientes?.nombre && !l.c.includes(p.clientes.nombre)) l.c.push(p.clientes.nombre);
     if (p.fincas?.nombre && !l.f.includes(p.fincas.nombre)) l.f.push(p.fincas.nombre); });
   const filas = jornadas.slice().sort((a, b) => a.dia.localeCompare(b.dia) || nomTrab(a.uid).localeCompare(nomTrab(b.uid)));
-  let total = 0;
+  let total = 0, totalPartes = 0;
+  const horasPartes = (h) => (h > 0 ? fmtDuracion(Math.round(h * 60) * 60000) : '—');
   const datos = filas.map((r) => {
     const ent = r.l.find((x) => x.tipo === 'entrada'), sal = [...r.l].reverse().find((x) => x.tipo === 'salida');
     const abierta = r.l[r.l.length - 1]?.tipo === 'entrada';
-    const l = lugar[r.uid + '|' + r.dia] || { c: [], f: [] };
-    total += r.ms;
+    const l = lugar[r.uid + '|' + r.dia] || { c: [], f: [], h: 0 };
+    total += r.ms; totalPartes += l.h;
     return [fmtFechaCorta(r.dia + 'T12:00'), ent ? fmtHora(ent.momento) : '—', abierta ? (r.dia === hoyISO() ? 'en curso' : 'sin salida') : (sal ? fmtHora(sal.momento) : '—'),
-      r.minDesc ? `${r.minDesc} min` : '', nomTrab(r.uid), l.c.join(' / '), l.f.join(' / '), fmtDuracion(r.ms)];
+      r.minDesc ? `${r.minDesc} min` : '', nomTrab(r.uid), l.c.join(' / '), l.f.join(' / '), fmtDuracion(r.ms), horasPartes(l.h)];
   });
   await informePDF({
-    titulo: 'Informe de fichajes · registro de jornada', f, archivo: 'informe-fichajes',
+    titulo: 'Registro de jornada', f, archivo: 'registro-jornada',
     filtros: f.usuario ? `Trabajador: ${nomTrab(f.usuario)}` : '',
-    cols: [['Fecha', 60], ['Hora inicio', 58], ['Hora fin', 58], ['Descanso', 58], ['Trabajador', 158], ['Cliente', 140], ['Finca', 135], ['Horas totales', 95, 'der']],
+    cols: [['Fecha', 58], ['Hora inicio', 54], ['Hora fin', 54], ['Descanso', 54], ['Trabajador', 150], ['Cliente', 120], ['Finca', 112], ['Horas totales', 80, 'der'], ['Horas partes', 80, 'der']],
     filas: datos,
-    total: [`${filas.length} jornadas`, '', '', '', '', '', 'TOTAL', fmtDuracion(total)],
+    total: [`${filas.length} jornadas`, '', '', '', '', '', 'TOTAL', fmtDuracion(total), horasPartes(totalPartes)],
   });
 }
 
