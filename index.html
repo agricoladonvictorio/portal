@@ -367,13 +367,13 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   .adm-cab nav button .chev,.menu-movil .chev{display:inline-block;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);margin-left:.35rem;transition:transform .25s cubic-bezier(.2,.8,.2,1);opacity:.7}
   .adm-cab nav button.desplegado .chev,.menu-movil.desplegado .chev{transform:translateY(1px) rotate(-135deg)}
   .adm-cab nav button.desplegado{background:rgba(0,0,0,.06)}
-  .menu-desp{position:absolute;top:100%;left:1rem;z-index:60;width:min(560px,calc(100vw - 24px));padding:.45rem;border-radius:16px;
+  .menu-desp{position:absolute;top:100%;left:1rem;z-index:60;width:min(340px,calc(100vw - 24px));padding:.4rem;border-radius:16px;
     background:rgba(255,255,255,.96);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);
     box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 18px 50px rgba(0,0,0,.16),0 4px 12px rgba(0,0,0,.06);
     opacity:0;visibility:hidden;transform:translateY(-8px) scale(.98);transform-origin:top left;
     transition:opacity .18s ease,transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s linear .26s;pointer-events:none}
   .menu-desp.abierto{opacity:1;visibility:visible;transform:none;transition:opacity .18s ease,transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s;pointer-events:auto}
-  .md-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+  .md-grid{display:grid;grid-template-columns:1fr;gap:1px}
   .md-item,.md-fila{display:flex;align-items:center;gap:.7rem;width:100%;border:0;background:none;text-align:left;cursor:pointer;border-radius:10px;padding:.55rem .65rem;color:var(--texto);font:inherit;
     opacity:0;transform:translateY(-4px);transition:background .12s,opacity .25s ease calc(var(--i,0)*25ms),transform .3s cubic-bezier(.2,.8,.2,1) calc(var(--i,0)*25ms)}
   .menu-desp.abierto .md-item,.menu-desp.abierto .md-fila{opacity:1;transform:none}
@@ -787,10 +787,10 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
     <nav id="menu">
       <button data-sec="fichajes" class="activo"><svg class="ic"><use href="#a-reloj"/></svg> Fichajes</button>
       <button data-sec="partes"><svg class="ic"><use href="#a-parte"/></svg> Partes</button>
-      <button data-sec="combustible"><svg class="ic"><use href="#a-gasoil"/></svg> Combustible</button>
-      <button data-sec="albaranes"><svg class="ic"><use href="#a-recibo"/></svg> Albaranes</button>
       <button data-sec="nominas"><svg class="ic"><use href="#a-doc"/></svg> Nóminas y contratos</button>
       <button data-sec="recibidos"><svg class="ic"><use href="#a-bandeja"/></svg> Documentos recibidos <span class="insignia oculto" id="menu-recibidos"></span></button>
+      <button data-sec="combustible"><svg class="ic"><use href="#a-gasoil"/></svg> Combustible</button>
+      <button data-sec="albaranes"><svg class="ic"><use href="#a-recibo"/></svg> Albaranes</button>
       <button data-sec="config"><svg class="ic"><use href="#a-ajustes"/></svg> Configuración</button>
     </nav>
   </header>
@@ -1069,8 +1069,8 @@ async function procesarLogo(file) {
 }
 
 // PT (puesto de trabajo) de las tareas
-const normPT = (v) => { const t = String(v ?? '').trim(); if (!t) return null; if (/^tract/i.test(t)) return 'TRACTORISTA'; if (/^pe[oó]n/i.test(t)) return 'PEON AGRICOLA'; return undefined; };
-const nomPT = (v) => (v === 'TRACTORISTA' ? ic('tractor') + ' Tractorista' : v === 'PEON AGRICOLA' ? ic('brote') + ' Peón agrícola' : '');
+const normPT = (v) => { const t = String(v ?? '').trim(); if (!t) return null; if (/^(tract|conduc)/i.test(t)) return 'TRACTORISTA'; if (/^pe[oó]n/i.test(t)) return 'PEON AGRICOLA'; return undefined; };
+const nomPT = (v) => (v === 'TRACTORISTA' ? ic('tractor') + ' Conductor/Tractorista' : v === 'PEON AGRICOLA' ? ic('brote') + ' Peón agrícola' : '');
 const finDia = (d) => new Date(d + 'T23:59:59.999');
 const iniDia = (d) => new Date(d + 'T00:00:00');
 async function urlFirmada(bucket, ruta) {
@@ -1125,8 +1125,19 @@ async function recargarBase() {
   $('#adm-empresa').innerHTML = A.empresas.length
     ? A.empresas.map((x) => `<option value="${x.id}" ${x.id === A.empresaId ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')
     : '<option>— crea una empresa —</option>';
+  aplicarSecciones();
 }
-$('#adm-empresa').addEventListener('change', (e) => { A.empresaId = e.target.value; localStorage.setItem('adm_empresa', A.empresaId); ir(A.sec); });
+// Combustible y Albaranes solo se ven en las empresas que los usan (Configuración › Empresas)
+const SECC_EMPRESA = { combustible: 'usa_combustible', albaranes: 'usa_albaranes' };
+const seccionVisible = (sec) => !SECC_EMPRESA[sec] || !!A.empresas.find((x) => x.id === A.empresaId)?.[SECC_EMPRESA[sec]];
+function aplicarSecciones() {
+  Object.keys(SECC_EMPRESA).forEach((sec) => {
+    const v = seccionVisible(sec);
+    document.querySelector(`#menu [data-sec="${sec}"]`)?.classList.toggle('oculto', !v);
+    document.querySelector(`#menu-todo [data-ir-sec="${sec}"]`)?.classList.toggle('oculto', !v);
+  });
+}
+$('#adm-empresa').addEventListener('change', (e) => { A.empresaId = e.target.value; localStorage.setItem('adm_empresa', A.empresaId); aplicarSecciones(); ir(seccionVisible(A.sec) ? A.sec : 'fichajes'); });
 
 const SECCIONES = {
   fichajes: ['Registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
@@ -1139,13 +1150,13 @@ const SECCIONES = {
 // Apartados de Configuración: [clave, icono, nombre, título, abrir, descripción, apartado padre]
 const SUBS = {
   config: [
+    ['empresas', 'empresa', 'Empresas', 'Configuración · empresas', () => verCatalogos('empresas'), 'Datos fiscales, logotipos y secciones que usa'],
     ['admin', 'candado', 'Administración', 'Configuración · cuentas de administración', () => verAdmins(), 'Cuentas de acceso al panel'],
     ['trabajadores', 'personas', 'Trabajadores', 'Configuración · trabajadores', () => verTrabajadores(), 'Fichas, accesos, cuadrillas y protección de datos'],
     ['consent', 'escudo', 'Protección de datos', 'Configuración · trabajadores · protección de datos', () => verConsentimiento(), '', 'trabajadores'],
-    ['tareas', 'tareas', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de tractorista y peón agrícola'],
-    ['maquinas', 'tractor', 'Máquinas', 'Configuración · máquinas y vehículos', () => verCatalogos('maquinas'), 'Tractores, vehículos y matrículas'],
-    ['empresas', 'empresa', 'Empresas', 'Configuración · empresas', () => verCatalogos('empresas'), 'Datos fiscales y logotipos'],
     ['clientes', 'maletin', 'Clientes', 'Configuración · clientes y fincas', () => verCatalogos('clientes'), 'Clientes, sus fincas, teléfono y correo'],
+    ['tareas', 'tareas', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de conductor/tractorista y peón agrícola'],
+    ['maquinas', 'tractor', 'Maquinaria', 'Configuración · maquinaria', () => verCatalogos('maquinas'), 'Tractores, vehículos y matrículas'],
     ['importar', 'importar', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
   ],
 };
@@ -1185,7 +1196,7 @@ function montarMenus() {
   const posicionar = () => {
     const b = cfg.getBoundingClientRect(), cab = document.querySelector('.adm-cab').getBoundingClientRect(), m = $('#menu-desp');
     m.style.top = (b.bottom - cab.top + 6) + 'px';
-    m.style.left = Math.max(12, Math.min(b.left - cab.left, cab.width - Math.min(560, cab.width - 24) - 12)) + 'px';
+    m.style.left = Math.max(12, Math.min(b.left - cab.left, cab.width - Math.min(340, cab.width - 24) - 12)) + 'px';
   };
   const conRaton = matchMedia('(hover: hover) and (pointer: fine)');
   cfg.addEventListener('mouseenter', () => { if (conRaton.matches) abrir(); });
@@ -2069,7 +2080,7 @@ async function verTrabajadores() {
       <td class="peq" style="white-space:nowrap">${esc(grupoVisible(p))}</td>
       <td class="peq">${p.rol_cuadrilla === 'encargado' ? '<span class="chip azul">' + ic('personas') + ' Encargado</span>' : p.rol_cuadrilla === 'sin_rol' ? '<span class="chip">Sin rol</span>' : ''}</td>
       <td class="peq">${empresasDe(p) || '<span class="chip rojo">ninguna</span>'}</td>
-      <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && ic('tractor') + ' Tractorista', p.puede_peon && ic('brote') + ' Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
+      <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && ic('tractor') + ' Conductor/Tractorista', p.puede_peon && ic('brote') + ' Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
         ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">' + ic('gasoil') + '</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>' + ic('camara') + ' Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">' + ic('camara') + '</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
       <td style="text-align:right">${accionesIc('data-ed-trab', `data-eliminar-trab="${p.id}"`)}</td></tr>`).join('') || '<tr><td colspan="11" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
@@ -2227,7 +2238,7 @@ function fichaTrabajador(p) {
         <div class="tc c3">
           ${celda('Nombre y apellido', `<input name="nombre" required placeholder="APELLIDOS, NOMBRE" value="${esc(p?.nombre_nomina || p?.nombre || '')}" style="text-transform:uppercase">`, true)}
           ${celda('Empresas', A.empresas.map((e) => `<label class="chipsel"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''}>${esc(e.nombre)}</label>`).join(''), true)}
-          ${celda('Puesto de trabajo', `<label class="chipsel"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''}>${ic('tractor')} Tractorista</label>
+          ${celda('Puesto de trabajo', `<label class="chipsel"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''}>${ic('tractor')} Conductor/Tractorista</label>
             <label class="chipsel"><input type="checkbox" name="puede_peon" ${p?.puede_peon ? 'checked' : ''}>${ic('brote')} Peón agrícola</label>`)}
         </div>
 
@@ -2405,12 +2416,12 @@ function fichaAdmin(p) {
 //  EMPRESAS Y CATÁLOGOS
 // =====================================================================
 const CATS = {
-  empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['activo', 'Activa', 'bool']] },
+  empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['usa_combustible', 'Combustible', 'bool'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
   clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['telefono', 'Teléfono (WhatsApp para albaranes)'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
-  maquinas: { t: 'Máquinas y vehículos', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
+  maquinas: { t: 'Maquinaria', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
 };
 
 async function verCatalogos(cat) {
@@ -2450,8 +2461,8 @@ async function verCatalogos(cat) {
           <div><label class="btn mini borde" style="cursor:pointer">${ic('imagen')} Elegir imagen<input type="file" accept="image/*" id="lg-file" hidden></label>
           <button type="button" class="enlace peq" id="lg-quitar" style="color:var(--rojo)">Quitar</button></div></div>
           <input type="hidden" name="${k}" value="${esc(r[k] || '')}"><div id="lg-estado" class="peq suave" style="margin-top:.3rem">PNG o JPG. Se recortan solos los márgenes blancos.</div></div>`
-      : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos (tractorista y peón)</option>${['TRACTORISTA', 'PEON AGRICOLA'].map((o) => `<option value="${o}" ${o === r[k] ? 'selected' : ''}>${nomPT(o)}</option>`).join('')}</select></label>`
-      : tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false ? 'selected' : ''}>No</option></select></label>`
+      : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos (conductor/tractorista y peón)</option>${['TRACTORISTA', 'PEON AGRICOLA'].map((o) => `<option value="${o}" ${o === r[k] ? 'selected' : ''}>${nomPT(o)}</option>`).join('')}</select></label>`
+      : tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false || (r[k] == null && k.startsWith('usa_')) ? 'selected' : ''}>No</option></select></label>`
         : tipo === 'cliente' ? `<label class="campo"><span>${l}</span><select name="${k}" required><option value="">Elige…</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === r[k] ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`
           : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
       <button class="btn bloque">Guardar</button></form>`);
@@ -2503,7 +2514,7 @@ async function verCatalogos(cat) {
             let id = mapaCli.get(norm(v));
             if (!id && v) { const { data: nc, error: ec } = await sb.from('clientes').insert({ empresa_id: A.empresaId, nombre: v }).select('id').single(); if (ec) return toast(msgError(ec), 'error'); id = nc.id; mapaCli.set(norm(v), id); }
             d[k] = id;
-          } else if (tipo === 'pt') { const pt = normPT(v); if (pt === undefined) return toast(`PT no válido: «${v}». Debe ser TRACTORISTA o PEON AGRICOLA`, 'error', 6000); d[k] = pt; }
+          } else if (tipo === 'pt') { const pt = normPT(v); if (pt === undefined) return toast(`PT no válido: «${v}». Debe ser CONDUCTOR/TRACTORISTA o PEON AGRICOLA`, 'error', 6000); d[k] = pt; }
           else d[k] = tipo === 'num' ? (v ? Number(v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v) : null) : (v || null);
         }
         if (d.nombre) filas.push(d);
@@ -2525,7 +2536,7 @@ const HOJAS = [
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
-  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'Teléfono', 'Correo', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Grupo', 'Rol', 'Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
+  ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'Teléfono', 'Correo', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Grupo', 'Rol', 'Conductor/Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
 ];
 const nk = (s) => norm(s).replace(/ /g, '');
 // Otros nombres de columna que se aceptan (p. ej. el listado de cuadrillas: Nombre y apellido · ID Nacional · Email · Grupos)
@@ -2614,7 +2625,7 @@ async function analizarExcel(file) {
   for (const r of datos.Empresas) {
     const nom = txt(r.Nombre); if (!nom) { errorEn('Empresas', r._fila, 'Falta el nombre'); continue; }
     if (empKey.has(nk(nom))) { cuentaExiste('Empresas'); continue; }
-    const nuevo = { nombre: nom, cif: txt(r.CIF) || null, activo: true }; empKey.set(nk(nom), { nuevo }); P.empresas.push(nuevo);
+    const ag = /AGRITRAMEC/i.test(nom); const nuevo = { nombre: nom, cif: txt(r.CIF) || null, activo: true, usa_combustible: ag, usa_albaranes: ag }; empKey.set(nk(nom), { nuevo }); P.empresas.push(nuevo);
   }
   const empresa = (hoja, r, campo = 'Empresa') => {
     const v = txt(r[campo]); if (!v) { errorEn(hoja, r._fila, `Falta «${campo}»`); return null; }
@@ -2649,7 +2660,7 @@ async function analizarExcel(file) {
   catalogo('Clientes', 'clientes', ex.clientes, (r) => ({ ...(txt(r['Teléfono']) ? { telefono: txt(r['Teléfono']).replace(/\.0$/, '') } : {}), ...(txt(r.Correo) ? { email: txt(r.Correo).toLowerCase() } : {}) }));
   catalogo('Tareas', 'tareas', ex.tareas, (r, h) => {
     const pt = normPT(txt(r.PT));
-    if (pt === undefined) { errorEn(h, r._fila, `PT no válido: «${txt(r.PT)}». Debe ser TRACTORISTA o PEON AGRICOLA (o vacío para todos)`); return null; }
+    if (pt === undefined) { errorEn(h, r._fila, `PT no válido: «${txt(r.PT)}». Debe ser CONDUCTOR/TRACTORISTA o PEON AGRICOLA (o vacío para todos)`); return null; }
     return { pt, unidad: txt(r.Unidad) || null };
   }, 'Tarea');
   const tipoMaq = (t) => (/^(coche|turismo|furgo)/i.test(t) ? 'Coche' : /^cami/i.test(t) ? 'Camión' : /^(tractor|maquin|cosech|apero|atomiz)/i.test(t) ? 'Tractor/maquinaria' : null);
@@ -2719,7 +2730,7 @@ async function analizarExcel(file) {
     const iban = ibanLimpio(txt(r.IBAN));
     if (iban && !ibanValido(iban)) { errorEn('Trabajadores', r._fila, `IBAN no válido: «${txt(r.IBAN)}»`); continue; }
     if (em) correosHoja.add(em);
-    const t = { usa_gasoil: si(r['Usa gasoil (Sí/No)']), puede_tractorista: si(r['Tractorista (Sí/No)']), puede_peon: si(r['Peón agrícola (Sí/No)']),
+    const t = { usa_gasoil: si(r['Usa gasoil (Sí/No)']), puede_tractorista: si(r['Conductor/Tractorista (Sí/No)'] ?? r['Tractorista (Sí/No)']), puede_peon: si(r['Peón agrícola (Sí/No)']),
       nombre: nomCompleto, email: em || null, ref: txt(r['Ref.']) || null, dni: nif, ccc: txt(r.CCC) || null, iban: iban || null, telefono: txt(r['Teléfono']) || null,
       grupo, rol_cuadrilla: enc || null, password: em ? (pw || claveDefecto(em)) : null, empleos: [e1, ...(e2 ? [e2] : [])], _sinEmpresa: !txt(r['Empresa 1']) };
     P.trabajadores.push(t); leidos.push({ t, grupo, enc, email: em });
@@ -3480,7 +3491,7 @@ async function iniciarSesion() {
   try {
     const [rp, re, rm] = await Promise.all([
       sb.from('perfiles').select('*').eq('id', S.user.id).maybeSingle(),
-      sb.from('empresas').select('id,nombre,cif,logo').order('nombre'),
+      sb.from('empresas').select('id,nombre,cif,logo,usa_combustible').order('nombre'),
       sb.from('empleos').select('empresa_id').eq('usuario_id', S.user.id),
     ]);
     if (rp.error) throw rp.error; if (re.error) throw re.error;
@@ -3531,7 +3542,8 @@ $('#b-empresa').addEventListener('click', () => mostrarEmpresas());
 
 // El apartado de gasoil solo aparece a quien la oficina se lo ha habilitado
 function aplicarMenu() {
-  const g = !!S.perfil?.usa_gasoil;
+  // gasoil: solo si el trabajador lo usa y la empresa en la que ha entrado tiene la sección de combustible
+  const g = !!S.perfil?.usa_gasoil && !!S.empresas?.find((e) => e.id === S.empresaId)?.usa_combustible;
   $('#nav-gasoil').classList.toggle('oculto', !g);
   $('nav.inferior').style.gridTemplateColumns = `repeat(${g ? 4 : 3}, 1fr)`;
   if (!g && S.vista === 'gasoil') S.vista = 'fichar';
