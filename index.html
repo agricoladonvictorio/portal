@@ -243,6 +243,11 @@ nav.inferior button .punto{position:absolute;margin-left:22px;width:9px;height:9
 input[type=file]{padding:.45rem;min-height:0;font-size:.85rem;color:var(--suave)}
 input[type=file]::file-selector-button{border:0;border-radius:999px;background:var(--acento-cl);color:var(--acento);font-weight:600;padding:.4rem .9rem;margin-right:.7rem;cursor:pointer;font-family:inherit}
 input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
+/* lectura inicial del repostaje: la pone el sistema */
+.campo input.bloqueado{background:#ececf0;color:#3a3a3c;cursor:not-allowed;font-weight:600;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right .7rem center;background-size:16px;padding-right:2.2rem}
+.campo input.bloqueado:focus{box-shadow:none;outline:none}
 
 
   /* Panel de administración · estilo macOS */
@@ -753,9 +758,10 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
     <label class="campo"><span>Contador</span><select name="deposito_id" required></select></label>
     <label class="campo"><span>Máquina / vehículo</span><select name="maquina_id" required></select></label>
     <div class="grid2">
-      <label class="campo"><span>Lectura inicial del contador</span><input type="number" name="lectura_inicial" step="0.01" min="0" required inputmode="decimal"></label>
+      <label class="campo"><span>Lectura inicial del contador</span><input type="text" name="lectura_inicial" readonly tabindex="-1" class="bloqueado" placeholder="—" title="La pone el sistema: es la última lectura del contador"></label>
       <label class="campo"><span>Lectura final del contador</span><input type="number" name="lectura_final" step="0.01" min="0" required inputmode="decimal"></label>
     </div>
+    <p class="peq suave" id="sal-ini-nota" style="margin:-.5rem 0 .6rem">La lectura inicial es la final del último repostaje de este contador y no se puede cambiar.</p>
     <div id="sal-litros" class="aviso verde oculto" style="margin-top:-.3rem"></div>
     <div class="grid2">
       <label class="campo"><span>Horas motor (opcional)</span><input type="number" name="horas_motor" step="0.1" min="0" inputmode="decimal"></label>
@@ -783,7 +789,7 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
 
 
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
@@ -1178,7 +1184,8 @@ const SUBS = {
     ['consent', 'escudo', 'Protección de datos', 'Configuración · trabajadores · protección de datos', () => verConsentimiento(), '', 'trabajadores'],
     ['clientes', 'maletin', 'Clientes', 'Configuración · clientes y fincas', () => verCatalogos('clientes'), 'Clientes, sus fincas, teléfono y correo'],
     ['tareas', 'tareas', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de conductor/tractorista y peón agrícola'],
-    ['maquinas', 'tractor', 'Maquinaria', 'Configuración · maquinaria', () => verCatalogos('maquinas'), 'Tractores, vehículos y matrículas'],
+    ['maquinas', 'tractor', 'Maquinaria', 'Configuración · maquinaria · partes', () => verCatalogos('maquinas'), 'Maquinaria de los partes y vehículos de combustible', null, 'Maquinaria partes'],
+    ['maqcomb', 'gasoil', 'Maquinaria combustible', 'Configuración · maquinaria · combustible', () => verCatalogos('maqcomb'), '', 'maquinas'],
     ['importar', 'importar', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
   ],
 };
@@ -1190,7 +1197,7 @@ function subnav(sec, sub) {
   $$('#menu-desp [data-ir-sub]').forEach((b) => b.classList.toggle('activo', b.dataset.irSub === (def[6] || sub)));
   // pestañas dentro de un apartado (p. ej. Trabajadores | Protección de datos)
   const padre = def[6] || sub, hijos = SUBS[sec].filter((x) => x[0] === padre || x[6] === padre);
-  $('#subnav').innerHTML = hijos.length > 1 ? `<div class="subpestanas">${hijos.map(([k, ico, t]) => `<button type="button" data-sub="${k}" class="${k === sub ? 'activo' : ''}">${ic(ico)} ${t}</button>`).join('')}</div>` : '';
+  $('#subnav').innerHTML = hijos.length > 1 ? `<div class="subpestanas">${hijos.map(([k, ico, t, , , , , tp]) => `<button type="button" data-sub="${k}" class="${k === sub ? 'activo' : ''}">${ic(ico)} ${tp || t}</button>`).join('')}</div>` : '';
   $('#subnav').onclick = (e) => { const b = e.target.closest('[data-sub]'); if (!b) return; $('#sec').innerHTML = cargando(); subDef(sec, b.dataset.sub)[4]().catch((x) => { $('#sec').innerHTML = err(x); }); };
 }
 function irSub(sec, sub) {
@@ -1698,24 +1705,54 @@ async function informeFichajesPDF(jornadas, f) {
 // =====================================================================
 //  COMBUSTIBLE
 // =====================================================================
+// Excel de repostajes (salidas de gasoil) con los filtros actuales
+async function exportarRepostajes(sal, f, contador) {
+  if (!sal.length) return toast('No hay repostajes en el periodo elegido', 'error');
+  const X = await cargarXLSX();
+  const emp = A.empresas.find((x) => x.id === A.empresaId)?.nombre || '';
+  const n = (v) => (v == null || v === '' ? null : Number(v));
+  const fechaXL = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const filas = [...sal].sort((a, b) => new Date(a.momento) - new Date(b.momento)).map((s) => { const d = new Date(s.momento);
+    return [fechaXL(d), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, nomTrab(s.usuario_id), s.maquinas?.nombre || '', s.maquinas?.matricula || '',
+      s.depositos?.nombre || '', n(s.lectura_inicial), n(s.lectura_final), n(s.litros), n(s.horas_motor), n(s.km), s.sin_conexion ? 'Sí' : '', s.observaciones || '']; });
+  const cab = ['Fecha', 'Hora', 'Trabajador', 'Vehículo', 'Matrícula', 'Contador', 'Lectura inicial', 'Lectura final', 'Litros', 'Horas motor', 'Km', 'Sin cobertura', 'Observaciones'];
+  const titulo = [[`Repostajes de combustible · ${emp}`], [`Periodo: ${fmtFecha(f.desde + 'T12:00')} – ${fmtFecha(f.hasta + 'T12:00')}${contador ? ` · Contador: ${contador}` : ''}`], []];
+  const ini = titulo.length + 2, fin = ini + filas.length - 1; // filas de datos (base 1)
+  const ws = X.utils.aoa_to_sheet([...titulo, cab, ...filas, ['TOTAL', '', '', '', '', '', '', '', { f: `SUM(I${ini}:I${fin})`, t: 'n', v: filas.reduce((a, r) => a + (r[8] || 0), 0) }]], { cellDates: true });
+  for (let i = ini; i <= fin; i++) { const c = ws['A' + i]; if (c) c.z = 'dd/mm/yyyy'; ['G', 'H', 'I', 'J', 'K'].forEach((k) => { if (ws[k + i]) ws[k + i].z = '#,##0.00'; }); }
+  ws['I' + (fin + 1)].z = '#,##0.00';
+  ws['!cols'] = [12, 7, 30, 28, 13, 18, 14, 14, 10, 12, 10, 12, 36].map((w) => ({ wch: w }));
+  ws['!autofilter'] = { ref: `A${ini - 1}:M${fin}` };
+  // resumen por vehículo
+  const pv = {};
+  sal.forEach((s) => { const k = s.maquina_id; const r = (pv[k] ||= [s.maquinas?.nombre || '', s.maquinas?.matricula || '', 0, 0]); r[2]++; r[3] += Number(s.litros); });
+  const res = Object.values(pv).sort((a, b) => b[3] - a[3]);
+  const ws2 = X.utils.aoa_to_sheet([['Vehículo', 'Matrícula', 'Repostajes', 'Litros'], ...res, ['TOTAL', '', { f: `SUM(C2:C${res.length + 1})`, t: 'n', v: sal.length }, { f: `SUM(D2:D${res.length + 1})`, t: 'n', v: res.reduce((a, r) => a + r[3], 0) }]]);
+  for (let i = 2; i <= res.length + 2; i++) if (ws2['D' + i]) ws2['D' + i].z = '#,##0.00';
+  ws2['!cols'] = [30, 13, 11, 12].map((w) => ({ wch: w }));
+  const wb = X.utils.book_new();
+  X.utils.book_append_sheet(wb, ws, 'Repostajes'); X.utils.book_append_sheet(wb, ws2, 'Por vehículo');
+  X.writeFile(wb, `repostajes-${f.desde}-a-${f.hasta}.xlsx`);
+}
+
 async function verCombustible() {
   const f = A.filtComb ||= { desde: primeroDeMes(), hasta: hoyISO(), deposito: '' };
-  const [rs, rd, rm] = await Promise.all([
+  const [rs, rd] = await Promise.all([
     sb.rpc('stock_depositos'),
     sb.from('depositos').select('*').eq('empresa_id', A.empresaId).order('nombre'),
-    sb.from('maquinas').select('id,nombre,matricula').eq('empresa_id', A.empresaId).order('nombre'),
   ]);
   const deps = (rs.data || []).filter((d) => d.empresa_id === A.empresaId);
-  const maqs = rm.data || [];
   const stock = (id) => deps.find((d) => d.id === id);
+  const lects = Object.fromEntries(await Promise.all((rd.data || []).map(async (c) => [c.id, (await sb.rpc('ultima_lectura', { contador: c.id })).data ?? null])));
   $('#sec').innerHTML = `
     <div class="card" style="margin-bottom:1rem"><div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem"><h3 style="margin:0">Contadores</h3>
       <button class="btn mini" id="fc-nuevo-cont">+ Añadir contador</button></div>
-      ${(rd.data || []).length ? `<div class="scroll" style="margin-top:.7rem"><table class="t" id="fc-conts"><thead><tr><th>Contador</th><th>Combustible</th><th class="num">Stock</th><th class="num">Capacidad</th><th class="num">Aviso por debajo de</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${(rd.data || []).length ? `<div class="scroll" style="margin-top:.7rem"><table class="t" id="fc-conts"><thead><tr><th>Contador</th><th>Combustible</th><th class="num">Stock</th><th class="num">Capacidad</th><th class="num">Aviso por debajo de</th><th class="num">Lectura actual</th><th>Estado</th><th></th></tr></thead><tbody>
         ${(rd.data || []).map((c) => { const st = stock(c.id); const bajo = st && c.aviso_l != null && Number(st.stock) <= Number(c.aviso_l);
           return `<tr><td><b>${esc(c.nombre)}</b></td><td><span class="chip ${c.combustible === 'Gasoil A' ? 'azul' : 'verde'}">${esc(c.combustible || '')}</span></td>
           <td class="num" style="color:${bajo ? 'var(--rojo)' : 'inherit'};font-weight:700">${st ? fmtNum(st.stock, 0) + ' L' : '—'}${bajo ? ' <span class="chip rojo">bajo</span>' : ''}</td>
           <td class="num">${c.capacidad_l ? fmtNum(c.capacidad_l, 0) + ' L' : ''}</td><td class="num">${c.aviso_l != null ? fmtNum(c.aviso_l, 0) + ' L' : ''}</td>
+          <td class="num">${lects[c.id] != null ? fmtNum(lects[c.id]) : '<span class="chip rojo" title="Indica la lectura de partida editando el contador">sin lectura</span>'}</td>
           <td>${c.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip">Inactivo</span>'}</td>
           <td style="text-align:right">${accionesIc(`data-ed-cont="${c.id}"`, `data-del-cont="${c.id}"`)}</td></tr>`; }).join('')}
       </tbody></table></div>` : '<p class="suave" style="margin:.6rem 0 0">Todavía no hay contadores. Añade el primero.</p>'}
@@ -1725,6 +1762,7 @@ async function verCombustible() {
       <label>Hasta<input type="date" id="fc-hasta" value="${f.hasta}"></label>
       <label>Contador<select id="fc-dep"><option value="">Todos</option>${(rd.data || []).map((d) => `<option value="${d.id}" ${d.id === f.deposito ? 'selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></label>
       <button class="btn mini" id="fc-ver">Consultar</button><span class="crecer"></span>
+      <button class="btn mini borde" id="fc-xlsx" disabled title="Repostajes del periodo y contador elegidos">${ic('descargar')} Exportar Excel</button>
       <button class="btn mini ambar" id="fc-recarga">+ Entrada de gasoil</button>
     </div><div id="fc-res">${cargando()}</div>`;
   $('#fc-ver').onclick = () => { Object.assign(f, { desde: $('#fc-desde').value, hasta: $('#fc-hasta').value, deposito: $('#fc-dep').value }); verCombustible(); };
@@ -1745,39 +1783,17 @@ async function verCombustible() {
     todo(() => { let q = sb.from('recargas_deposito').select('*, depositos(nombre)').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta).order('fecha'); if (f.deposito) q = q.eq('deposito_id', f.deposito); return q; }),
     todo(() => { let q = sb.from('salidas_combustible').select('*, depositos(nombre), maquinas(nombre,matricula)').eq('empresa_id', A.empresaId).gte('momento', iniDia(f.desde).toISOString()).lte('momento', finDia(f.hasta).toISOString()).order('momento'); if (f.deposito) q = q.eq('deposito_id', f.deposito); return q; }),
   ]);
-  // precio medio ponderado de las entradas (de todo el histórico de la empresa) para estimar coste
-  const { data: todasEnt } = await sb.from('recargas_deposito').select('litros,precio_litro').eq('empresa_id', A.empresaId).not('precio_litro', 'is', null).gt('litros', 0);
-  const lp = (todasEnt || []).reduce((a, r) => [a[0] + Number(r.litros), a[1] + Number(r.litros) * Number(r.precio_litro)], [0, 0]);
-  const pm = lp[0] ? lp[1] / lp[0] : null;
 
   const movs = [
     ...ent.map((r) => ({ t: 'Entrada', f: new Date(r.fecha + 'T12:00'), dep: r.depositos?.nombre, quien: r.proveedor || '', maq: '', l: Number(r.litros), extra: [r.albaran && 'Albarán ' + r.albaran, r.precio_litro && fmtNum(r.precio_litro, 4) + ' €/L'].filter(Boolean).join(' · '), obs: r.observaciones, id: r.id, ent: true })),
     ...sal.map((s) => ({ t: 'Salida', f: new Date(s.momento), dep: s.depositos?.nombre, quien: nomTrab(s.usuario_id), maq: s.maquinas?.nombre || '', l: -Number(s.litros), extra: [s.lectura_inicial != null && `Contador ${fmtNum(s.lectura_inicial)} → ${fmtNum(s.lectura_final)}`, s.horas_motor != null && fmtNum(s.horas_motor, 1) + ' h', s.km != null && fmtNum(s.km, 0) + ' km'].filter(Boolean).join(' · '), obs: s.observaciones, foto: s.foto_ruta, sc: s.sin_conexion, id: s.id })),
   ].sort((a, b) => b.f - a.f);
 
-  // consumo por máquina
-  const pm2 = {};
-  sal.forEach((s) => { const r = (pm2[s.maquina_id] ||= { n: s.maquinas?.nombre, l: 0, c: 0, lect: [] }); r.l += Number(s.litros); r.c++; if (s.horas_motor != null) r.lect.push([Number(s.horas_motor), Number(s.litros)]); });
-  const filasMaq = Object.values(pm2).map((r) => {
-    let lh = null;
-    if (r.lect.length >= 2) { r.lect.sort((a, b) => a[0] - b[0]); const dh = r.lect.at(-1)[0] - r.lect[0][0]; const l = r.lect.slice(1).reduce((s, x) => s + x[1], 0); if (dh > 0) lh = l / dh; }
-    return { ...r, lh };
-  }).sort((a, b) => b.l - a.l);
-  const totSal = sal.reduce((s, x) => s + Number(x.litros), 0), totEnt = ent.reduce((s, x) => s + Number(x.litros), 0);
+  const bx = $('#fc-xlsx'); if (bx) { bx.disabled = false; bx.onclick = () => exportarRepostajes(sal, f, (rd.data || []).find((d) => d.id === f.deposito)?.nombre).catch((x) => toast(msgError(x), 'error')); }
 
   $('#fc-res').innerHTML = `
-    <div class="grid2" style="align-items:start">
-      <div class="card"><h3>Consumo por máquina en el periodo</h3>${filasMaq.length ? `<table class="t"><thead><tr><th>Máquina</th><th class="num">Repostajes</th><th class="num">Litros</th><th class="num">L/hora*</th>${pm ? '<th class="num">Coste est.</th>' : ''}</tr></thead><tbody>
-        ${filasMaq.map((r) => `<tr><td>${esc(r.n)}</td><td class="num">${r.c}</td><td class="num">${fmtNum(r.l)}</td><td class="num">${r.lh ? fmtNum(r.lh, 1) : '—'}</td>${pm ? `<td class="num">${fmtNum(r.l * pm)} €</td>` : ''}</tr>`).join('')}
-        </tbody></table><p class="suave peq">* Estimado con las lecturas de horas de motor del periodo.${pm ? ` Coste con precio medio de compra ${fmtNum(pm, 4)} €/L.` : ''}</p>` : '<p class="suave">Sin salidas en el periodo.</p>'}</div>
-      <div class="card"><h3>Balance del periodo</h3>
-        <div class="linea-fichaje"><span>Entradas</span><b>${fmtNum(totEnt)} L</b></div>
-        <div class="linea-fichaje"><span>Salidas</span><b>${fmtNum(totSal)} L</b></div>
-        <div class="linea-fichaje"><span>Diferencia</span><b>${fmtNum(totEnt - totSal)} L</b></div>
-        <p class="suave peq">Para cuadrar con la varilla/medidor, registra una entrada con litros negativos como «ajuste de inventario».</p></div>
-    </div>
     <h3>Movimientos</h3>
-    ${movs.length ? `<div class="scroll"><table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Contador</th><th>Trabajador / proveedor</th><th>Máquina</th><th class="num">Litros</th><th>Detalle</th><th></th></tr></thead><tbody>
+    ${movs.length ? `<div class="scroll"><table class="t"><thead><tr><th>Fecha</th><th>Tipo</th><th>Contador</th><th>Trabajador / proveedor</th><th>Vehículo</th><th class="num">Litros</th><th>Detalle</th><th></th></tr></thead><tbody>
     ${movs.map((m) => `<tr><td style="white-space:nowrap">${m.ent ? fmtFechaCorta(m.f) : fmtFechaHora(m.f)}</td>
       <td><span class="chip ${m.ent ? 'verde' : 'ambar'}">${m.t}</span>${m.sc ? ' <span class="chip">sin cobertura</span>' : ''}</td><td>${esc(m.dep)}</td><td>${esc(m.quien)}</td><td>${esc(m.maq)}</td>
       <td class="num" style="color:${m.l < 0 ? 'var(--tierra)' : 'var(--verde)'}">${m.l > 0 ? '+' : ''}${fmtNum(m.l)}</td><td class="peq">${esc(m.extra)}${m.obs ? `<div class="suave">${esc(m.obs)}</div>` : ''}</td>
@@ -1789,7 +1805,6 @@ async function verCombustible() {
     if (fo) { modal(`${cabModal('Foto del contador')}<div id="fz">${cargando()}</div>`); try { $('#fz').innerHTML = `<img class="foto-grande" src="${await urlFirmada('combustible', fo.dataset.foto)}">`; } catch (x) { $('#fz').innerHTML = err(x); } }
     if (be && confirm('¿Borrar esta entrada de gasoil?')) { const { error } = await sb.from('recargas_deposito').delete().eq('id', be.dataset.borrarEnt); if (error) return toast(msgError(error), 'error'); verCombustible(); }
   };
-  void maqs;
 }
 
 function formContador(c = null) {
@@ -1798,13 +1813,15 @@ function formContador(c = null) {
     <label class="campo"><span>Combustible</span><select name="combustible">${['Gasoil B', 'Gasoil A'].map((o) => `<option ${o === (c?.combustible || 'Gasoil B') ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
     <div class="grid2"><label class="campo"><span>Capacidad del depósito (L)</span><input type="number" step="any" min="0" name="capacidad_l" value="${c?.capacidad_l ?? ''}"></label>
     <label class="campo"><span>Avisar por debajo de (L)</span><input type="number" step="any" min="0" name="aviso_l" value="${c?.aviso_l ?? ''}"></label></div>
+    <label class="campo"><span>Lectura de partida del contador</span><input type="number" step="0.01" min="0" name="lectura_inicial" value="${c?.lectura_inicial ?? ''}" placeholder="Lo que marca el contador ahora"></label>
+    <p class="suave peq" style="margin:-.4rem 0 .8rem">Es la lectura inicial del primer repostaje. Después, la lectura inicial de cada repostaje es siempre la final del anterior y el trabajador no puede cambiarla.</p>
     ${c ? '' : '<label class="campo"><span>Stock inicial (L, opcional)</span><input type="number" step="any" name="stock" placeholder="Litros que hay ahora"></label>'}
     <label class="campo"><span>Estado</span><select name="activo"><option value="true">Activo</option><option value="false" ${c && !c.activo ? 'selected' : ''}>Inactivo (no aparece a los trabajadores)</option></select></label>
     <button class="btn bloque">Guardar</button></form>`);
   $('#f-cont').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target;
     const num = (v) => (v === '' ? null : Number(v));
-    const d = { nombre: f.nombre.value.trim(), combustible: f.combustible.value, capacidad_l: num(f.capacidad_l.value), aviso_l: num(f.aviso_l.value), activo: f.activo.value === 'true', empresa_id: A.empresaId };
+    const d = { nombre: f.nombre.value.trim(), combustible: f.combustible.value, capacidad_l: num(f.capacidad_l.value), aviso_l: num(f.aviso_l.value), lectura_inicial: num(f.lectura_inicial.value), activo: f.activo.value === 'true', empresa_id: A.empresaId };
     const res = c ? await sb.from('depositos').update(d).eq('id', c.id) : await sb.from('depositos').insert(d).select('id').single();
     if (res.error) return toast(msgError(res.error), 'error');
     if (!c && f.stock.value && Number(f.stock.value)) {
@@ -2475,14 +2492,15 @@ const CATS = {
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
-  maquinas: { t: 'Maquinaria', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
+  maquinas: { t: 'Maquinaria partes', tabla: 'maquinas', uso: 'partes', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
+  maqcomb: { t: 'Maquinaria combustible', tabla: 'maquinas', uso: 'combustible', campos: [['nombre', 'Vehículo', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activo', 'bool']] },
 };
 
 async function verCatalogos(cat) {
   if (!A.empresas.length) cat = 'empresas';
   subnav('config', cat === 'fincas' ? 'clientes' : cat);
   A.cat = cat;
-  const def = CATS[cat];
+  const def = CATS[cat], tabla = def.tabla || cat;
   $('#sec').innerHTML = `${cat === 'fincas' || cat === 'clientes' ? `<div class="pestanas">${['clientes', 'fincas'].map((k) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${CATS[k].t}</button>`).join('')}</div>` : ''}
     <div class="filtros"><input id="fc-buscar" placeholder="Buscar…" style="min-width:240px"><span class="crecer"></span>
       ${def.global ? '' : '<button class="btn mini borde" id="fc-pegar">Pegar desde Excel</button>'}
@@ -2491,8 +2509,9 @@ async function verCatalogos(cat) {
   $$('.pestanas button').forEach((b) => { b.onclick = () => verCatalogos(b.dataset.cat); });
   if (!def.global && !A.empresaId) { $('#fc-tabla').innerHTML = '<div class="aviso">Crea primero una empresa.</div>'; return; }
 
-  let q = sb.from(cat).select('*').order('nombre');
+  let q = sb.from(tabla).select('*').order('nombre');
   if (!def.global) q = q.eq('empresa_id', A.empresaId);
+  if (def.uso) q = q.eq('uso', def.uso);
   const [{ data, error }, rc] = await Promise.all([q, cat === 'fincas' ? sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre') : { data: [] }]);
   if (error) { $('#fc-tabla').innerHTML = err(error); return; }
   const clientes = rc.data || [];
@@ -2533,7 +2552,8 @@ async function verCatalogos(cat) {
       e.preventDefault(); const f = e.target; const d = {};
       def.campos.filter(([, , tipo]) => tipo !== 'info').forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
       if (!def.global) d.empresa_id = A.empresaId;
-      const { error: e2 } = r.id ? await sb.from(cat).update(d).eq('id', r.id) : await sb.from(cat).insert(d);
+      if (def.uso) d.uso = def.uso;
+      const { error: e2 } = r.id ? await sb.from(tabla).update(d).eq('id', r.id) : await sb.from(tabla).insert(d);
       if (e2) return toast(msgError(e2), 'error');
       cerrar(); toast('Guardado'); if (cat === 'empresas') await recargarBase(); verCatalogos(cat);
     };
@@ -2543,7 +2563,7 @@ async function verCatalogos(cat) {
     const ed = e.target.closest('[data-ed]'), de = e.target.closest('[data-del]');
     if (ed) form(data.find((r) => r.id === ed.dataset.ed));
     if (de && confirm('¿Borrar definitivamente? Si tiene registros asociados no se podrá; en ese caso, desactívalo.')) {
-      const { error: e2 } = await sb.from(cat).delete().eq('id', de.dataset.del);
+      const { error: e2 } = await sb.from(tabla).delete().eq('id', de.dataset.del);
       if (e2) return toast(/foreign key|violates/i.test(e2.message) ? 'Tiene registros asociados: edítalo y márcalo como inactivo.' : msgError(e2), 'error', 6000);
       if (cat === 'empresas') await recargarBase(); verCatalogos(cat);
     }
@@ -2561,7 +2581,7 @@ async function verCatalogos(cat) {
       const mapaCli = new Map(clientes.map((c) => [norm(c.nombre), c.id]));
       const filas = [];
       for (const l of lineas) {
-        const d = { empresa_id: A.empresaId, activo: true };
+        const d = { empresa_id: A.empresaId, activo: true, ...(def.uso ? { uso: def.uso } : {}) };
         for (let i = 0; i < cols.length; i++) {
           const [k, , tipo] = cols[i]; const v = (l[i] || '').trim();
           if (tipo === 'cliente') {
@@ -2573,7 +2593,7 @@ async function verCatalogos(cat) {
         }
         if (d.nombre) filas.push(d);
       }
-      const { error: ei } = await sb.from(cat).insert(filas);
+      const { error: ei } = await sb.from(tabla).insert(filas);
       if (ei) return toast(msgError(ei), 'error', 6000);
       cerrar(); toast(`${filas.length} registros importados`); verCatalogos(cat);
     };
@@ -2588,7 +2608,7 @@ const HOJAS = [
   ['Clientes', ['Empresa*', 'Nombre*', 'Teléfono', 'Correo']],
   ['Fincas', ['Empresa*', 'Cliente*', 'Finca*']],
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
-  ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula']],
+  ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Uso (Partes/Combustible)']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
   ['Trabajadores', ['Ref.', 'Apellidos, Nombre*', 'NIF', 'Teléfono', 'Correo', 'Contraseña inicial', 'Empresa 1*', 'Empresa 2', 'Grupo', 'Rol', 'Conductor/Tractorista (Sí/No)', 'Peón agrícola (Sí/No)', 'Usa gasoil (Sí/No)']],
 ];
@@ -2690,12 +2710,14 @@ async function analizarExcel(file) {
   const claveE = (e) => e.id || 'nueva:' + nk(e.nuevo.nombre);
   // Catálogos simples
   const catalogo = (hoja, tabla, existentes, construir, campoNombre = 'Nombre') => {
-    const vistos = new Set(existentes.map((x) => x.empresa_id + '|' + nk(x.nombre)));
+    // la maquinaria puede repetir nombre en «partes» y «combustible»
+    const sufUso = (u) => (tabla === 'maquinas' ? '|' + (u || 'partes') : '');
+    const vistos = new Set(existentes.map((x) => x.empresa_id + '|' + nk(x.nombre) + sufUso(x.uso)));
     for (const r of datos[hoja]) {
       const e = empresa(hoja, r); const nom = txt(r[campoNombre]) || txt(r.Nombre);
       if (!nom) { errorEn(hoja, r._fila, 'Falta el nombre'); continue; }
       if (!e) continue;
-      const k = claveE(e) + '|' + nk(nom);
+      const k = claveE(e) + '|' + nk(nom) + sufUso(tabla === 'maquinas' ? usoMaq(r) : '');
       if (vistos.has(k)) {
         cuentaExiste(hoja);
         const ya = tabla === 'clientes' && e.id && existentes.find((x) => x.empresa_id === e.id && nk(x.nombre) === nk(nom));
@@ -2717,12 +2739,15 @@ async function analizarExcel(file) {
     if (pt === undefined) { errorEn(h, r._fila, `PT no válido: «${txt(r.PT)}». Debe ser CONDUCTOR/TRACTORISTA o PEON AGRICOLA (o vacío para todos)`); return null; }
     return { pt, unidad: txt(r.Unidad) || null };
   }, 'Tarea');
+  const usoMaq = (r) => (/^(combus|gasoil|reposta)/i.test(txt(r['Uso (Partes/Combustible)'] ?? r.Uso)) ? 'combustible' : 'partes');
   const tipoMaq = (t) => (/^(coche|turismo|furgo)/i.test(t) ? 'Coche' : /^cami/i.test(t) ? 'Camión' : /^(tractor|maquin|cosech|apero|atomiz)/i.test(t) ? 'Tractor/maquinaria' : null);
   // El tipo (y con él el gasoil) se deduce del nombre; las plantillas antiguas con columna Tipo se respetan
   const tipoPorNombre = (n) => (/cami[oó]n|camion/i.test(n) ? 'Camión' : /coche|turismo|furgo|berlingo|kangoo|partner|todoterreno|4x4|pick.?up|monovolumen/i.test(n) ? 'Coche' : 'Tractor/maquinaria');
-  catalogo('Máquinas', 'maquinas', ex.maquinas, (r) => {
+  catalogo('Máquinas', 'maquinas', ex.maquinas, (r, h) => {
     const t = tipoMaq(txt(r.Tipo)) || tipoPorNombre(txt(r.Nombre));
-    return { matricula: txt(r['Matrícula']) || null, tipo: t };
+    const u = txt(r['Uso (Partes/Combustible)'] ?? r.Uso);
+    if (u && !/^(parte|combus|gasoil|reposta)/i.test(u)) { errorEn(h, r._fila, `Uso no válido («${u}»): debe ser Partes o Combustible`); return null; }
+    return { matricula: txt(r['Matrícula']) || null, tipo: t, uso: usoMaq(r) };
   });
   catalogo('Contadores', 'depositos', ex.depositos, (r, h) => {
     const cap = numES(r['Capacidad (L)']), av = numES(r['Aviso (L)']), st = numES(r['Stock inicial (L)']);
@@ -3684,7 +3709,7 @@ async function cargarCatalogos() {
     const q = (t, cols) => sb.from(t).select(cols).eq('empresa_id', S.empresaId).eq('activo', true).order('nombre');
     const r = await Promise.all([
       q('clientes', 'id,nombre'), q('fincas', 'id,nombre,cliente_id,municipio'), q('tareas', 'id,nombre,unidad,pt'),
-      q('maquinas', 'id,nombre,matricula,tipo,combustible'), q('depositos', 'id,nombre,combustible'),
+      q('maquinas', 'id,nombre,matricula,tipo,combustible,uso'), q('depositos', 'id,nombre,combustible'),
     ]);
     const err = r.find((x) => x.error); if (err) throw err.error;
     S.cat = { clientes: r[0].data, fincas: r[1].data, tareas: r[2].data, maquinas: r[3].data, depositos: r[4].data };
@@ -4433,7 +4458,7 @@ function abrirParte(p = null) {
   f.cliente_id.innerHTML = opciones(S.cat.clientes, 'Elige cliente…', p?.cliente_id);
   rellenarFincas(p?.cliente_id || '', p?.finca_id);
   f.tarea_id.innerHTML = opciones(tareasPermitidas(p?.tarea_id), 'Elige tarea…', p?.tarea_id);
-  f.maquina_id.innerHTML = opciones(S.cat.maquinas, '— Ninguna —', p?.maquina_id);
+  f.maquina_id.innerHTML = opciones(maqPartes(p?.maquina_id), '— Ninguna —', p?.maquina_id);
   if (p) {
     f.horas.value = p.horas ?? '';
     f.cantidad.value = p.cantidad ?? ''; f.observaciones.value = p.observaciones || ''; f.desplazamiento_min.value = p.desplazamiento_min ?? '';
@@ -4518,29 +4543,50 @@ async function verGasoil() {
   }
 }
 
-// Las máquinas ya no tienen tipo ni combustible: se muestran todas
+// Maquinaria separada: «partes» para los partes de trabajo y «combustible» para los repostajes
+function maqPartes(actual) { return (S.cat.maquinas || []).filter((m) => m.uso !== 'combustible' || m.id === actual); }
+function maqComb() { return (S.cat.maquinas || []).filter((m) => m.uso === 'combustible'); }
 function rellenarMaquinasSalida(contadorId, sel) {
-  const f = $('#f-salida'), lista = S.cat.maquinas;
+  const f = $('#f-salida'), lista = maqComb();
   f.maquina_id.innerHTML = opciones(lista, lista.length ? 'Elige máquina…' : 'No hay máquinas', lista.some((m) => m.id === sel) ? sel : null);
 }
 function litrosSalida() {
-  const f = $('#f-salida'), a = Number(f.lectura_inicial.value), b = Number(f.lectura_final.value), el = $('#sal-litros');
-  if (f.lectura_inicial.value === '' || f.lectura_final.value === '') { el.classList.add('oculto'); return null; }
+  const f = $('#f-salida'), a = Number(f.lectura_inicial.dataset.v), b = Number(f.lectura_final.value), el = $('#sal-litros');
+  if (!f.lectura_inicial.dataset.v || f.lectura_final.value === '') { el.classList.add('oculto'); return null; }
   const l = Math.round((b - a) * 100) / 100;
   el.classList.remove('oculto'); el.className = `aviso ${l > 0 ? 'verde' : 'rojo'}`;
   el.innerHTML = l > 0 ? `Litros repostados: <b>${fmtNum(l)} L</b>` : 'La lectura final debe ser mayor que la inicial';
   return l > 0 ? l : null;
 }
+// La lectura inicial la pone el sistema (última lectura del contador) y no se puede editar.
+// Se guarda la última conocida de cada contador para poder repostar sin cobertura.
+function ponerLecturaInicial(v, nota) {
+  const f = $('#f-salida');
+  f.lectura_inicial.dataset.v = v == null ? '' : String(v);
+  f.lectura_inicial.value = v == null ? '' : Number(v).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  $('#sal-ini-nota').textContent = nota;
+  $('#sal-ini-nota').className = `peq ${v == null ? 'aviso rojo' : 'suave'}`;
+  litrosSalida();
+}
 async function proponerLecturaInicial(contadorId) {
-  const f = $('#f-salida'); if (!contadorId) return;
+  const f = $('#f-salida'), k = 'lect_cont_' + contadorId;
+  if (!contadorId) return ponerLecturaInicial(null, 'Elige el contador para ver su lectura inicial.');
+  ponerLecturaInicial(null, 'Consultando la última lectura del contador…');
+  let v = null, red = false;
   try {
-    const { data } = await sb.rpc('ultima_lectura', { contador: contadorId });
-    if (data != null && f.deposito_id.value === contadorId) { f.lectura_inicial.value = data; litrosSalida(); }
-  } catch { /* sin cobertura: la escribe el trabajador */ }
+    if (!navigator.onLine) throw new Error('Failed to fetch');
+    const { data, error } = await sb.rpc('ultima_lectura', { contador: contadorId }); if (error) throw error;
+    v = data == null ? null : Number(data);
+    if (v != null) localStorage.setItem(k, String(v));
+  } catch (e) { red = esErrorRed(e); const c = localStorage.getItem(k); v = c == null ? null : Number(c); }
+  if (f.deposito_id.value !== contadorId) return;
+  ponerLecturaInicial(v, v != null ? (red ? 'Sin cobertura: se usa la última lectura conocida; al enviarse se ajusta a la del contador.' : 'Es la lectura final del último repostaje de este contador. No se puede cambiar.')
+    : red ? 'Sin cobertura y sin lectura guardada de este contador: necesitas conexión para registrar este repostaje.'
+      : 'Este contador aún no tiene lectura de partida. Pide a la oficina que la indique en Combustible › Contadores.');
 }
 
 $('#b-nueva-salida').addEventListener('click', () => {
-  if (!S.cat.depositos.length || !S.cat.maquinas.length) return toast('La oficina aún no ha dado de alta contadores o máquinas para esta empresa.', 'error', 5000);
+  if (!S.cat.depositos.length || !maqComb().length) return toast('La oficina aún no ha dado de alta contadores o vehículos de combustible para esta empresa.', 'error', 5000);
   const f = $('#f-salida'); f.reset(); $('#sal-litros').classList.add('oculto');
   const cont = S.cat.depositos.length === 1 ? S.cat.depositos[0].id : (localStorage.getItem('ult_contador_' + S.empresaId) || null);
   f.deposito_id.innerHTML = `<option value="">Elige contador…</option>` + S.cat.depositos.map((d) => `<option value="${d.id}" ${d.id === cont ? 'selected' : ''}>${esc(d.nombre)} · ${esc(d.combustible || '')}</option>`).join('');
@@ -4548,14 +4594,15 @@ $('#b-nueva-salida').addEventListener('click', () => {
   proponerLecturaInicial(f.deposito_id.value);
   abrirModal('m-salida');
 });
-$('#f-salida').deposito_id.addEventListener('change', (e) => { rellenarMaquinasSalida(e.target.value); $('#f-salida').lectura_inicial.value = ''; litrosSalida(); proponerLecturaInicial(e.target.value); });
-['lectura_inicial', 'lectura_final'].forEach((n) => $('#f-salida')[n].addEventListener('input', litrosSalida));
+$('#f-salida').deposito_id.addEventListener('change', (e) => { rellenarMaquinasSalida(e.target.value); proponerLecturaInicial(e.target.value); });
+$('#f-salida').lectura_final.addEventListener('input', litrosSalida);
 
 $('#f-salida').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, b = f.querySelector('button[type=submit]');
+  if (!f.lectura_inicial.dataset.v) return toast($('#sal-ini-nota').textContent, 'error', 6000);
   const litros = litrosSalida();
-  if (!litros) return toast('Revisa las lecturas: la final debe ser mayor que la inicial', 'error');
+  if (!litros) return toast('Revisa la lectura final: debe ser mayor que la inicial', 'error');
   const archivo = f.foto.files[0];
   if (!archivo) return toast('Falta la foto del contador', 'error');
   if (litros > 400 && !confirm(`¿Seguro que son ${fmtNum(litros)} litros?`)) return;
@@ -4563,7 +4610,7 @@ $('#f-salida').addEventListener('submit', async (e) => {
   const id = uuid(), momento = new Date();
   const datos = {
     id, empresa_id: S.empresaId, deposito_id: f.deposito_id.value, maquina_id: f.maquina_id.value, litros, momento: momento.toISOString(),
-    lectura_inicial: Number(f.lectura_inicial.value), lectura_final: Number(f.lectura_final.value),
+    lectura_inicial: Number(f.lectura_inicial.dataset.v), lectura_final: Number(f.lectura_final.value),
     horas_motor: f.horas_motor.value === '' ? null : Number(f.horas_motor.value), km: f.km.value === '' ? null : Number(f.km.value),
     observaciones: f.observaciones.value.trim() || null,
   };
@@ -4582,6 +4629,7 @@ $('#f-salida').addEventListener('submit', async (e) => {
       etiqueta: `Repostaje ${fmtNum(litros)} L`, datos: { ...datos, sin_conexion: true } });
     toast('Sin cobertura: repostaje guardado en el móvil. Se enviará solo.', 'ok', 5000);
   }
+  localStorage.setItem('lect_cont_' + datos.deposito_id, String(datos.lectura_final));
   localStorage.setItem('ult_maquina_' + S.empresaId, datos.maquina_id);
   localStorage.setItem('ult_contador_' + S.empresaId, datos.deposito_id);
   b.disabled = false; cerrarModal('m-salida'); verGasoil();
