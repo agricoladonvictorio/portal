@@ -2511,7 +2511,7 @@ function fichaAdmin(p) {
 // =====================================================================
 const CATS = {
   empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['usa_combustible', 'Combustible', 'bool'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
-  clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['telefono', 'Teléfono (WhatsApp para albaranes)'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
+  clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['_fincas', 'Fincas', 'nfincas'], ['telefono', 'Teléfono'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
@@ -2519,12 +2519,88 @@ const CATS = {
   maqcomb: { t: 'Maquinaria combustible', tabla: 'maquinas', uso: 'combustible', campos: [['nombre', 'Vehículo', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activo', 'bool']] },
 };
 
+// Ficha del cliente: datos del cliente y sus fincas (cada finca con su encargado y teléfono para los albaranes)
+const CAMPOS_FINCA = [['nombre', 'Nombre de la finca', 'req'], ['encargado_nombre', 'Encargado'], ['encargado_telefono', 'Teléfono del encargado (WhatsApp de albaranes)', 'tel'],
+  ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'], ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'],
+  ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']];
+async function fichaCliente(cli, volver) {
+  let fincas = [];
+  if (cli?.id) {
+    const { data, error } = await sb.from('fincas').select('*').eq('cliente_id', cli.id).order('nombre');
+    if (error) return toast(msgError(error), 'error');
+    fincas = data || [];
+  }
+  modal(`${cabModal(cli?.id ? `Cliente · ${esc(cli.nombre)}` : 'Añadir cliente')}
+    <form id="f-cli">
+      <label class="campo"><span>Nombre / razón social</span><input name="nombre" required value="${esc(cli?.nombre || '')}"></label>
+      <div class="grid2"><label class="campo"><span>Teléfono del cliente</span><input name="telefono" type="tel" value="${esc(cli?.telefono || '')}"></label>
+      <label class="campo"><span>Correo (albaranes firmados)</span><input name="email" type="email" value="${esc(cli?.email || '')}"></label></div>
+      <label class="campo"><span>Activo</span><select name="activo"><option value="true">Sí</option><option value="false" ${cli && cli.activo === false ? 'selected' : ''}>No</option></select></label>
+      <button class="btn bloque">${cli?.id ? 'Guardar cliente' : 'Guardar y añadir fincas'}</button>
+    </form>
+    <div class="ficha-fincas" style="margin-top:1.3rem">
+      <div class="fila" style="justify-content:space-between;align-items:center;margin-bottom:.4rem"><h3 style="margin:0">Fincas${cli?.id ? ` (${fincas.length})` : ''}</h3>
+        ${cli?.id ? '<button type="button" class="btn mini" id="fcli-nueva">+ Añadir finca</button>' : ''}</div>
+      ${!cli?.id ? '<p class="suave peq">Guarda primero el cliente para añadir sus fincas.</p>'
+        : fincas.length ? `<div class="scroll"><table class="t" id="fcli-tabla"><thead><tr><th>Finca</th><th>Encargado</th><th>Teléfono</th><th>Municipio</th><th>Activa</th><th></th></tr></thead><tbody>
+          ${fincas.map((f) => `<tr><td><b>${esc(f.nombre)}</b>${f.cultivo || f.superficie_ha ? `<div class="peq suave">${esc([f.cultivo, f.superficie_ha != null ? fmtNum(f.superficie_ha) + ' ha' : ''].filter(Boolean).join(' · '))}</div>` : ''}</td>
+            <td>${esc(f.encargado_nombre || '')}</td><td style="white-space:nowrap">${f.encargado_telefono ? esc(f.encargado_telefono) : '<span class="chip ambar">sin teléfono</span>'}</td>
+            <td>${esc(f.municipio || '')}</td><td>${f.activo ? '<span class="chip verde">Sí</span>' : '<span class="chip">No</span>'}</td>
+            <td style="text-align:right">${accionesIc(`data-ed-finca="${f.id}"`, `data-del-finca="${f.id}"`)}</td></tr>`).join('')}</tbody></table></div>`
+        : '<p class="suave peq">Este cliente todavía no tiene fincas.</p>'}
+      ${cli?.id ? '<p class="suave peq" style="margin-top:.5rem">Los albaranes se envían por WhatsApp al teléfono del encargado de la finca (al enviar se puede elegir la finca).</p>' : ''}
+    </div>`);
+  $('#f-cli').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target;
+    const d = { nombre: f.nombre.value.trim(), telefono: f.telefono.value.trim() || null, email: f.email.value.trim().toLowerCase() || null, activo: f.activo.value === 'true', empresa_id: A.empresaId };
+    const res = cli?.id ? await sb.from('clientes').update(d).eq('id', cli.id).select('*').single() : await sb.from('clientes').insert(d).select('*').single();
+    if (res.error) return toast(msgError(res.error), 'error');
+    toast('Cliente guardado');
+    if (cli?.id) { cerrar(); volver?.(); } else { volver?.(); fichaCliente(res.data, volver); }
+  };
+  if (!cli?.id) return;
+  $('#fcli-nueva').onclick = () => formFinca(cli, null, volver);
+  const t = $('#fcli-tabla');
+  if (t) t.onclick = async (e) => {
+    const ed = e.target.closest('[data-ed-finca]'), de = e.target.closest('[data-del-finca]');
+    if (ed) formFinca(cli, fincas.find((x) => x.id === ed.dataset.edFinca), volver);
+    if (de) {
+      const fi = fincas.find((x) => x.id === de.dataset.delFinca);
+      if (!confirm(`¿Borrar la finca «${fi.nombre}»? Si tiene partes asociados no se podrá; en ese caso, desactívala.`)) return;
+      const { error } = await sb.from('fincas').delete().eq('id', fi.id);
+      if (error) return toast(/foreign key|violates/i.test(error.message) ? 'Tiene partes asociados: edítala y márcala como inactiva.' : msgError(error), 'error', 6000);
+      toast('Finca borrada'); volver?.(); fichaCliente(cli, volver);
+    }
+  };
+}
+function formFinca(cli, fi, volver) {
+  const r = fi || { activo: true };
+  modal(`${cabModal(`${fi ? 'Editar' : 'Añadir'} finca · ${esc(cli.nombre)}`)}<form id="f-finca">
+    ${CAMPOS_FINCA.map(([k, l, tipo]) => tipo === 'bool'
+      ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false ? 'selected' : ''}>No</option></select></label>`
+      : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : tipo === 'tel' ? 'type="tel" placeholder="600 123 456"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
+    <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" id="ffi-volver" style="flex:1">Volver al cliente</button><button class="btn" style="flex:2">Guardar finca</button></div></form>`);
+  const f0 = $('#f-finca');
+  // campos en dos columnas (salvo nombre y activa)
+  f0.querySelectorAll('label.campo').forEach((l, i, ls) => { if (i > 0 && i < ls.length - 1) l.style.cssText = 'display:inline-block;width:calc(50% - .35rem);vertical-align:top;margin-right:' + (i % 2 ? '.7rem' : '0'); });
+  $('#ffi-volver').onclick = () => fichaCliente(cli, volver);
+  f0.onsubmit = async (e) => {
+    e.preventDefault(); const d = {};
+    CAMPOS_FINCA.forEach(([k, , tipo]) => { const v = f0[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
+    if (d.encargado_telefono && !telefonoWA(d.encargado_telefono)) return toast('El teléfono del encargado no es válido', 'error');
+    Object.assign(d, { empresa_id: A.empresaId, cliente_id: cli.id });
+    const { error } = fi ? await sb.from('fincas').update(d).eq('id', fi.id) : await sb.from('fincas').insert(d);
+    if (error) return toast(msgError(error), 'error');
+    toast('Finca guardada'); volver?.(); fichaCliente(cli, volver);
+  };
+}
+
 async function verCatalogos(cat) {
   if (!A.empresas.length) cat = 'empresas';
   subnav('config', cat === 'fincas' ? 'clientes' : cat);
   A.cat = cat;
   const def = CATS[cat], tabla = def.tabla || cat;
-  $('#sec').innerHTML = `${cat === 'fincas' || cat === 'clientes' ? `<div class="pestanas">${['clientes', 'fincas'].map((k) => `<button data-cat="${k}" class="${k === cat ? 'activo' : ''}">${CATS[k].t}</button>`).join('')}</div>` : ''}
+  $('#sec').innerHTML = `
     <div class="filtros"><input id="fc-buscar" placeholder="Buscar…" style="min-width:240px"><span class="crecer"></span>
       ${def.global ? '' : '<button class="btn mini borde" id="fc-pegar">Pegar desde Excel</button>'}
       <button class="btn mini" id="fc-nuevo">+ Añadir</button></div><div id="fc-tabla">${cargando()}</div>
@@ -2535,11 +2611,14 @@ async function verCatalogos(cat) {
   let q = sb.from(tabla).select('*').order('nombre');
   if (!def.global) q = q.eq('empresa_id', A.empresaId);
   if (def.uso) q = q.eq('uso', def.uso);
-  const [{ data, error }, rc] = await Promise.all([q, cat === 'fincas' ? sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre') : { data: [] }]);
+  const [{ data, error }, rc, rfi] = await Promise.all([q, cat === 'fincas' ? sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre') : { data: [] },
+    cat === 'clientes' ? sb.from('fincas').select('id,cliente_id,nombre,encargado_telefono').eq('empresa_id', A.empresaId) : { data: [] }]);
+  const fincasDe = (id) => (rfi.data || []).filter((x) => x.cliente_id === id);
   if (error) { $('#fc-tabla').innerHTML = err(error); return; }
   const clientes = rc.data || [];
   const val = (r, [k, , tipo]) => tipo === 'bool' ? (r[k] ? '<span class="chip verde">Sí</span>' : '<span class="chip">No</span>')
     : tipo === 'logo' ? (r[k] ? `<img src="${r[k]}" alt="" style="height:38px;max-width:150px;object-fit:contain;display:block">` : '<span class="suave peq">sin logo</span>')
+    : tipo === 'nfincas' ? (fincasDe(r.id).length ? `${fincasDe(r.id).length}${fincasDe(r.id).some((x) => !x.encargado_telefono) ? ' <span class="chip ambar" title="Hay fincas sin teléfono del encargado">sin tel.</span>' : ''}` : '<span class="suave">—</span>')
     : tipo === 'pt' ? (nomPT(r[k]) || '<span class="suave">Todos</span>')
     : tipo === 'cliente' ? esc(clientes.find((c) => c.id === r[k])?.nombre || '') : tipo === 'num' ? fmtNum(r[k], 6) : esc(r[k] ?? '');
   $('#fc-tabla').innerHTML = data.length ? `<div class="scroll"><table class="t"><thead><tr>${def.campos.map((c) => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
@@ -2581,10 +2660,10 @@ async function verCatalogos(cat) {
       cerrar(); toast('Guardado'); if (cat === 'empresas') await recargarBase(); verCatalogos(cat);
     };
   };
-  $('#fc-nuevo').onclick = () => { if (cat === 'fincas' && !clientes.length) return toast('Crea antes algún cliente', 'error'); form(); };
+  $('#fc-nuevo').onclick = () => { if (cat === 'clientes') return fichaCliente(null, () => verCatalogos('clientes')); if (cat === 'fincas' && !clientes.length) return toast('Crea antes algún cliente', 'error'); form(); };
   $('#fc-tabla').onclick = async (e) => {
     const ed = e.target.closest('[data-ed]'), de = e.target.closest('[data-del]');
-    if (ed) form(data.find((r) => r.id === ed.dataset.ed));
+    if (ed) { const r = data.find((x) => x.id === ed.dataset.ed); if (cat === 'clientes') fichaCliente(r, () => verCatalogos('clientes')); else form(r); }
     if (de && confirm('¿Borrar definitivamente? Si tiene registros asociados no se podrá; en ese caso, desactívalo.')) {
       const { error: e2 } = await sb.from(tabla).delete().eq('id', de.dataset.del);
       if (e2) return toast(/foreign key|violates/i.test(e2.message) ? 'Tiene registros asociados: edítalo y márcalo como inactivo.' : msgError(e2), 'error', 6000);
@@ -2593,7 +2672,7 @@ async function verCatalogos(cat) {
   };
   const pegar = $('#fc-pegar');
   if (pegar) pegar.onclick = () => {
-    const cols = def.campos.filter((c) => c[2] !== 'bool' && c[2] !== 'info' && c[2] !== 'logo');
+    const cols = def.campos.filter((c) => !['bool', 'info', 'logo', 'nfincas'].includes(c[2]));
     modal(`${cabModal(`Pegar ${def.t.toLowerCase()} desde Excel`)}
       <p class="suave peq">Copia en Excel las columnas en este orden (sin cabecera) y pégalas aquí:<br><b>${cols.map((c) => c[1]).join(' · ')}</b>
       ${cat === 'fincas' ? '<br>El cliente se busca por su nombre exacto; si no existe, se crea.' : ''}</p>
@@ -2629,7 +2708,7 @@ async function verCatalogos(cat) {
 const HOJAS = [
   ['Empresas', ['Nombre*', 'CIF']],
   ['Clientes', ['Empresa*', 'Nombre*', 'Teléfono', 'Correo']],
-  ['Fincas', ['Empresa*', 'Cliente*', 'Finca*']],
+  ['Fincas', ['Empresa*', 'Cliente*', 'Finca*', 'Encargado', 'Teléfono encargado']],
   ['Tareas', ['Empresa*', 'PT', 'Tarea*']],
   ['Máquinas', ['Empresa*', 'Nombre*', 'Matrícula', 'Uso (Partes/Combustible)']],
   ['Contadores', ['Empresa*', 'Contador*', 'Combustible*', 'Capacidad (L)', 'Aviso (L)', 'Stock inicial (L)']],
@@ -2796,7 +2875,8 @@ async function analizarExcel(file) {
     if ((cliEx && finVistas.has(e.id + '|' + cliEx.id + '|' + nk(nom))) || finVistasNuevas.has(k)) { cuentaExiste('Fincas'); continue; }
     finVistasNuevas.add(k);
     P.fincas.push({ _emp: e, _cli: cli, nombre: nom, municipio: txt(r.Municipio) || null, poligono: txt(r['Polígono']) || null, parcela: txt(r.Parcela) || null,
-      superficie_ha: nums[0], cultivo: txt(r.Cultivo) || null, lat: nums[1], lng: nums[2], activo: true });
+      superficie_ha: nums[0], cultivo: txt(r.Cultivo) || null, lat: nums[1], lng: nums[2], activo: true,
+      encargado_nombre: txt(r.Encargado) || null, encargado_telefono: txt(r['Teléfono encargado'] ?? r['Teléfono']).replace(/\.0$/, '') || null });
   }
   // Trabajadores (con o sin correo: los que no tienen correo no entran en la app y los ficha su encargado)
   const correos = new Set(ex.perfiles.map((p) => (p.email || '').toLowerCase()).filter(Boolean));
@@ -3338,7 +3418,7 @@ async function verAlbaranes() {
   $('#fa-imp-btn').onclick = () => $('#fa-importar').click();
   $('#fa-importar').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importarAlbaranes(fs); };
 
-  const COLS = 'id,empresa_id,numero,fecha,cliente_id,cliente_nombre,estado,ruta,nombre_archivo,ruta_firmado,enviado,notas,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,email_estado,email_destino,email_enviado,email_error';
+  const COLS = 'id,empresa_id,numero,fecha,cliente_id,cliente_nombre,finca_id,fincas(nombre),estado,ruta,nombre_archivo,ruta_firmado,enviado,notas,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,email_estado,email_destino,email_enviado,email_error';
   let q = sb.from('albaranes').select(COLS).eq('empresa_id', A.empresaId).order('fecha', { ascending: false }).order('numero', { ascending: false });
   if (f.desde) q = q.gte('fecha', f.desde);
   if (f.hasta) q = q.lte('fecha', f.hasta);
@@ -3400,7 +3480,7 @@ function pintarAlbaranes() {
     ${lista.map((a) => `<tr data-alb="${a.id}">
       <td style="white-space:nowrap">${a.fecha ? fmtFechaCorta(a.fecha + 'T12:00') : '<span class="chip ambar">sin fecha</span>'}</td>
       <td><b>${esc(a.numero)}</b></td>
-      <td>${esc(nomCli(a, clientes))}${!a.cliente_id ? ' <span class="chip ambar" title="No está en el catálogo de clientes">?</span>' : ''}</td>
+      <td>${esc(nomCli(a, clientes))}${!a.cliente_id ? ' <span class="chip ambar" title="No está en el catálogo de clientes">?</span>' : ''}${(a.finca_nombre ?? a.fincas?.nombre) ? `<div class="peq suave">${ic('pin')} ${esc(a.finca_nombre ?? a.fincas.nombre)}</div>` : ''}</td>
       <td><div class="estados-alb">${ESTADOS_ALB.map(([k, t, c]) => `<label class="est-alb ${c} ${a.estado === k ? 'activo' : ''}"><input type="radio" name="est-${a.id}" value="${k}" data-estado ${a.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
         ${a.estado === 'firmado' && a.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(a.firma_nombre || '')}</b> el ${fmtFechaHora(a.firmado_en)}</div>` : ''}
         ${a.estado === 'rechazado' && a.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">${ic('alerta')} ${a.firma_nombre ? esc(a.firma_nombre) + ': ' : ''}${esc(a.rechazo_motivo)}</div>` : ''}
@@ -3593,14 +3673,32 @@ async function enviarAlbaranWA(a) {
   const cli = A.cliAlb.find((c) => c.id === a.cliente_id) || null;
   const emp = A.empresas.find((x) => x.id === A.empresaId)?.nombre || '';
   if (['firmado', 'anulado'].includes(a.estado) && !confirm(`El albarán ${a.numero} está ${a.estado}. ¿Enviarlo de todos modos para que lo firmen otra vez?`)) return;
+  // destinatario: el encargado de una finca del cliente (lo normal) o el teléfono del propio cliente
+  const fincas = cli ? ((await sb.from('fincas').select('id,nombre,encargado_nombre,encargado_telefono').eq('cliente_id', cli.id).eq('activo', true).order('nombre')).data || []) : [];
+  const fIni = fincas.find((x) => x.id === a.finca_id) || fincas.find((x) => x.encargado_telefono) || null;
+  const opDest = [...fincas.map((x) => [x.id, `${x.nombre}${x.encargado_nombre ? ' · ' + x.encargado_nombre : ''}${x.encargado_telefono ? ' · ' + x.encargado_telefono : ' · sin teléfono'}`]),
+    ...(cli ? [['cliente', `Teléfono del cliente${cli.telefono ? ' · ' + cli.telefono : ''}`]] : []), ['otro', 'Otro número']];
+  const destIni = fIni ? fIni.id : cli?.telefono ? 'cliente' : fincas[0]?.id || (cli ? 'cliente' : 'otro');
   modal(`${cabModal(`Enviar albarán ${esc(a.numero)} por WhatsApp`)}
-    <label class="campo"><span>Teléfono de WhatsApp de ${esc(cli ? cli.nombre : (a.cliente_nombre || 'el cliente'))}</span>
-      <input id="wa-tel" type="tel" value="${esc(cli?.telefono || '')}" placeholder="600 123 456"></label>
-    ${cli ? `<label class="peq" style="display:flex;align-items:center;justify-content:flex-start;gap:.5rem;margin:-.3rem 0 .8rem;cursor:pointer"><input type="checkbox" id="wa-guardar" ${cli.telefono ? '' : 'checked'} style="width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:var(--verde)"> Guardar este teléfono en la ficha del cliente</label>` : '<p class="peq suave" style="margin-top:-.3rem">Este albarán no tiene cliente del catálogo: el teléfono no se guardará.</p>'}
+    <p class="peq" style="margin-top:0">Cliente: <b>${esc(cli ? cli.nombre : (a.cliente_nombre || '—'))}</b></p>
+    ${cli ? `<label class="campo"><span>Enviar a</span><select id="wa-dest">${opDest.map(([v, t]) => `<option value="${v}" ${v === destIni ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : ''}
+    <label class="campo"><span>Teléfono de WhatsApp</span><input id="wa-tel" type="tel" placeholder="600 123 456"></label>
+    <label class="peq" id="wa-guardar-l" style="display:flex;align-items:center;justify-content:flex-start;gap:.5rem;margin:-.3rem 0 .8rem;cursor:pointer"><input type="checkbox" id="wa-guardar" style="width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:var(--verde)"> <span id="wa-guardar-t"></span></label>
     <label class="campo"><span>Mensaje</span><textarea id="wa-msg" rows="7">Preparando enlace…</textarea></label>
     <button type="button" class="btn wa" id="wa-abrir" disabled>Abrir WhatsApp</button>
     <p class="peq suave">El cliente abre el enlace, ve el albarán y lo firma con el dedo. En cuanto firma, el albarán pasa a <b>Firmado</b> y el PDF firmado se guarda aquí. Hasta entonces aparece como <b>Enviado</b>. El enlace caduca en 30 días.</p>`);
   // se reutiliza el enlace si sigue vigente; si no, se crea uno nuevo
+  const destino = () => $('#wa-dest')?.value || 'otro', fincaSel = () => fincas.find((x) => x.id === destino()) || null;
+  const telDestino = () => (fincaSel() ? fincaSel().encargado_telefono : destino() === 'cliente' ? cli?.telefono : '') || '';
+  const pintarDest = () => {
+    $('#wa-tel').value = telDestino();
+    const fs = fincaSel(), lab = $('#wa-guardar-l');
+    lab.style.display = fs || destino() === 'cliente' ? 'flex' : 'none';
+    $('#wa-guardar-t').textContent = fs ? `Guardar este teléfono como el del encargado de ${fs.nombre}` : 'Guardar este teléfono en la ficha del cliente';
+    $('#wa-guardar').checked = !telDestino();
+  };
+  if ($('#wa-dest')) $('#wa-dest').onchange = pintarDest;
+  pintarDest();
   const vigente = a.firma_token && a.firma_caduca && new Date(a.firma_caduca) > new Date(Date.now() + 86400000) && ['pendiente', 'enviado'].includes(a.estado);
   const token = vigente ? a.firma_token : uuid();
   const caduca = vigente ? a.firma_caduca : new Date(Date.now() + 30 * 86400000).toISOString();
@@ -3619,15 +3717,19 @@ async function enviarAlbaranWA(a) {
     if (!msg.includes(token)) return toast('El mensaje debe incluir el enlace de firma', 'error');
     const w = window.open('', '_blank'); // abrir antes de esperar al servidor (bloqueo de ventanas)
     const cambios = { enviado: new Date().toISOString(), estado: 'enviado' };
+    if (cli) cambios.finca_id = fincaSel()?.id || null;
     if (!vigente) Object.assign(cambios, { firma_token: token, firma_caduca: caduca, firma_pdf_url: pdfUrl, firmado_en: null, firma_nombre: null, firma_dni: null, firma_img: null, rechazo_motivo: null });
     if (a.estado === 'rechazado') Object.assign(cambios, { estado: 'enviado', rechazo_motivo: null, firmado_en: null });
     if (a.estado === 'firmado') Object.assign(cambios, { ruta_firmado: null, firmado_en: null, firma_img: null });
     const { error } = await sb.from('albaranes').update(cambios).eq('id', a.id);
     if (error) { if (w) w.close(); return toast(msgError(error), 'error', 7000); }
-    if (cli && $('#wa-guardar')?.checked && $('#wa-tel').value.trim() !== (cli.telefono || '')) {
-      const { error: et } = await sb.from('clientes').update({ telefono: $('#wa-tel').value.trim() }).eq('id', cli.id);
-      if (!et) cli.telefono = $('#wa-tel').value.trim();
+    const nuevoTel = $('#wa-tel').value.trim();
+    if ($('#wa-guardar')?.checked && nuevoTel !== telDestino()) {
+      const fs = fincaSel();
+      if (fs) { const { error: et } = await sb.from('fincas').update({ encargado_telefono: nuevoTel }).eq('id', fs.id); if (!et) fs.encargado_telefono = nuevoTel; }
+      else if (cli && destino() === 'cliente') { const { error: et } = await sb.from('clientes').update({ telefono: nuevoTel }).eq('id', cli.id); if (!et) cli.telefono = nuevoTel; }
     }
+    if (cambios.finca_id !== undefined) a.finca_nombre = fincaSel()?.nombre || null;
     const url = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
     if (w) w.location = url; else window.open(url, '_blank', 'noopener');
     Object.assign(a, cambios); delete a.firma_img;
