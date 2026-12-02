@@ -2522,7 +2522,7 @@ const CATS = {
 // Ficha del cliente: datos del cliente y sus fincas (cada finca con su encargado y teléfono para los albaranes)
 const CAMPOS_FINCA = [['nombre', 'Nombre de la finca', 'req'], ['encargado_nombre', 'Encargado'], ['encargado_telefono', 'Teléfono del encargado (WhatsApp de albaranes)', 'tel'],
   ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'], ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'],
-  ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']];
+  ['activo', 'Activa', 'bool']];
 async function fichaCliente(cli, volver) {
   let fincas = [];
   if (cli?.id) {
