@@ -1,7 +1,7 @@
 // Service worker del Portal del Trabajador (versión GitHub Pages).
 // Guarda la app para que abra aunque no haya cobertura. Los datos van siempre al servidor.
-const VERSION = 'portal-202612021737';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-apple-180.png', './icons/fondo-admin.webp'];
+const VERSION = 'portal-202612021707';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-apple-180.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
 });
@@ -12,11 +12,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // servidor y librerías: siempre red
-  // La app abre al instante desde lo guardado y se actualiza por detrás (la versión nueva se ve al volver a abrir)
-  e.respondWith(caches.open(VERSION).then(async (c) => {
-    const guardado = await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await c.match('./index.html') : null);
-    const red = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; });
-    if (guardado) { e.waitUntil(red.catch(() => {})); return guardado; }
-    return red.catch(() => c.match('./index.html'));
-  }));
+  e.respondWith(fetch(e.request).then((r) => {
+    if (r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copia)); }
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
 });
