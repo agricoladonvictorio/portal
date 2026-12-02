@@ -423,6 +423,9 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   .acc-ic .btn .ic{width:16px;height:16px}
   .acc-ic .btn:hover{color:var(--acento);background:var(--acento-cl)}
   .acc-ic .btn.ic-peligro:hover{color:var(--rojo);background:var(--rojo-cl)}
+  .acc-jornada{display:inline-flex;gap:.3rem;align-items:center;margin-left:.35rem;vertical-align:middle}
+  .acc-jornada .btn-ic{width:28px;height:28px;min-height:28px!important;padding:0!important;border-radius:50%!important;font-size:1rem;font-weight:600;color:var(--suave)}
+  .acc-jornada .btn.ambar{min-height:28px!important;padding:.15rem .7rem!important}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -1276,12 +1279,12 @@ async function verFichajes() {
       <label>Revisado<select id="ff-rev"><option value="">Todos</option><option value="no" ${f.revisado === 'no' ? 'selected' : ''}>Sin revisar</option><option value="si" ${f.revisado === 'si' ? 'selected' : ''}>Revisados</option></select></label>
       <button class="btn mini" id="ff-ver">Consultar</button>
       <span class="crecer"></span>
-      <button class="btn mini sec" id="ff-manual">+ Fichaje manual</button>
+      <button class="btn mini sec" id="ff-manual">+ Añadir fichaje</button>
       <button class="btn mini borde" id="ff-pdf">${ic('doc')} Informe PDF</button>
     </div><div id="ff-res">${cargando()}</div><div id="ff-sinfichar" style="margin-top:1rem"></div>`;
   pintarSinFichar();
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value, revisado: $('#ff-rev').value }); verFichajes(); };
-  $('#ff-manual').onclick = fichajeManual;
+  $('#ff-manual').onclick = () => fichajeManual({ uid: f.usuario || '' });
 
   const datos = await todo(() => {
     let q = sb.from('fichajes').select('*').eq('empresa_id', A.empresaId)
@@ -1324,7 +1327,7 @@ async function verFichajes() {
     if (l.some((x) => x.verificacion === 'sin_referencia')) incid.push('<span class="chip">Sin foto en ficha</span>');
     if (l.some((x) => x.verificacion === 'sin_consentimiento')) incid.push('<span class="chip">Sin facial (no aceptado)</span>');
     const ds = desc[k] || [], minDesc = ds.reduce((t, d) => t + Number(d.minutos), 0);
-    return { k, uid, dia, l, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid, rev: rev[k] || null };
+    return { k, uid, dia, l, abierta, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid, rev: rev[k] || null };
   }).filter((r) => !f.revisado || (f.revisado === 'si' ? r.rev : !r.rev)).sort((a, b) => (b.dia.localeCompare(a.dia)) || nomTrab(a.uid).localeCompare(nomTrab(b.uid)));
   A.fichajesCache = datos;
 
@@ -1333,7 +1336,8 @@ async function verFichajes() {
       <th>Fecha</th><th>Trabajador</th><th>Fichajes (pulsa para ver foto y mapa)</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
       <th class="centro">Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th></tr></thead><tbody>
       ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td>${esc(nomTrab(r.uid))}</td>
-        <td>${r.l.map((x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}">${x.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado ? ' ✎' : ''}</button>`).join(' ')}</td>
+        <td>${r.l.map((x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}">${x.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado ? ' ✎' : ''}</button>`).join(' ')}
+          <span class="acc-jornada">${r.abierta ? `<button type="button" class="btn mini ambar" data-cerrar-jornada="${r.k}" title="Añadir la salida que falta">Cerrar jornada</button>` : ''}<button type="button" class="btn mini borde btn-ic" data-add-fich="${r.k}" title="Añadir un fichaje a esta jornada" aria-label="Añadir fichaje">+</button></span></td>
         <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${d.minutos}′`).join('<br>')}</td>
         <td class="num">${fmtDuracion(r.ms)}${r.minDesc ? `<div class="peq suave">de ${fmtDuracion(r.bruto)}</div>` : ''}</td><td>${r.incid.join(' ')}</td>
         <td class="centro"><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
@@ -1341,7 +1345,13 @@ async function verFichajes() {
       </tbody><tfoot><tr><td colspan="4">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num">${fmtDuracion(total)}</td><td colspan="2"></td></tr></tfoot></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
 
-  $('#ff-res').onclick = (e) => { const b = e.target.closest('[data-fich]'); if (b) detalleFichaje(datos.find((x) => x.id === b.dataset.fich)); };
+  $('#ff-res').onclick = (e) => {
+    const c = e.target.closest('[data-cerrar-jornada]');
+    if (c) { const r = filas.find((x) => x.k === c.dataset.cerrarJornada); return fichajeManual({ uid: r.uid, dia: r.dia, tipo: 'salida', motivo: 'Olvidó fichar la salida' }); }
+    const a = e.target.closest('[data-add-fich]');
+    if (a) { const r = filas.find((x) => x.k === a.dataset.addFich); return fichajeManual({ uid: r.uid, dia: r.dia, tipo: r.abierta ? 'salida' : 'entrada' }); }
+    const b = e.target.closest('[data-fich]'); if (b) detalleFichaje(datos.find((x) => x.id === b.dataset.fich));
+  };
   // Revisado: una marca por trabajador y día
   const marcarRevisado = async (lista, si) => {
     const rows = lista.map((r) => ({ usuario_id: r.uid, empresa_id: A.empresaId, fecha: r.dia }));
@@ -1378,7 +1388,7 @@ async function detalleFichaje(x) {
     <div class="card"><b>${fmtFechaHora(x.momento)}</b>
       <div class="peq suave">Recibido en servidor: ${fmtFechaHora(x.registrado)}</div>
       ${x.sin_conexion ? '<div class="aviso" style="margin:.5rem 0 0">Fichado sin cobertura: la hora es la del móvil y se envió después.</div>' : ''}
-      ${x.manual ? `<div class="aviso" style="margin:.5rem 0 0">Fichaje manual grabado por ${esc(nomTrab(x.creado_por))}.</div>` : ''}
+      ${x.manual ? `<div class="aviso" style="margin:.5rem 0 0">Fichaje manual grabado por ${esc(quienAdmin(x.creado_por))}.</div>` : ''}
       ${x.editado ? `<div class="aviso" style="margin:.5rem 0 0">✎ Hora corregida por administración el ${fmtFechaHora(x.editado)}. Hora original: <b>${fmtFechaHora(x.momento_original)}</b>.</div>` : ''}
       ${x.observaciones ? `<p>${esc(x.observaciones)}</p>` : ''}
       <div style="margin-top:.5rem">${x.lat != null ? `${ic('pin')} ${x.lat.toFixed(5)}, ${x.lng.toFixed(5)} (±${x.precision_m ?? '?'} m) ·
@@ -1395,7 +1405,9 @@ async function detalleFichaje(x) {
       <div class="grid2"><label class="campo"><span>Tipo</span><select id="df-tipo"><option value="entrada">Entrada</option><option value="salida" ${x.tipo === 'salida' ? 'selected' : ''}>Salida</option></select></label>
         <label class="campo"><span>Fecha y hora</span><input type="datetime-local" id="df-momento" value="${aLocal(x.momento)}"></label></div>
       <div class="fila" style="gap:.5rem;flex-wrap:wrap"><button type="button" class="btn mini" id="df-guardar">Guardar corrección</button>
-        <span class="crecer"></span><button type="button" class="btn mini peligro" id="df-borrar">${ic('papelera')} Eliminar fichaje</button></div></div>`);
+        <span class="crecer"></span><button type="button" class="btn mini peligro" id="df-borrar">${ic('papelera')} Eliminar fichaje</button></div></div>
+      <button type="button" class="btn mini sec" id="df-anadir" style="margin-top:.8rem">+ Añadir otro fichaje a esta jornada</button>`);
+  $('#df-anadir').onclick = () => fichajeManual({ uid: x.usuario_id, dia: diaLocal(x.momento), tipo: x.tipo === 'entrada' ? 'salida' : 'entrada' });
   $('#df-guardar').onclick = async () => {
     const v = $('#df-momento').value; if (!v) return toast('Indica la fecha y la hora', 'error');
     const momento = new Date(v).toISOString(), tipo = $('#df-tipo').value;
@@ -1422,20 +1434,41 @@ async function detalleFichaje(x) {
   } else $('#df-ref').innerHTML = '<p class="suave">Sin foto de referencia</p>';
 }
 
-function fichajeManual() {
-  modal(`${cabModal('Fichaje manual')}
-    <form id="f-man"><div class="aviso">Úsalo para olvidos. Queda marcado como manual y con tu usuario. Para corregir la hora de un fichaje existente, púlsalo en la tabla.</div>
-    <label class="campo"><span>Trabajador</span><select name="usuario_id" required>${optTrab('', false)}</select></label>
-    <div class="grid2"><label class="campo"><span>Tipo</span><select name="tipo"><option value="entrada">Entrada</option><option value="salida">Salida</option></select></label>
-    <label class="campo"><span>Fecha y hora</span><input type="datetime-local" name="momento" required></label></div>
-    <label class="campo"><span>Motivo (obligatorio)</span><input name="observaciones" required maxlength="300"></label>
-    <button class="btn bloque">Guardar</button></form>`);
-  $('#f-man').onsubmit = async (e) => {
-    e.preventDefault(); const f = e.target;
+function fichajeManual({ uid = '', dia = hoyISO(), tipo = 'entrada', motivo = '' } = {}) {
+  modal(`${cabModal(uid && dia !== hoyISO() ? `Añadir fichaje · ${fmtFecha(dia + 'T12:00')}` : 'Añadir fichaje')}
+    <form id="f-man"><div class="aviso">Para olvidos o errores del trabajador. Queda marcado como <b>manual</b>, con tu usuario y el motivo. Para corregir la hora de un fichaje que ya existe, púlsalo en la tabla.</div>
+    <label class="campo"><span>Trabajador</span><select name="usuario_id" required>${optTrab(uid, false)}</select></label>
+    <div class="grid2"><label class="campo"><span>Tipo</span><select name="tipo"><option value="entrada" ${tipo === 'entrada' ? 'selected' : ''}>Entrada</option><option value="salida" ${tipo === 'salida' ? 'selected' : ''}>Salida</option></select></label>
+      <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${dia}" max="${hoyISO()}" required></label></div>
+    <label class="campo"><span>Hora</span><input type="time" name="hora" required></label>
+    <div id="fm-ctx" class="peq suave" style="margin:-.4rem 0 .8rem"></div>
+    <label class="campo"><span>Motivo (obligatorio)</span><input name="observaciones" required maxlength="300" value="${esc(motivo)}" placeholder="Ej.: olvidó fichar la salida"></label>
+    <button class="btn bloque">Guardar fichaje</button></form>`);
+  const f = $('#f-man');
+  // fichajes que ya tiene ese día (para orientar y evitar horas imposibles)
+  const delDia = () => (A.fichajesCache || []).filter((x) => x.usuario_id === f.usuario_id.value && diaLocal(x.momento) === f.fecha.value).sort((a, b) => a.momento.localeCompare(b.momento));
+  const contexto = () => {
+    const l = delDia();
+    $('#fm-ctx').innerHTML = l.length ? 'Ese día ya tiene: ' + l.map((x) => `${x.tipo === 'entrada' ? '▶ entrada' : '■ salida'} ${fmtHora(x.momento)}`).join(' · ') : 'Ese día no tiene fichajes todavía.';
+  };
+  ['change', 'input'].forEach((ev) => { f.usuario_id.addEventListener(ev, contexto); f.fecha.addEventListener(ev, contexto); });
+  contexto();
+  setTimeout(() => f.hora.focus(), 50);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const momento = new Date(`${f.fecha.value}T${f.hora.value}`);
+    if (isNaN(momento)) return toast('Fecha u hora no válidas', 'error');
+    if (momento > new Date()) return toast('No se puede fichar una hora futura', 'error');
+    const l = delDia(), antes = l.filter((x) => new Date(x.momento) <= momento), previo = antes[antes.length - 1];
+    if (f.tipo.value === 'salida' && !previo) {
+      if (!confirm('No hay ninguna entrada antes de esa hora ese día. ¿Guardar la salida de todos modos?')) return;
+    } else if (previo && previo.tipo === f.tipo.value && !confirm(`Justo antes ya hay una ${previo.tipo} a las ${fmtHora(previo.momento)}. ¿Guardar otra ${f.tipo.value} seguida?`)) return;
+    const b = f.querySelector('button'); b.disabled = true;
     const { error } = await sb.from('fichajes').insert({ usuario_id: f.usuario_id.value, empresa_id: A.empresaId, tipo: f.tipo.value,
-      momento: new Date(f.momento.value).toISOString(), observaciones: f.observaciones.value, manual: true });
-    if (error) return toast(msgError(error), 'error');
-    cerrar(); toast('Fichaje manual guardado'); verFichajes();
+      momento: momento.toISOString(), observaciones: f.observaciones.value.trim(), manual: true });
+    b.disabled = false;
+    if (error) return toast(msgError(error), 'error', 6000);
+    cerrar(); toast(`${f.tipo.value === 'salida' ? 'Salida' : 'Entrada'} de las ${f.hora.value} guardada`); verFichajes();
   };
 }
 
