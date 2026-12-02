@@ -97,8 +97,8 @@ a{color:var(--acento);text-decoration:none} a:hover{text-decoration:underline}
 .enlace:hover{text-decoration:underline}
 
 /* Formularios */
-label.campo{display:block;margin-bottom:.9rem}
-label.campo>span{display:block;font-size:.8rem;font-weight:500;color:var(--suave);margin:0 0 .3rem .15rem}
+:is(label,div).campo{display:block;margin-bottom:.9rem}
+:is(label,div).campo>span{display:block;font-size:.8rem;font-weight:500;color:var(--suave);margin:0 0 .3rem .15rem}
 input,select,textarea{width:100%;border:1px solid var(--borde);border-radius:12px;padding:.72rem .85rem;background:#fff;min-height:48px;transition:border-color .15s,box-shadow .15s}
 select{appearance:none;-webkit-appearance:none;padding-right:2.1rem;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .8rem center}
@@ -248,6 +248,32 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right .7rem center;background-size:16px;padding-right:2.2rem}
 .campo input.bloqueado:focus{box-shadow:none;outline:none}
+/* Enviar documento: fotos ajustadas a A4 */
+.env-botones{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.35rem}
+.env-botones .btn{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:48px}
+.env-botones svg{fill:none;stroke:currentColor;stroke-width:1.8}
+.env-paginas{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}
+.env-paginas:empty{display:none}
+.env-pag{position:relative;width:84px;text-align:center;font-size:.72rem;color:#6e6e73}
+.env-pag img{display:block;width:84px;height:119px;object-fit:cover;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}
+.env-pag.pdf .icono{width:84px;height:119px;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);display:grid;place-items:center;font-weight:700;color:#d70015;font-size:.9rem}
+.env-pag .nom{display:block;margin-top:.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.env-pag .quitar{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;border:0;background:#1d1d1f;color:#fff;font-size:.95rem;line-height:24px;padding:0;cursor:pointer}
+.modal.escaner{background:#000;align-items:stretch;flex-direction:column;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:70;padding:env(safe-area-inset-top,0px) 0 var(--safe-b)}
+.esc-cab{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem;color:#fff}
+.esc-cab .enlace{color:#fff}
+.esc-zona{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;padding:18px}
+.esc-lienzo{position:relative}
+.esc-lienzo canvas{display:block}
+.esc-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.esc-svg polygon{fill:rgba(0,113,227,.16);stroke:#0a84ff;stroke-width:2}
+.esc-punto{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #0a84ff;background:rgba(255,255,255,.85);touch-action:none;cursor:grab;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+.esc-punto::after{content:'';position:absolute;inset:-14px}
+.esc-ayuda{color:#c7c7cc;text-align:center;font-size:.85rem;margin:.2rem 0 .4rem}
+.esc-pie{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;padding:.4rem .6rem .8rem}
+.esc-btn{background:none;border:0;color:#fff;font-size:1.35rem;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.4rem 0;cursor:pointer}
+.esc-btn span{font-size:.72rem;color:#d1d1d6}
+.esc-btn.activo span{color:#0a84ff}
 
 
   /* Panel de administración · estilo macOS */
@@ -470,7 +496,7 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-hoja" viewBox="0 0 150 120"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></symbol>
   <symbol id="i-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></symbol><symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="currentColor"/></symbol>
 </svg>
 
@@ -601,13 +627,22 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
     <div id="mis-contratos" style="margin-top:.6rem"></div>
     <form class="card" id="f-envio" style="margin-top:.4rem">
       <h3>Enviar un documento a administración</h3>
-      <p class="suave peq" style="margin-top:0">Parte de baja o de alta, DNI renovado, justificantes… Puedes hacer una foto o elegir un archivo (PDF o imagen).</p>
+      <p class="suave peq" style="margin-top:0">Parte de baja o de alta, DNI renovado, justificantes… Haz una foto o elige un archivo (PDF o imagen).</p>
       <label class="campo"><span>¿Qué es?</span><select name="tipo" required>
         <option value="">Elige…</option><option>Parte de baja</option><option>Parte de confirmación</option><option>Parte de alta</option>
         <option>DNI / NIE</option><option>Justificante médico</option><option>Permiso de conducir</option><option>Certificado / título</option><option>Datos bancarios</option><option>Otro</option>
       </select></label>
       <label class="campo"><span>Comentario (opcional)</span><input name="descripcion" maxlength="300" placeholder="Ej.: baja desde el 25 de noviembre"></label>
-      <label class="campo"><span>Archivo o foto</span><input type="file" name="archivos" accept="image/*,application/pdf" multiple required></label>
+      <div class="campo"><span>Documento</span>
+        <div class="env-botones">
+          <button type="button" class="btn borde" id="env-foto"><svg width="20" height="20"><use href="#i-camara"/></svg> Hacer foto</button>
+          <button type="button" class="btn borde" id="env-elegir"><svg width="20" height="20"><use href="#i-carpeta"/></svg> Elegir archivo</button>
+        </div>
+        <input type="file" id="env-cam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="env-files" accept="image/*,application/pdf" multiple hidden>
+        <div id="env-paginas" class="env-paginas"></div>
+        <p class="suave peq" id="env-ayuda" style="margin:.4rem 0 0">Las fotos se ajustan a tamaño A4 y se envían juntas en un PDF. Puedes hacer varias fotos (por ejemplo, las dos caras del DNI).</p>
+      </div>
       <div id="envio-progreso"></div>
       <button class="btn bloque" type="submit">Enviar a administración</button>
     </form>
@@ -749,6 +784,28 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
     <label class="campo"><span>Hora de inicio (opcional)</span><input type="time" name="inicio"></label>
     <button class="btn bloque" type="submit">Guardar descanso</button>
   </form>
+</div>
+
+<!-- MODAL: ajustar foto del documento a A4 -->
+<div class="modal oculto escaner" id="m-escaner" data-fijo>
+  <div class="esc-cab">
+    <button type="button" class="enlace" id="esc-cancelar">Cancelar</button>
+    <b>Ajusta el documento</b>
+    <button type="button" class="btn mini" id="esc-usar">Usar</button>
+  </div>
+  <div class="esc-zona" id="esc-zona">
+    <div class="esc-lienzo" id="esc-lienzo"><canvas id="esc-canvas"></canvas>
+      <svg id="esc-svg" class="esc-svg"><polygon id="esc-poly"/></svg>
+      <span class="esc-punto" data-i="0"></span><span class="esc-punto" data-i="1"></span><span class="esc-punto" data-i="2"></span><span class="esc-punto" data-i="3"></span>
+    </div>
+  </div>
+  <p class="esc-ayuda">Arrastra las cuatro esquinas hasta los bordes del papel</p>
+  <div class="esc-pie">
+    <button type="button" class="esc-btn" id="esc-girar">↻<span>Girar</span></button>
+    <button type="button" class="esc-btn" id="esc-a4">▭<span>Marco A4</span></button>
+    <button type="button" class="esc-btn" id="esc-toda">⤢<span>Toda la foto</span></button>
+    <button type="button" class="esc-btn" id="esc-filtro">◐<span id="esc-filtro-t">Documento</span></button>
+  </div>
 </div>
 
 <!-- MODAL: salida de gasoil -->
@@ -3774,7 +3831,7 @@ function correoAlbaran(a) {
   };
 }
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, cargarPdfLibC } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -4673,47 +4730,206 @@ async function verNominas() {
   cont.innerHTML = ''; // las nóminas se buscan con el selector de año y mes
 }
 // ---------- Documentos que el trabajador envía a administración ----------
+// Las fotos se ajustan a un A4 (recuadro con 4 esquinas) y se envían todas juntas en un PDF.
 const MAX_ENVIO = 15 * 1024 * 1024;
-// Reduce las fotos grandes del móvil (≈4 MB) a un JPEG legible de ≈0,5 MB
-async function prepararArchivo(file) {
-  if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.size < 1.2 * 1024 * 1024) return { blob: file, ext: (file.name.split('.').pop() || 'bin').toLowerCase().slice(0, 5), tipo: file.type || 'application/octet-stream' };
+const ENV = { paginas: [], archivos: [] }; // paginas: { canvas, url } · archivos: PDF u otros tal cual
+const A4 = { w: 1240, h: 1754 }; // 150 ppp
+
+function pintarPaginasEnvio() {
+  const c = $('#env-paginas');
+  c.innerHTML = ENV.paginas.map((p, i) => `<div class="env-pag"><img src="${p.url}" alt="" data-rehacer="${i}"><button type="button" class="quitar" data-quitar-pag="${i}" aria-label="Quitar">×</button><span class="nom">Página ${i + 1}</span></div>`).join('')
+    + ENV.archivos.map((f, i) => `<div class="env-pag pdf"><div class="icono">${esc((f.name.split('.').pop() || '').toUpperCase().slice(0, 4))}</div><button type="button" class="quitar" data-quitar-arch="${i}" aria-label="Quitar">×</button><span class="nom">${esc(f.name)}</span></div>`).join('');
+  $('#env-foto').innerHTML = `<svg width="20" height="20"><use href="#i-camara"/></svg> ${ENV.paginas.length ? 'Otra foto' : 'Hacer foto'}`;
+}
+$('#env-paginas').addEventListener('click', (e) => {
+  const q = e.target.closest('[data-quitar-pag]'), qa = e.target.closest('[data-quitar-arch]'), r = e.target.closest('[data-rehacer]');
+  if (q) { ENV.paginas.splice(Number(q.dataset.quitarPag), 1); pintarPaginasEnvio(); }
+  if (qa) { ENV.archivos.splice(Number(qa.dataset.quitarArch), 1); pintarPaginasEnvio(); }
+  if (r) { const i = Number(r.dataset.rehacer), p = ENV.paginas[i]; escanear(p.src, p).then((np) => { if (np) { ENV.paginas[i] = np; pintarPaginasEnvio(); } }); }
+});
+$('#env-foto').addEventListener('click', () => $('#env-cam').click());
+$('#env-elegir').addEventListener('click', () => $('#env-files').click());
+async function anadirArchivosEnvio(files) {
+  for (const f of files) {
+    if (f.type.startsWith('image/') && f.type !== 'image/gif') {
+      let bmp;
+      try { bmp = await createImageBitmap(f); } catch { ENV.archivos.push(f); continue; } // formato que el navegador no lee (HEIC): tal cual
+      const p = await escanear(bmp); if (p) ENV.paginas.push(p);
+    } else ENV.archivos.push(f);
+    pintarPaginasEnvio();
+  }
+}
+['#env-cam', '#env-files'].forEach((id) => $(id).addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; anadirArchivosEnvio(fs); }));
+
+// ---- Ajuste de la foto: 4 esquinas → A4 con corrección de perspectiva ----
+let ESC = null;
+function escanear(origen, previo = null) {
+  return new Promise((resolver) => {
+    // imagen de trabajo (máx. 2400 px)
+    const k = Math.min(1, 2400 / Math.max(origen.width, origen.height));
+    let src = document.createElement('canvas'); src.width = Math.round(origen.width * k); src.height = Math.round(origen.height * k);
+    src.getContext('2d').drawImage(origen, 0, 0, src.width, src.height);
+    ESC = { src, origen, pts: null, filtro: previo ? previo.filtro : true, resolver, giro: 0 };
+    if (previo?.giro) for (let g = 0; g < previo.giro; g++) girarEsc(false);
+    ESC.pts = previo?.pts ? previo.pts.map((p) => [...p]) : marcoA4(ESC.src);
+    abrirModal('m-escaner');
+    $('#esc-filtro').classList.toggle('activo', ESC.filtro);
+    requestAnimationFrame(pintarEsc);
+  });
+}
+function marcoA4(c) { // rectángulo A4 vertical centrado, al 86 %
+  let h = c.height * 0.86, w = h / Math.SQRT2;
+  if (w > c.width * 0.86) { w = c.width * 0.86; h = w * Math.SQRT2; }
+  const x = (c.width - w) / 2, y = (c.height - h) / 2;
+  return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+}
+function girarEsc(repintar = true) {
+  const s = ESC.src, c = document.createElement('canvas'); c.width = s.height; c.height = s.width;
+  const g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(s, 0, 0);
+  ESC.pts = ESC.pts ? ESC.pts.map(([x, y]) => [s.height - y, x]) : null;
+  ESC.src = c; ESC.giro = (ESC.giro + 1) % 4;
+  if (ESC.pts) { const p = ESC.pts; ESC.pts = [p[3], p[0], p[1], p[2]]; } // la esquina superior izquierda sigue siéndolo
+  if (repintar) pintarEsc();
+}
+function pintarEsc() {
+  const z = $('#esc-zona'), cv = $('#esc-canvas'), s = ESC.src;
+  const zw = z.clientWidth - 36, zh = z.clientHeight - 36, e = Math.min(zw / s.width, zh / s.height);
+  ESC.e = e; cv.width = Math.round(s.width * e * (devicePixelRatio || 1)); cv.height = Math.round(s.height * e * (devicePixelRatio || 1));
+  cv.style.width = Math.round(s.width * e) + 'px'; cv.style.height = Math.round(s.height * e) + 'px';
+  cv.getContext('2d').drawImage(s, 0, 0, cv.width, cv.height);
+  pintarPuntosEsc();
+}
+function pintarPuntosEsc() {
+  const e = ESC.e;
+  $('#esc-poly').setAttribute('points', ESC.pts.map(([x, y]) => `${x * e},${y * e}`).join(' '));
+  $$('#esc-lienzo .esc-punto').forEach((p, i) => { p.style.left = ESC.pts[i][0] * e + 'px'; p.style.top = ESC.pts[i][1] * e + 'px'; });
+}
+$$('#esc-lienzo .esc-punto').forEach((p) => {
+  p.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault(); p.setPointerCapture(ev.pointerId);
+    const i = Number(p.dataset.i), r = $('#esc-lienzo').getBoundingClientRect();
+    const mover = (m) => {
+      ESC.pts[i] = [Math.max(0, Math.min(ESC.src.width, (m.clientX - r.left) / ESC.e)), Math.max(0, Math.min(ESC.src.height, (m.clientY - r.top) / ESC.e))];
+      pintarPuntosEsc();
+    };
+    const fin = () => { p.removeEventListener('pointermove', mover); p.removeEventListener('pointerup', fin); p.removeEventListener('pointercancel', fin); };
+    p.addEventListener('pointermove', mover); p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin);
+  });
+});
+$('#esc-girar').addEventListener('click', () => girarEsc());
+$('#esc-a4').addEventListener('click', () => { ESC.pts = marcoA4(ESC.src); pintarPuntosEsc(); });
+$('#esc-toda').addEventListener('click', () => { const s = ESC.src; ESC.pts = [[0, 0], [s.width, 0], [s.width, s.height], [0, s.height]]; pintarPuntosEsc(); });
+$('#esc-filtro').addEventListener('click', () => { ESC.filtro = !ESC.filtro; $('#esc-filtro').classList.toggle('activo', ESC.filtro); });
+$('#esc-cancelar').addEventListener('click', () => { cerrarModal('m-escaner'); ESC.resolver(null); ESC = null; });
+addEventListener('resize', () => { if (ESC && !$('#m-escaner').classList.contains('oculto')) pintarEsc(); });
+$('#esc-usar').addEventListener('click', async () => {
+  const b = $('#esc-usar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span>';
+  await new Promise((r) => setTimeout(r, 30));
   try {
-    const img = await createImageBitmap(file);
-    const k = Math.min(1, 2200 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
-    if (blob && blob.size < file.size) return { blob, ext: 'jpg', tipo: 'image/jpeg' };
-  } catch { /* formato que el navegador no sabe leer (p. ej. HEIC): se envía tal cual */ }
+    const canvas = enderezar(ESC.src, ESC.pts, ESC.filtro);
+    const url = canvas.toDataURL('image/jpeg', 0.6);
+    const pag = { canvas, url, src: ESC.origen, pts: null, filtro: ESC.filtro, giro: ESC.giro };
+    // se guardan las esquinas en la orientación girada para poder retocar
+    pag.pts = ESC.pts.map((p) => [...p]);
+    cerrarModal('m-escaner'); ESC.resolver(pag); ESC = null;
+  } catch (x) { toast('No se ha podido ajustar la foto: ' + msgError(x), 'error'); }
+  b.disabled = false; b.textContent = 'Usar';
+});
+// Homografía: rectángulo de salida → cuadrilátero de la foto
+function homografia(dst, src) {
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = dst[i], [u, v] = src[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v);
+  }
+  for (let c = 0; c < 8; c++) { // Gauss con pivote
+    let m = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+    [A[c], A[m]] = [A[m], A[c]]; [B[c], B[m]] = [B[m], B[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; B[r] -= f * B[c]; }
+  }
+  return B.map((b, i) => b / A[i][i]).concat(1);
+}
+function enderezar(src, pts, filtro) {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const ancho = (d(pts[0], pts[1]) + d(pts[3], pts[2])) / 2, alto = (d(pts[0], pts[3]) + d(pts[1], pts[2])) / 2;
+  const W = ancho > alto ? A4.h : A4.w, H = ancho > alto ? A4.w : A4.h; // horizontal si el papel es más ancho que alto
+  const h = homografia([[0, 0], [W, 0], [W, H], [0, H]], pts);
+  const sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const g = out.getContext('2d'), od = g.createImageData(W, H), o = od.data;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const z = h[6] * x + h[7] * y + 1, u = (h[0] * x + h[1] * y + h[2]) / z, v = (h[3] * x + h[4] * y + h[5]) / z;
+      const j = (y * W + x) * 4;
+      if (u < 0 || v < 0 || u >= sw - 1 || v >= sh - 1) { o[j] = o[j + 1] = o[j + 2] = 255; o[j + 3] = 255; continue; }
+      const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i0 = (y0 * sw + x0) * 4, i1 = i0 + sw * 4;
+      for (let c = 0; c < 3; c++) {
+        const a = sd[i0 + c] + (sd[i0 + 4 + c] - sd[i0 + c]) * fx, b = sd[i1 + c] + (sd[i1 + 4 + c] - sd[i1 + c]) * fx;
+        o[j + c] = a + (b - a) * fy;
+      }
+      o[j + 3] = 255;
+    }
+  }
+  if (filtro) { // «Documento»: blanco y negro con contraste (fondo blanco, texto negro)
+    const hist = new Uint32Array(256), n = W * H;
+    for (let j = 0; j < o.length; j += 4) { const l = (o[j] * 0.299 + o[j + 1] * 0.587 + o[j + 2] * 0.114) | 0; o[j] = l; hist[l]++; }
+    const pct = (p) => { let s = 0; for (let i = 0; i < 256; i++) { s += hist[i]; if (s >= n * p) return i; } return 255; };
+    const negro = pct(0.02), blanco = Math.max(negro + 30, pct(0.6));
+    for (let j = 0; j < o.length; j += 4) { const l = Math.max(0, Math.min(255, ((o[j] - negro) * 255) / (blanco - negro))); o[j] = o[j + 1] = o[j + 2] = l; }
+  }
+  g.putImageData(od, 0, 0);
+  return out;
+}
+// PDF A4 con todas las páginas
+async function paginasAPdf(paginas, titulo) {
+  const { PDFDocument } = await cargarPdfLibC();
+  const doc = await PDFDocument.create();
+  for (const p of paginas) {
+    const blob = await new Promise((r) => p.canvas.toBlob(r, 'image/jpeg', 0.82));
+    const img = await doc.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    const hz = p.canvas.width > p.canvas.height, pw = hz ? 841.89 : 595.28, ph = hz ? 595.28 : 841.89;
+    doc.addPage([pw, ph]).drawImage(img, { x: 0, y: 0, width: pw, height: ph });
+  }
+  doc.setTitle(titulo); doc.setCreator('Portal del Trabajador');
+  return new Blob([await doc.save()], { type: 'application/pdf' });
+}
+// PDF y archivos que no son fotos legibles (p. ej. HEIC): se envían tal cual
+async function prepararArchivo(file) {
   return { blob: file, ext: (file.name.split('.').pop() || 'bin').toLowerCase().slice(0, 5), tipo: file.type || 'application/octet-stream' };
 }
 $('#f-envio').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, b = f.querySelector('button[type=submit]'), prog = $('#envio-progreso');
-  const archivos = [...f.archivos.files];
-  if (!archivos.length) return toast('Elige un archivo o haz una foto', 'error');
+  if (!ENV.paginas.length && !ENV.archivos.length) return toast('Haz una foto o elige un archivo', 'error');
   if (!navigator.onLine) return toast('Necesitas conexión para enviar documentos', 'error');
-  const grandes = archivos.filter((x) => x.size > MAX_ENVIO && !x.type.startsWith('image/'));
+  const grandes = ENV.archivos.filter((x) => x.size > MAX_ENVIO);
   if (grandes.length) return toast(`«${grandes[0].name}» pesa más de 15 MB`, 'error', 6000);
+  // las fotos van juntas en un solo PDF
+  const envios = [];
+  if (ENV.paginas.length) envios.push({ pdf: true, nombre: `${f.tipo.value || 'Documento'} (${ENV.paginas.length} pág.).pdf` });
+  ENV.archivos.forEach((file) => envios.push({ file, nombre: file.name }));
   b.disabled = true; let hechos = 0;
   try {
-    for (const file of archivos) {
-      prog.innerHTML = `<div class="aviso">Enviando ${hechos + 1} de ${archivos.length}… <span class="cargando"></span></div>`;
-      const { blob, ext, tipo } = await prepararArchivo(file);
-      if (blob.size > MAX_ENVIO) throw new Error(`«${file.name}» pesa más de 15 MB`);
+    for (const en of envios) {
+      prog.innerHTML = `<div class="aviso">${en.pdf ? 'Preparando el PDF y enviando' : 'Enviando'} ${envios.length > 1 ? `${hechos + 1} de ${envios.length}` : ''}… <span class="cargando"></span></div>`;
+      const { blob, ext, tipo } = en.pdf ? { blob: await paginasAPdf(ENV.paginas, `${f.tipo.value} · ${S.perfil?.nombre || ''}`), ext: 'pdf', tipo: 'application/pdf' } : await prepararArchivo(en.file);
+      if (blob.size > MAX_ENVIO) throw new Error(`«${en.nombre}» pesa más de 15 MB`);
       const ruta = `${S.user.id}/${hoyISO()}/${uuid()}.${ext}`;
       const { error: eu } = await sb.storage.from('envios').upload(ruta, blob, { contentType: tipo });
       if (eu) throw eu;
       const { error } = await sb.from('envios').insert({ empresa_id: S.empresaId, tipo: f.tipo.value, descripcion: f.descripcion.value.trim() || null,
-        ruta, nombre_archivo: file.name.slice(0, 150), tamano: blob.size });
+        ruta, nombre_archivo: en.nombre.slice(0, 150), tamano: blob.size });
       if (error) throw error;
       hechos++;
+      if (en.pdf) ENV.paginas = []; else ENV.archivos = ENV.archivos.filter((x) => x !== en.file);
     }
-    toast(archivos.length > 1 ? `${hechos} archivos enviados a administración` : 'Documento enviado a administración');
+    toast(envios.length > 1 ? `${hechos} envíos hechos a administración` : 'Documento enviado a administración');
     f.reset();
   } catch (x) {
-    toast((hechos ? `Se enviaron ${hechos} de ${archivos.length}. ` : '') + msgError(x), 'error', 6000);
+    toast((hechos ? `Se enviaron ${hechos} de ${envios.length}. ` : '') + msgError(x), 'error', 6000);
   }
+  pintarPaginasEnvio();
   prog.innerHTML = ''; b.disabled = false; pintarEnvios();
 });
 async function pintarEnvios() {
