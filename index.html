@@ -1797,13 +1797,22 @@ async function verCombustible() {
     ${movs.map((m) => `<tr><td style="white-space:nowrap">${m.ent ? fmtFechaCorta(m.f) : fmtFechaHora(m.f)}</td>
       <td><span class="chip ${m.ent ? 'verde' : 'ambar'}">${m.t}</span>${m.sc ? ' <span class="chip">sin cobertura</span>' : ''}</td><td>${esc(m.dep)}</td><td>${esc(m.quien)}</td><td>${esc(m.maq)}</td>
       <td class="num" style="color:${m.l < 0 ? 'var(--tierra)' : 'var(--verde)'}">${m.l > 0 ? '+' : ''}${fmtNum(m.l)}</td><td class="peq">${esc(m.extra)}${m.obs ? `<div class="suave">${esc(m.obs)}</div>` : ''}</td>
-      <td>${m.foto ? `<button class="btn mini borde" data-foto="${esc(m.foto)}">Foto</button>` : ''}${m.ent ? `<button class="btn mini borde" data-borrar-ent="${m.id}">Borrar</button>` : ''}</td></tr>`).join('')}
+      <td style="text-align:right"><span class="acc-ic">${m.foto ? botonIc('camara', `data-foto="${esc(m.foto)}"`, 'Ver foto del contador') : ''}${botonIc('papelera', `data-borrar-mov="${m.id}" data-tipo="${m.ent ? 'ent' : 'sal'}"`, 'Eliminar movimiento', true)}</span></td></tr>`).join('')}
     </tbody></table></div>` : '<div class="vacio">Sin movimientos</div>'}`;
 
   $('#fc-res').onclick = async (e) => {
-    const fo = e.target.closest('[data-foto]'), be = e.target.closest('[data-borrar-ent]');
+    const fo = e.target.closest('[data-foto]'), bm = e.target.closest('[data-borrar-mov]');
     if (fo) { modal(`${cabModal('Foto del contador')}<div id="fz">${cargando()}</div>`); try { $('#fz').innerHTML = `<img class="foto-grande" src="${await urlFirmada('combustible', fo.dataset.foto)}">`; } catch (x) { $('#fz').innerHTML = err(x); } }
-    if (be && confirm('¿Borrar esta entrada de gasoil?')) { const { error } = await sb.from('recargas_deposito').delete().eq('id', be.dataset.borrarEnt); if (error) return toast(msgError(error), 'error'); verCombustible(); }
+    if (bm) {
+      const ent = bm.dataset.tipo === 'ent', m = movs.find((x) => x.id === bm.dataset.borrarMov && !!x.ent === ent);
+      if (!m) return;
+      const desc = `${ent ? 'la entrada' : 'el repostaje'} del ${ent ? fmtFechaCorta(m.f) : fmtFechaHora(m.f)} (${fmtNum(Math.abs(m.l))} L${m.maq ? ' · ' + m.maq : ''}${m.quien ? ' · ' + m.quien : ''})`;
+      if (!confirm(`¿Eliminar ${desc}?\n\nEl stock del contador se recalcula.${ent ? '' : ' Si es el último repostaje del contador, la lectura actual vuelve a la del anterior.'} No se puede deshacer.`)) return;
+      const { error } = await sb.from(ent ? 'recargas_deposito' : 'salidas_combustible').delete().eq('id', m.id);
+      if (error) return toast(msgError(error), 'error');
+      if (m.foto) sb.storage.from('combustible').remove([m.foto]).catch(() => {});
+      toast(ent ? 'Entrada eliminada' : 'Repostaje eliminado'); verCombustible();
+    }
   };
 }
 
