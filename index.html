@@ -275,6 +275,11 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
 .esc-btn span{font-size:.72rem;color:#d1d1d6}
 .esc-btn.activo span{color:#0a84ff}
 .esc-ayuda.aviso-esc{color:#ffd60a}
+/* App instalada en el ordenador (barra de título integrada): la cabecera ocupa también esa franja */
+@media (display-mode: window-controls-overlay){
+  header.barra{padding-top:calc(.6rem + env(titlebar-area-height,0px));-webkit-app-region:drag;app-region:drag}
+  header.barra :is(button,a,select,input,label,summary,[data-empresa]){-webkit-app-region:no-drag;app-region:no-drag}
+}
 
 
   /* Panel de administración · estilo macOS */
@@ -496,6 +501,13 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   :is(#adm) :is(.pestanas,.subpestanas){background:rgba(255,255,255,.38);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.55)}
   :is(#adm) :is(.pestanas,.subpestanas) button.activo{background:rgba(255,255,255,.88)}
   @media(max-width:860px){.contenido{max-width:calc(100% - 1rem);margin:.5rem auto 1.5rem;border-radius:16px}}
+
+  /* App instalada en el ordenador: la barra de título forma parte de la cabecera de cristal */
+  .barra-titulo{display:none}
+  @media (display-mode: window-controls-overlay){
+    .barra-titulo{display:flex;align-items:center;height:env(titlebar-area-height,33px);margin-left:env(titlebar-area-x,0);width:env(titlebar-area-width,100%);
+      padding-left:.9rem;font-size:.74rem;font-weight:500;color:var(--suave);-webkit-app-region:drag;app-region:drag;user-select:none}
+  }
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -883,6 +895,7 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
 
 <div id="adm" class="oculto">
   <header class="adm-cab">
+    <div class="barra-titulo" aria-hidden="true">Portal del Trabajador · Grupo PérezDíaz</div>
     <div class="fila1">
       <div class="marca"><i style="background:#fff"><svg width="26" height="21" viewBox="0 0 150 120" aria-hidden="true"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></svg></i>PérezDíaz · Admin</div>
       <label class="adm-emp" title="Empresa con la que estás trabajando"><svg class="ic"><use href="#a-empresa"/></svg><select id="adm-empresa" aria-label="Empresa"></select></label>
