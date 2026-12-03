@@ -2278,13 +2278,6 @@ function nuevaRecarga(deps) {
 async function verNominas() {
   const f = A.filtNom ||= (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return { anio: d.getFullYear(), mes: d.getMonth() + 1 }; })();
   $('#sec').innerHTML = `
-    <div class="filtros">
-      <label>Año<input type="number" id="fn-anio" value="${f.anio}" style="width:100px"></label>
-      <label>Mes<select id="fn-mes">${MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === f.mes ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
-      <button class="btn mini" id="fn-ver">Ver</button>
-      <span class="crecer"></span>
-      <button class="btn mini sec" id="fn-zip">${ic('importar')} Descargar todas las nóminas del mes (ZIP)</button>
-    </div>
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>Actualizar nóminas</h3>
         <p class="suave peq">Lee la carpeta <b>TRABAJADORES</b> de la unidad V: (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO › <b>Nomina_AAAA-MM.pdf</b>)
@@ -2293,7 +2286,10 @@ async function verNominas() {
         <div id="fn-reparto" style="margin-top:.8rem"></div></div>
       <div class="card"><h3>Subir un documento suelto</h3>
         <label class="campo"><span>Trabajador</span><select id="fn-trab">${optTrab('', false)}</select></label>
-        <label class="fila" style="margin:0 0 .7rem"><input type="checkbox" id="fn-contrato" style="width:auto;min-height:0"> <b>Es el contrato</b> <span class="suave peq">(el trabajador lo firmará en la app; si no lo marcas, es la nómina del mes elegido arriba)</span></label>
+        <label class="fila" style="margin:0 0 .7rem"><input type="checkbox" id="fn-contrato" style="width:auto;min-height:0"> <b>Es el contrato</b> <span class="suave peq">(el trabajador lo firmará en la app; si no lo marcas, es una nómina)</span></label>
+        <div id="fn-nomina-datos" class="grid2">
+          <label class="campo"><span>Año</span><input type="number" id="fn-anio" value="${f.anio}" min="2000" max="2100"></label>
+          <label class="campo"><span>Mes</span><select id="fn-mes">${[...MESES, 'Paga extra 1', 'Paga extra 2'].map((m, i) => `<option value="${i + 1}" ${i + 1 === f.mes ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
         <div id="fn-contrato-datos" class="oculto"><div class="grid2">
           <label class="campo"><span>Descripción</span><input id="fn-doc-nombre" value="Contrato de trabajo"></label>
           <label class="campo"><span>Fecha del contrato</span><input type="date" id="fn-doc-fecha" value="${hoyISO()}"></label></div></div>
@@ -2302,9 +2298,7 @@ async function verNominas() {
     </div>
     <p class="aviso verde peq">El servidor también publica solo, cada hora, lo que haya en las carpetas de los trabajadores. «Actualizar nóminas» lo hace al momento desde este ordenador.</p>
 `;
-  $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Enviar contrato a firmar' : 'Subir nómina'; };
-  $('#fn-zip').onclick = () => descargarZipNominas(f);
-  $('#fn-ver').onclick = () => { f.anio = Number($('#fn-anio').value); f.mes = Number($('#fn-mes').value); verNominas(); };
+  $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-nomina-datos').classList.toggle('oculto', e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Enviar contrato a firmar' : 'Subir nómina'; };
   $('#fn-actualizar').onclick = () => actualizarNominas();
   $('#fn-subir').textContent = 'Subir nómina';
   $('#fn-subir').onclick = async () => {
@@ -2314,7 +2308,11 @@ async function verNominas() {
       if ($('#fn-contrato').checked) {
         await enviarContratoFirma(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
         toast('Contrato enviado: el trabajador lo firmará al abrir la app y luego podrá descargarlo. Lo ves en Documentación › Enviados para firmar.', 'ok', 7000);
-      } else { await publicarNomina(uid, f, file); toast('Nómina publicada'); }
+      } else {
+        f.anio = Number($('#fn-anio').value); f.mes = Number($('#fn-mes').value);
+        if (!(f.anio >= 2000 && f.anio <= 2100)) return toast('Pon un año válido', 'error');
+        await publicarNomina(uid, f, file); toast(`Nómina de ${f.mes > 12 ? 'paga extra ' + (f.mes - 12) : MESES[f.mes - 1]} ${f.anio} publicada`);
+      }
       $('#fn-suelta').value = '';
     } catch (e) { toast(msgError(e), 'error'); }
   };
@@ -2392,31 +2390,6 @@ function abrirPdf(url, nombre) {
 
 function cargarScript(src) {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src.split('/').pop() + '. ¿Hay conexión a internet?')); document.head.appendChild(s); });
-}
-
-async function descargarZipNominas(f) {
-  const etiqueta = `${f.anio}-${String(f.mes).padStart(2, '0')}`;
-  const { data, error } = await sb.from('nominas').select('*').eq('empresa_id', A.empresaId).eq('anio', f.anio).eq('mes', f.mes);
-  if (error) return toast(msgError(error), 'error');
-  if (!data.length) return toast(`No hay nóminas publicadas de ${MESES[f.mes - 1]} ${f.anio}`, 'error');
-  const b = $('#fn-zip'); const txtB = b.textContent; b.disabled = true;
-  try {
-    if (!window.JSZip) await cargarScript(CONFIG.JSZIP_LIB);
-    const zip = new window.JSZip(), usados = new Set(); let n = 0;
-    for (const nom of data) {
-      b.textContent = `Preparando ${++n} de ${data.length}…`;
-      const blob = await (await fetch(await urlFirmada('nominas', nom.ruta))).blob();
-      let base = `${nomTrab(nom.usuario_id)} - ${etiqueta}`.replace(/[\\/:*?"<>|]/g, '').trim();
-      while (usados.has(base)) base += ' (2)';
-      usados.add(base); zip.file(base + '.pdf', blob);
-    }
-    const empresa = (A.empresas.find((x) => x.id === A.empresaId)?.nombre || 'empresa').replace(/[\\/:*?"<>|,.]/g, '').trim();
-    const z = await zip.generateAsync({ type: 'blob' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = `Nominas ${empresa} ${etiqueta}.zip`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast(`${data.length} nóminas descargadas`);
-  } catch (e) { toast(msgError(e), 'error', 6000); }
-  b.disabled = false; b.textContent = txtB;
 }
 
 const rutaNomina = (uid, f) => `${uid}/${A.empresaId}/${f.anio}-${String(f.mes).padStart(2, '0')}.pdf`;
