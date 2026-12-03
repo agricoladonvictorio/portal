@@ -303,6 +303,11 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
 .noti-txt{display:flex;flex-direction:column;line-height:1.25;font-size:.92rem;color:#1d1d1f}
 .noti-txt span{font-size:.82rem;color:#6e6e73}
 .cam-pista .cargando{width:14px;height:14px;vertical-align:-2px;border-color:rgba(255,255,255,.35);border-top-color:#fff}
+/* Fichar: el estado y el botón quedan abajo, a mano del pulgar */
+#v-fichar:not(.oculto){display:flex;flex-direction:column;min-height:calc(100dvh - var(--alto-cab, 72px) - var(--alto-nav, 92px))}
+#v-fichar>*{flex:none}
+#v-fichar .reloj.abajo-fijo{margin-top:auto;margin-bottom:0}
+#v-fichar #mi-cuadrilla:not(:empty){margin-top:1rem}
 
 
   /* Panel de administración · estilo macOS */
@@ -654,7 +659,21 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
 
   <!-- FICHAR -->
   <main class="vista" id="v-fichar">
-    <div class="card reloj">
+    <div id="aviso-foto"></div>
+    <div id="aviso-pendientes"></div>
+    <div class="card">
+      <div class="fila" style="justify-content:space-between"><h3>Fichajes de hoy</h3><button class="enlace" id="b-historial">Historial</button></div>
+      <div id="lista-hoy"></div>
+    </div>
+    <div class="card">
+      <div class="fila" style="justify-content:space-between"><h3>Descansos de hoy</h3><span class="suave peq">Se descuentan de la jornada</span></div>
+      <div id="lista-descansos"></div>
+      <div class="grid2" style="margin-top:.6rem">
+        <button type="button" class="btn sec" data-descanso="almuerzo">+ Almuerzo</button>
+        <button type="button" class="btn sec" data-descanso="comida">+ Comida</button>
+      </div>
+    </div>
+    <div class="card reloj abajo-fijo">
       <div class="resumen-dia arriba">
         <div><span class="suave peq">Estado</span><b id="r-estado">—</b></div>
         <div><span class="suave peq">Trabajado hoy</span><b id="r-horas">0 h 00 min</b></div>
@@ -664,21 +683,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
       <div class="hora abajo" id="reloj-hora" hidden>--:--</div>
       <div class="fecha" id="reloj-fecha" hidden></div>
     </div>
-    <div id="aviso-foto"></div>
-    <div id="aviso-pendientes"></div>
     <div id="mi-cuadrilla"></div>
-    <div class="card">
-      <div class="fila" style="justify-content:space-between"><h3>Descansos de hoy</h3><span class="suave peq">Se descuentan de la jornada</span></div>
-      <div id="lista-descansos"></div>
-      <div class="grid2" style="margin-top:.6rem">
-        <button type="button" class="btn sec" data-descanso="almuerzo">+ Almuerzo</button>
-        <button type="button" class="btn sec" data-descanso="comida">+ Comida</button>
-      </div>
-    </div>
-    <div class="card">
-      <div class="fila" style="justify-content:space-between"><h3>Fichajes de hoy</h3><button class="enlace" id="b-historial">Historial</button></div>
-      <div id="lista-hoy"></div>
-    </div>
   </main>
 
   <!-- NÓMINAS -->
