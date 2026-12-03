@@ -1563,6 +1563,14 @@ async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
   pg.drawLine({ start: { x: M, y: y - 88 }, end: { x: M + 200, y: y - 88 }, thickness: 0.6, color: rgb(0.4, 0.4, 0.4) });
   pg.drawText(lim(`${t.nombre || ''}${t.dni ? ' · ' + t.dni : ''}`).slice(0, 60), { x: M, y: y - 100, size: 9, font: fn });
   pg.drawLine({ start: { x: W - M - 200, y: y - 88 }, end: { x: W - M, y: y - 88 }, thickness: 0.6, color: rgb(0.4, 0.4, 0.4) });
+  if (emp.sello) { // firma y sello de la empresa (Configuración › Empresas)
+    try {
+      const bin = Uint8Array.from(atob(emp.sello.split(',')[1]), (c) => c.charCodeAt(0));
+      const img = /png/.test(emp.sello.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const k = Math.min(190 / img.width, 74 / img.height);
+      pg.drawImage(img, { x: W - M - 100 - img.width * k / 2, y: y - 12 - img.height * k, width: img.width * k, height: img.height * k });
+    } catch { /* imagen no válida */ }
+  }
   const out = await doc.save(); out.oficial = true; // la firma ya va en su sitio
   return out;
 }
@@ -2831,19 +2839,44 @@ async function pintarDocsTrabajador(uid) {
       <td><span class="chip verde">RGPD</span> <b>${esc(act.titulo || 'Protección de datos')}</b>${ultCons ? ` <span class="suave">· v${ultCons.version}${ultCons.acepta_biometria ? ' · acepta reconocimiento facial' : ' · sin reconocimiento facial'}</span>` : ''}</td>
       <td class="suave" style="white-space:nowrap">${ultCons?.recogido_por && ultCons.recogido_por !== uid ? 'Recogida por ' + esc(nomTrab(ultCons.recogido_por)) : ''}</td>
       <td style="white-space:nowrap">${ultCons ? `<span class="suave">Firmado el ${fmtFechaCorta(ultCons.firmado)}</span>${alDia ? '' : ` <span class="chip ambar">falta firmar la v${act.version}</span>`}` : '<span class="chip rojo">Pendiente de firmar</span>'}</td>
-      <td style="text-align:right">${ultCons ? `<button type="button" class="btn mini borde" data-ftcons="${ultCons.id}">${ic('ojo')} Ver</button>` : ''}</td></tr>`;
+      <td style="text-align:right;white-space:nowrap">${ultCons ? `<button type="button" class="btn mini borde" data-ftcons="${ultCons.id}">${ic('ojo')} Ver</button> <button type="button" class="btn mini borde" data-ftcons-del="${ultCons.id}" title="Eliminar la firma (tendrá que volver a firmarlo al abrir la app)">${ic('papelera')}</button>` : ''}</td></tr>`;
   if (!data.length && !filaRgpd) { c.textContent = 'Todavía no ha firmado ningún documento.'; return; }
   c.classList.remove('suave');
   c.innerHTML = `<div class="tc"><table class="t" style="margin:0"><tbody>${filaRgpd}${data.map((d) => `<tr>
       <td>${tipo[d.tipo] || ''}<b>${esc(d.titulo)}</b>${d.fecha ? ` <span class="suave">· ${fmtFecha(d.fecha + 'T12:00')}</span>` : ''}</td>
       <td class="suave" style="white-space:nowrap">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td class="suave" style="white-space:nowrap">${d.firmado_en ? 'Firmado el ' + fmtFechaCorta(d.firmado_en) + (d.firmado_en_app ? ' (app)' : '') : 'Firmado'}</td>
-      <td style="text-align:right">${d.ruta_firmado ? `<button type="button" class="btn mini borde" data-ftdoc="${esc(d.ruta_firmado)}">${ic('ojo')} Ver</button>` : '<span class="suave">generando PDF…</span>'}</td></tr>`).join('')}
+      <td style="text-align:right;white-space:nowrap">${d.ruta_firmado ? `<button type="button" class="btn mini borde" data-ftdoc="${esc(d.ruta_firmado)}">${ic('ojo')} Ver</button>` : '<span class="suave">generando PDF…</span>'}
+        <button type="button" class="btn mini borde" data-ftdoc-del="${d.id}" title="Eliminar el documento firmado">${ic('papelera')}</button></td></tr>`).join('')}
     </tbody></table></div>`;
   c.onclick = async (e) => {
     const b = e.target.closest('[data-ftdoc]'); if (b) abrirArchivo('documentos_firma', b.dataset.ftdoc);
     const k = e.target.closest('[data-ftcons]');
     if (k) { k.disabled = true; try { await consentimientoPDF(k.dataset.ftcons, textos); } catch (x) { toast(msgError(x), 'error'); } k.disabled = false; }
+    const bd = e.target.closest('[data-ftdoc-del]');
+    if (bd) {
+      const d = data.find((x) => x.id === bd.dataset.ftdocDel); if (!d) return;
+      if (!confirm(`¿Eliminar «${d.titulo}» firmado por ${nomTrab(uid)}? Se borra también el PDF firmado y no se puede deshacer.`)) return;
+      const { data: fila } = await sb.from('documentos_firma').select('ruta,ruta_firmado').eq('id', d.id).single();
+      const { error: ed } = await sb.from('documentos_firma').delete().eq('id', d.id);
+      if (ed) return toast(msgError(ed), 'error');
+      const rutas = [fila?.ruta_firmado];
+      if (fila?.ruta && !['modelo145', 'epis'].includes(fila.ruta)) { // el original puede ser de una plantilla o compartido con otros
+        const [{ count }, { count: cPl }] = await Promise.all([sb.from('documentos_firma').select('id', { count: 'exact', head: true }).eq('ruta', fila.ruta),
+          sb.from('documentos_plantillas').select('id', { count: 'exact', head: true }).eq('ruta', fila.ruta)]);
+        if (!count && !cPl) rutas.push(fila.ruta);
+      }
+      await sb.storage.from('documentos_firma').remove(rutas.filter(Boolean));
+      toast('Documento eliminado'); pintarDocsTrabajador(uid);
+    }
+    const bc = e.target.closest('[data-ftcons-del]');
+    if (bc) {
+      if (!confirm(`¿Eliminar la firma de protección de datos de ${nomTrab(uid)}? Tendrá que volver a firmarla al abrir la app.`)) return;
+      const { error: ec } = await sb.from('consentimientos').delete().eq('usuario_id', uid);
+      if (ec) return toast(msgError(ec), 'error');
+      await sb.from('perfiles').update({ biometria_consentida: false }).eq('id', uid); // hasta que vuelva a firmar
+      toast('Firma eliminada: se le pedirá de nuevo al abrir la app'); pintarDocsTrabajador(uid);
+    }
   };
 }
 
@@ -3240,7 +3273,8 @@ function fichaAdmin(p) {
 //  EMPRESAS Y CATÁLOGOS
 // =====================================================================
 const CATS = {
-  empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
+  empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo', 'se ve en la app al elegir la empresa'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'],
+    ['sello', 'Firma y sello', 'logo', 'se pone en «Sello y/o firma de la Empresa» de la entrega de EPIs'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
   clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['_fincas', 'Fincas', 'nfincas'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
@@ -3346,7 +3380,7 @@ async function verCatalogos(cat) {
   if (error) { $('#fc-tabla').innerHTML = err(error); return; }
   const clientes = rc.data || [];
   const val = (r, [k, , tipo]) => tipo === 'bool' ? (r[k] ? '<span class="chip verde">Sí</span>' : '<span class="chip">No</span>')
-    : tipo === 'logo' ? (r[k] ? `<img src="${r[k]}" alt="" style="height:38px;max-width:150px;object-fit:contain;display:block">` : '<span class="suave peq">sin logo</span>')
+    : tipo === 'logo' ? (r[k] ? `<img src="${r[k]}" alt="" style="height:38px;max-width:150px;object-fit:contain;display:block">` : '<span class="suave peq">sin imagen</span>')
     : tipo === 'nfincas' ? (fincasDe(r.id).length ? `${fincasDe(r.id).length}${fincasDe(r.id).some((x) => !x.encargado_telefono) ? ' <span class="chip ambar" title="Hay fincas sin teléfono del encargado">sin tel.</span>' : ''}` : '<span class="suave">—</span>')
     : tipo === 'pt' ? (nomPT(r[k]) || '<span class="suave">Todos</span>')
     : tipo === 'cliente' ? esc(clientes.find((c) => c.id === r[k])?.nombre || '') : tipo === 'num' ? fmtNum(r[k], 6) : esc(r[k] ?? '');
@@ -3357,28 +3391,28 @@ async function verCatalogos(cat) {
   $('#fc-buscar').oninput = (e) => { const s = norm(e.target.value); $$('#fc-tabla tbody tr').forEach((tr) => { tr.style.display = tr.dataset.q.includes(s) ? '' : 'none'; }); };
 
   const form = (r = {}) => {
-    modal(`${cabModal(`${r.id ? 'Editar' : 'Añadir'} · ${def.t}`)}<form id="f-cat">${def.campos.map(([k, l, tipo]) =>
+    modal(`${cabModal(`${r.id ? 'Editar' : 'Añadir'} · ${def.t}`)}<form id="f-cat">${def.campos.map(([k, l, tipo, ayuda]) =>
       tipo === 'info' ? (r[k] ? `<p class="suave peq">${l}: <b>${esc(r[k])}</b></p>` : '')
       : tipo?.startsWith('sel:') ? `<label class="campo"><span>${l}</span><select name="${k}" required>${tipo.slice(4).split('|').map((o) => `<option ${o === r[k] ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`
-      : tipo === 'logo' ? `<div class="campo"><span class="suave peq" style="font-weight:700">${l} <span style="font-weight:400">(se ve en la app al elegir la empresa)</span></span>
-          <div class="fila" style="gap:.8rem;margin-top:.35rem;align-items:center"><div id="lg-caja" style="width:220px;height:90px;border:1px dashed var(--borde);border-radius:10px;display:grid;place-items:center;background:#fff;padding:.4rem">${r[k] ? `<img src="${r[k]}" style="max-width:100%;max-height:100%">` : '<span class="suave peq">Sin logotipo</span>'}</div>
-          <div><label class="btn mini borde" style="cursor:pointer">${ic('imagen')} Elegir imagen<input type="file" accept="image/*" id="lg-file" hidden></label>
-          <button type="button" class="enlace peq" id="lg-quitar" style="color:var(--rojo)">Quitar</button></div></div>
-          <input type="hidden" name="${k}" value="${esc(r[k] || '')}"><div id="lg-estado" class="peq suave" style="margin-top:.3rem">PNG o JPG. Se recortan solos los márgenes blancos.</div></div>`
+      : tipo === 'logo' ? `<div class="campo" data-img="${k}"><span class="suave peq" style="font-weight:700">${l}${ayuda ? ` <span style="font-weight:400">(${ayuda})</span>` : ''}</span>
+          <div class="fila" style="gap:.8rem;margin-top:.35rem;align-items:center"><div class="lg-caja" style="width:220px;height:90px;border:1px dashed var(--borde);border-radius:10px;display:grid;place-items:center;background:#fff;padding:.4rem">${r[k] ? `<img src="${r[k]}" style="max-width:100%;max-height:100%">` : '<span class="suave peq">Sin imagen</span>'}</div>
+          <div><label class="btn mini borde" style="cursor:pointer">${ic('imagen')} Elegir imagen<input type="file" accept="image/*" class="lg-file" hidden></label>
+          <button type="button" class="enlace peq lg-quitar" style="color:var(--rojo)">Quitar</button></div></div>
+          <input type="hidden" name="${k}" value="${esc(r[k] || '')}"><div class="lg-estado peq suave" style="margin-top:.3rem">PNG o JPG. Se recortan solos los márgenes blancos.</div></div>`
       : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos (conductor/tractorista y peón)</option>${['TRACTORISTA', 'PEON AGRICOLA'].map((o) => `<option value="${o}" ${o === r[k] ? 'selected' : ''}>${nomPT(o)}</option>`).join('')}</select></label>`
       : tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false || (r[k] == null && k.startsWith('usa_')) ? 'selected' : ''}>No</option></select></label>`
         : tipo === 'cliente' ? `<label class="campo"><span>${l}</span><select name="${k}" required><option value="">Elige…</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === r[k] ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`
           : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
       <button class="btn bloque">Guardar</button></form>`);
-    if ($('#lg-file')) {
-      const f0 = $('#f-cat');
-      $('#lg-file').onchange = async (ev) => {
+    $$('#f-cat [data-img]').forEach((bl) => {
+      const k = bl.dataset.img, inp = $('#f-cat')[k], caja = bl.querySelector('.lg-caja'), est = bl.querySelector('.lg-estado');
+      bl.querySelector('.lg-file').onchange = async (ev) => {
         const file = ev.target.files[0]; if (!file) return;
-        try { const url = await procesarLogo(file); f0.logo.value = url; $('#lg-caja').innerHTML = `<img src="${url}" style="max-width:100%;max-height:100%">`; $('#lg-estado').textContent = `Listo (${Math.round(url.length / 1024)} KB). Se guardará al pulsar «Guardar».`; }
+        try { const url = await procesarLogo(file); inp.value = url; caja.innerHTML = `<img src="${url}" style="max-width:100%;max-height:100%">`; est.textContent = `Listo (${Math.round(url.length / 1024)} KB). Se guardará al pulsar «Guardar».`; }
         catch (x) { toast('No se ha podido leer la imagen', 'error'); }
       };
-      $('#lg-quitar').onclick = () => { f0.logo.value = ''; $('#lg-caja').innerHTML = '<span class="suave peq">Sin logotipo</span>'; };
-    }
+      bl.querySelector('.lg-quitar').onclick = () => { inp.value = ''; caja.innerHTML = '<span class="suave peq">Sin imagen</span>'; };
+    });
     $('#f-cat').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target; const d = {};
       def.campos.filter(([, , tipo]) => tipo !== 'info').forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
@@ -5649,8 +5683,10 @@ $('#mis-contratos').addEventListener('click', (e) => { const d = e.target.closes
 // =====================================================================
 async function comprobarDocsFirma() {
   try {
-    const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,fecha,ruta,empresa_id,creado,datos,empresas(nombre,cif,logo)')
+    const pedir = (emp) => sb.from('documentos_firma').select(`id,titulo,tipo,fecha,ruta,empresa_id,creado,datos,empresas(${emp})`)
       .eq('usuario_id', S.user.id).in('estado', ['pendiente', 'enviado']).order('creado');
+    let { data, error } = await pedir('nombre,cif,logo,sello');
+    if (error) ({ data, error } = await pedir('nombre,cif,logo')); // por si aún no existe la columna del sello
     if (error) throw error;
     S.docsFirma = data || [];
   } catch { S.docsFirma = S.docsFirma || []; } // sin cobertura: se pedirá la próxima vez
