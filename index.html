@@ -2276,7 +2276,6 @@ function nuevaRecarga(deps) {
 //  NÓMINAS
 // =====================================================================
 async function verNominas() {
-  const f = A.filtNom ||= (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return { anio: d.getFullYear(), mes: d.getMonth() + 1 }; })();
   $('#sec').innerHTML = `
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>Actualizar nóminas</h3>
@@ -2284,37 +2283,28 @@ async function verNominas() {
           y publica a cada trabajador, de todas las empresas, las nóminas que le falten o que se hayan modificado. Las que ya están publicadas y sin cambios no se tocan.</p>
         <button class="btn bloque" id="fn-actualizar">${ic('importar')} Actualizar nóminas</button>
         <div id="fn-reparto" style="margin-top:.8rem"></div></div>
-      <div class="card"><h3>Subir un documento suelto</h3>
+      <div class="card"><h3>Subir un contrato</h3>
+        <p class="suave peq" style="margin-top:0">El trabajador lo firmará en la app y después podrá descargarlo en Mis documentos.</p>
         <label class="campo"><span>Trabajador</span><select id="fn-trab">${optTrab('', false)}</select></label>
-        <label class="fila" style="margin:0 0 .7rem"><input type="checkbox" id="fn-contrato" style="width:auto;min-height:0"> <b>Es el contrato</b> <span class="suave peq">(el trabajador lo firmará en la app; si no lo marcas, es una nómina)</span></label>
-        <div id="fn-nomina-datos" class="grid2">
-          <label class="campo"><span>Año</span><input type="number" id="fn-anio" value="${f.anio}" min="2000" max="2100"></label>
-          <label class="campo"><span>Mes</span><select id="fn-mes">${[...MESES, 'Paga extra 1', 'Paga extra 2'].map((m, i) => `<option value="${i + 1}" ${i + 1 === f.mes ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>
-        <div id="fn-contrato-datos" class="oculto"><div class="grid2">
+        <div class="grid2">
           <label class="campo"><span>Descripción</span><input id="fn-doc-nombre" value="Contrato de trabajo"></label>
-          <label class="campo"><span>Fecha del contrato</span><input type="date" id="fn-doc-fecha" value="${hoyISO()}"></label></div></div>
+          <label class="campo"><span>Fecha del contrato</span><input type="date" id="fn-doc-fecha" value="${hoyISO()}"></label></div>
         <label class="campo"><span>PDF</span><input type="file" accept="application/pdf" id="fn-suelta"></label>
-        <button class="btn mini" id="fn-subir">Subir</button></div>
+        <button class="btn mini" id="fn-subir">Enviar contrato a firmar</button></div>
     </div>
     <p class="aviso verde peq">El servidor también publica solo, cada hora, lo que haya en las carpetas de los trabajadores. «Actualizar nóminas» lo hace al momento desde este ordenador.</p>
 `;
-  $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-nomina-datos').classList.toggle('oculto', e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Enviar contrato a firmar' : 'Subir nómina'; };
   $('#fn-actualizar').onclick = () => actualizarNominas();
-  $('#fn-subir').textContent = 'Subir nómina';
   $('#fn-subir').onclick = async () => {
     const uid = $('#fn-trab').value, file = $('#fn-suelta').files[0];
     if (!uid || !file) return toast('Elige trabajador y PDF', 'error');
+    const b = $('#fn-subir'); b.disabled = true;
     try {
-      if ($('#fn-contrato').checked) {
-        await enviarContratoFirma(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
-        toast('Contrato enviado: el trabajador lo firmará al abrir la app y luego podrá descargarlo. Lo ves en Documentación › Enviados para firmar.', 'ok', 7000);
-      } else {
-        f.anio = Number($('#fn-anio').value); f.mes = Number($('#fn-mes').value);
-        if (!(f.anio >= 2000 && f.anio <= 2100)) return toast('Pon un año válido', 'error');
-        await publicarNomina(uid, f, file); toast(`Nómina de ${f.mes > 12 ? 'paga extra ' + (f.mes - 12) : MESES[f.mes - 1]} ${f.anio} publicada`);
-      }
+      await enviarContratoFirma(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
+      toast('Contrato enviado: el trabajador lo firmará al abrir la app y luego podrá descargarlo. Lo ves en Documentación › Enviados para firmar.', 'ok', 7000);
       $('#fn-suelta').value = '';
     } catch (e) { toast(msgError(e), 'error'); }
+    b.disabled = false;
   };
 }
 
@@ -2392,15 +2382,6 @@ function cargarScript(src) {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src.split('/').pop() + '. ¿Hay conexión a internet?')); document.head.appendChild(s); });
 }
 
-const rutaNomina = (uid, f) => `${uid}/${A.empresaId}/${f.anio}-${String(f.mes).padStart(2, '0')}.pdf`;
-async function publicarNomina(uid, f, blob) {
-  const ruta = rutaNomina(uid, f);
-  const { error: eu } = await sb.storage.from('nominas').upload(ruta, blob, { contentType: 'application/pdf', upsert: true });
-  if (eu) throw eu;
-  const { error } = await sb.from('nominas').upsert({ usuario_id: uid, empresa_id: A.empresaId, anio: f.anio, mes: f.mes, ruta, subido: new Date().toISOString(), visto: null },
-    { onConflict: 'usuario_id,empresa_id,anio,mes' });
-  if (error) throw error;
-}
 
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
