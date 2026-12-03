@@ -1268,6 +1268,19 @@ async function imagenDesdeBlob(blob) {
 }
 
 
+
+// Incrusta en un PDF (pdf-lib) una imagen guardada como data URL: PNG, JPG o cualquier otra (WebP…), que se convierte a PNG
+async function incrustarImagen(doc, url) {
+  const bin = (u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0));
+  const tipo = (String(url).match(/^data:image\/([a-z+]+)/i) || [])[1] || '';
+  if (/png/i.test(tipo)) return doc.embedPng(bin(url));
+  if (/jpe?g/i.test(tipo)) return doc.embedJpg(bin(url));
+  const img = new Image(); img.src = url; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  return doc.embedPng(bin(c.toDataURL('image/png')));
+}
+
 // ---------- Albarán firmado: sella el PDF original con la firma del cliente ----------
 function cargarPdfLibC() {
   if (window.PDFLib) return Promise.resolve(window.PDFLib);
@@ -1441,8 +1454,7 @@ async function generarModelo145Propio(d, emp = {}) {
   texto('Fecha y firma: ____________________________', M, { size: 8.5 });
   if (emp.sello) {
     try {
-      const bin = Uint8Array.from(atob(emp.sello.split(',')[1]), (c) => c.charCodeAt(0));
-      const img = /png/.test(emp.sello.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const img = await incrustarImagen(doc, emp.sello);
       const k = Math.min(140 / img.width, 50 / img.height); pg.drawImage(img, { x: M + 200, y: y - 6, width: img.width * k, height: img.height * k });
     } catch { /* imagen no válida */ }
   }
@@ -1501,8 +1513,7 @@ async function generarModelo145(d, emp = {}, firmaPng = null) {
     }
     if (emp.sello) { // acuse de recibo: firma autorizada y sello de la empresa
       try {
-        const bin = Uint8Array.from(atob(emp.sello.split(',')[1]), (c) => c.charCodeAt(0));
-        const img = /png/.test(emp.sello.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+        const img = await incrustarImagen(doc, emp.sello);
         const k = Math.min(160 / img.width, 42 / img.height); // entre la línea de la fecha y la de «Fdo.»
         pg.drawImage(img, { x: 480 - img.width * k / 2, y: 66, width: img.width * k, height: img.height * k });
       } catch { /* imagen no válida */ }
@@ -1533,8 +1544,7 @@ async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
   } catch { /* sin logotipo */ }
   if (emp.logo) { // logotipo de la empresa a la izquierda
     try {
-      const bin = Uint8Array.from(atob(emp.logo.split(',')[1]), (c) => c.charCodeAt(0));
-      const img = /png/.test(emp.logo.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const img = await incrustarImagen(doc, emp.logo);
       const k = Math.min(46 / img.height, 110 / img.width); pg.drawImage(img, { x: M, y: y - img.height * k + 8, width: img.width * k, height: img.height * k });
     } catch { /* logo no válido */ }
   }
@@ -1581,8 +1591,7 @@ async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
   pg.drawLine({ start: { x: W - M - 200, y: y - 88 }, end: { x: W - M, y: y - 88 }, thickness: 0.6, color: rgb(0.4, 0.4, 0.4) });
   if (emp.sello) { // firma y sello de la empresa (Configuración › Empresas)
     try {
-      const bin = Uint8Array.from(atob(emp.sello.split(',')[1]), (c) => c.charCodeAt(0));
-      const img = /png/.test(emp.sello.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const img = await incrustarImagen(doc, emp.sello);
       const k = Math.min(190 / img.width, 74 / img.height);
       pg.drawImage(img, { x: W - M - 100 - img.width * k / 2, y: y - 12 - img.height * k, width: img.width * k, height: img.height * k });
     } catch { /* imagen no válida */ }
@@ -1591,9 +1600,9 @@ async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
   return out;
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_DEF, generarEntregaEpis };
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, incrustarImagen, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_DEF, generarEntregaEpis };
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, generarEntregaEpis, EPIS_DEF, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, generarEntregaEpis, EPIS_DEF, incrustarImagen, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · panel de administración
 // =====================================================================
@@ -1669,7 +1678,11 @@ async function procesarLogo(file) {
   const o = document.createElement('canvas'); o.width = Math.round(w * k); o.height = Math.round(h * k);
   o.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, o.width, o.height);
   let url = o.toDataURL('image/png');
-  if (url.length > 250000) url = o.toDataURL('image/webp', 0.9);
+  if (url.length > 250000) { // muy pesada: JPG sobre fondo blanco (vale para los PDF)
+    const j = document.createElement('canvas'); j.width = o.width; j.height = o.height;
+    const jx = j.getContext('2d'); jx.fillStyle = '#fff'; jx.fillRect(0, 0, j.width, j.height); jx.drawImage(o, 0, 0);
+    url = j.toDataURL('image/jpeg', 0.9);
+  }
   return url;
 }
 
@@ -4372,8 +4385,7 @@ async function pdfAlbaranGenerado(a) {
   let xTit = M;
   if (emp.logo) {
     try {
-      const bin = Uint8Array.from(atob(emp.logo.split(',')[1]), (c) => c.charCodeAt(0));
-      const img = /png/.test(emp.logo.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const img = await incrustarImagen(doc, emp.logo);
       const k = Math.min(56 / img.height, 120 / img.width); pg.drawImage(img, { x: M, y: y - img.height * k, width: img.width * k, height: img.height * k }); xTit = M + img.width * k + 14;
     } catch { /* logo no válido */ }
   }
