@@ -1623,6 +1623,28 @@ async function pintarSinFichar() {
       ${wa ? `<a class="btn mini wa" href="${wa}" target="_blank" rel="noopener" title="${esc(p.telefono)}">WhatsApp</a>` : '<span class="chip" title="Añade su teléfono en su ficha">sin teléfono</span>'}</div>`; }).join('')}</div>`
       : '<p class="suave" style="margin:.4rem 0 0">Todos han fichado hoy.</p>'}</div>`;
 }
+// Horas netas fichadas por trabajador y día (redondeadas a la media hora, como en Fichajes)
+async function horasNetasFichadas(desde, hasta, usuario) {
+  const fich = await todo(() => {
+    let q = sb.from('fichajes').select('usuario_id,tipo,momento').eq('empresa_id', A.empresaId)
+      .gte('momento', iniDia(desde).toISOString()).lte('momento', finDia(hasta).toISOString()).order('momento');
+    if (usuario) q = q.eq('usuario_id', usuario);
+    return q;
+  });
+  let qd = sb.from('descansos').select('usuario_id,fecha,minutos').eq('empresa_id', A.empresaId).gte('fecha', desde).lte('fecha', hasta);
+  if (usuario) qd = qd.eq('usuario_id', usuario);
+  const { data: ds } = await qd;
+  const g = {};
+  fich.forEach((x) => { (g[x.usuario_id + '|' + diaLocal(x.momento)] ||= []).push(x); });
+  const res = {};
+  Object.entries(g).forEach(([k, l]) => {
+    let ms = 0, ab = null;
+    l.forEach((x) => { if (x.tipo === 'entrada') ab = x; else if (ab) { ms += new Date(x.momento) - new Date(ab.momento); ab = null; } });
+    const desc = (ds || []).filter((d) => d.usuario_id + '|' + d.fecha === k).reduce((t, d) => t + Number(d.minutos), 0);
+    res[k] = Math.round(Math.max(0, ms - desc * 60000) / 1800000) / 2;
+  });
+  return res;
+}
 async function verFichajes() {
   const f = A.filtFich ||= { desde: hoyISO(), hasta: hoyISO(), usuario: '', revisado: '' };
   $('#sec').innerHTML = `
@@ -1858,6 +1880,20 @@ async function verPartes() {
     return q;
   });
   datos.sort((a, b) => b.fecha.localeCompare(a.fecha) || alfa(nomTrab(a.usuario_id), nomTrab(b.usuario_id))); // por día y, dentro del día, por trabajador
+  // horas netas fichadas ese día (fichajes menos descansos), para comparar con las de los partes
+  const netas = await horasNetasFichadas(f.desde, f.hasta, f.usuario);
+  const sumaPartes = {}; datos.forEach((p) => { const k = p.usuario_id + '|' + p.fecha; sumaPartes[k] = (sumaPartes[k] || 0) + Number(p.horas || 0); });
+  const vistos = new Set();
+  const celNetas = (p) => {
+    const k = p.usuario_id + '|' + p.fecha;
+    if (vistos.has(k)) return '<span class="suave peq" title="Mismo día que la fila anterior">〃</span>';
+    vistos.add(k);
+    const h = netas[k];
+    if (h == null) return '<span class="chip ambar" title="No hay fichajes de ese día">sin fichar</span>';
+    const dif = Math.abs(h - sumaPartes[k]) > 0.5;
+    return `<b>${h.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>${dif ? ` <span class="chip ambar" title="Las horas de los partes (${fmtNum(sumaPartes[k])}) no cuadran con las fichadas">≠</span>` : ''}`;
+  };
+  const totNetas = [...new Set(datos.map((p) => p.usuario_id + '|' + p.fecha))].reduce((t, k) => t + (netas[k] || 0), 0);
   const chip = { enviado: 'azul', validado: 'verde', rechazado: 'rojo' };
   const totH = datos.reduce((s, p) => s + Number(p.horas || 0), 0);
   const totD = datos.reduce((s, p) => s + Number(p.desplazamiento_min || 0), 0);
@@ -1866,18 +1902,18 @@ async function verPartes() {
   datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
 
   $('#fp-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" id="fp-todos" style="min-height:0;width:auto"></th>
-    <th>Fecha</th><th>Trabajador</th><th>Cliente / Finca</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th>Estado</th><th></th></tr></thead><tbody>
+    <th>Fecha</th><th>Trabajador</th><th>Cliente / Finca</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num" title="Horas netas fichadas ese día (fichajes menos descansos)">Horas fichadas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th>Estado</th><th></th></tr></thead><tbody>
     ${datos.map((p) => `<tr><td>${p.estado !== 'validado' ? `<input type="checkbox" class="fp-sel" value="${p.id}" style="min-height:0;width:auto">` : ''}</td>
       <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td><td>${celTrab(p.usuario_id)}</td>
       <td><b>${esc(p.clientes?.nombre)}</b><div class="peq suave">${esc(p.fincas?.nombre)}${p.fincas?.municipio ? ' · ' + esc(p.fincas.municipio) : ''}</div></td>
       <td>${esc(p.tareas?.nombre)}</td><td>${esc(p.maquinas?.nombre || '')}</td>
-      <td class="num">${fmtNum(p.horas)}</td><td class="num">${p.desplazamiento_min ? p.desplazamiento_min + '′' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
+      <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? p.desplazamiento_min + '′' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
       <td class="peq">${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}</td>
       <td><span class="chip ${chip[p.estado]}">${p.estado}</span></td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
         <button class="btn mini borde" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
-    </tbody><tfoot><tr><td colspan="6">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
+    </tbody><tfoot><tr><td colspan="6">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
     <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
     ${Object.entries(res).sort().map(([k, r]) => `<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${fmtNum(r.h)}</td><td class="num">${r.c ? fmtNum(r.c) + ' ' + esc(r.u) : ''}</td></tr>`).join('')}
