@@ -1439,6 +1439,13 @@ async function generarModelo145Propio(d, emp = {}) {
   texto('Firma del perceptor: en el recuadro «Recibido y firmado» de esta página.', M, { size: 7.5, color: GR }); y -= 22;
   texto(`Recibí (el pagador): ${emp.nombre || ''}`, M, { size: 8.5, b: true }); y -= 12;
   texto('Fecha y firma: ____________________________', M, { size: 8.5 });
+  if (emp.sello) {
+    try {
+      const bin = Uint8Array.from(atob(emp.sello.split(',')[1]), (c) => c.charCodeAt(0));
+      const img = /png/.test(emp.sello.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const k = Math.min(140 / img.width, 50 / img.height); pg.drawImage(img, { x: M + 200, y: y - 6, width: img.width * k, height: img.height * k });
+    } catch { /* imagen no válida */ }
+  }
   return doc.save();
 }
 
@@ -1480,6 +1487,7 @@ async function generarModelo145(d, emp = {}, firmaPng = null) {
     const [y, m, dd] = String(d.fecha || '').split('-');
     txt('FIRMA1_LOCALIDAD', d.localidad); txt('FIRMA1_DIA', dd ? String(Number(dd)) : ''); txt('FIRMA1_MES', m ? MESES_[Number(m) - 1] : ''); txt('FIRMA1_AÑO', y || '');
     txt('FIRMA1_FIRMANTE', d.nombre); txt('FIRMA2_ENTIDAD', [emp.nombre, emp.cif].filter(Boolean).join(' · '));
+    if (emp.sello) { txt('FIRMA2_DIA', dd ? String(Number(dd)) : ''); txt('FIRMA2_MES', m ? MESES_[Number(m) - 1] : ''); txt('FIRMA2_AÑO', y || ''); }
     // nº de descendientes con los que conviven los ascendientes (en el impreso es una casilla): se escribe el número
     const posConv = ascPag.map((a, i) => { try { const w = form.getCheckBox('CONVIVIENTE ' + String(i + 1).padStart(2, '0')).acroField.getWidgets()[0]; return a.convive_n ? { r: w.getRectangle(), n: String(a.convive_n) } : null; } catch { return null; } });
     form.updateFieldAppearances(helv);
@@ -1490,6 +1498,14 @@ async function generarModelo145(d, emp = {}, firmaPng = null) {
       const img = await doc.embedPng(Uint8Array.from(atob(firmaPng.split(',')[1]), (c) => c.charCodeAt(0)));
       const k = Math.min(165 / img.width, 30 / img.height);
       pg.drawImage(img, { x: 110 + (165 - img.width * k) / 2, y: 78, width: img.width * k, height: img.height * k });
+    }
+    if (emp.sello) { // acuse de recibo: firma autorizada y sello de la empresa
+      try {
+        const bin = Uint8Array.from(atob(emp.sello.split(',')[1]), (c) => c.charCodeAt(0));
+        const img = /png/.test(emp.sello.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+        const k = Math.min(160 / img.width, 42 / img.height); // entre la línea de la fecha y la de «Fdo.»
+        pg.drawImage(img, { x: 480 - img.width * k / 2, y: 66, width: img.width * k, height: img.height * k });
+      } catch { /* imagen no válida */ }
     }
     if (n > 0) pg.drawText(`Ejemplar ${n + 1} de ${ejemplares} (hijos o ascendientes siguientes)`, { x: 30, y: 828, size: 7, font: helv });
     const [cp] = await final.copyPages(doc, [0]); final.addPage(cp);
@@ -5888,7 +5904,8 @@ $('#f-145').addEventListener('submit', async (e) => {
   if (ef) { b.disabled = false; b.textContent = 'Firmar y enviar'; return toast(msgError(ef), 'error', 7000); }
   b.innerHTML = '<span class="cargando"></span> Guardando el documento firmado…';
   try {
-    const orig = await generarModelo145(datos, { nombre: d.empresas?.nombre, cif: d.empresas?.cif }, firmaPng);
+    try { const { data: em } = await sb.from('empresas').select('nombre,cif,logo,sello').eq('id', d.empresa_id).maybeSingle(); if (em) d.empresas = em; } catch { /* lo ya cargado */ }
+    const orig = await generarModelo145(datos, d.empresas || {}, firmaPng);
     const bytes = await sellarAlbaran(orig, { tipo: 'documento', enApp: true, sinRecuadro: !!orig.oficial, titulo: d.titulo, trabajador: datos.nombre, empresa: d.empresas?.nombre, cif: d.empresas?.cif,
       firma_img: firmaPng, firma_nombre: datos.nombre, firma_dni: datos.nif, firmado_en: rf?.firmado_en || new Date().toISOString(), firma_dispositivo: disp });
     const { error: eu } = await sb.storage.from('documentos_firma').upload(`firmas/${d.id}.pdf`, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
