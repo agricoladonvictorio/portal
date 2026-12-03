@@ -1473,9 +1473,75 @@ async function generarModelo145(d, emp = {}, firmaPng = null) {
   return out;
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145 };
+// =====================================================================
+//  ENTREGA DE EPIs (art. 17.2 Ley 31/1995 y RD 773/1997)
+//  d = { epis: [...], fecha: 'AAAA-MM-DD' } · t = { nombre, dni } · emp = { nombre, cif, logo }
+// =====================================================================
+const EPIS_DEF = ['CALZADO DE PROTECCIÓN', 'GUANTES DE PROTECCIÓN', 'GAFAS DE SEGURIDAD', 'PROTECCIÓN AUDITIVA', 'MASCARILLA ANTIPOLVO', 'CHALECO REFLECTANTE', 'CASCO DE SEGURIDAD'];
+async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
+  const { PDFDocument, StandardFonts, rgb } = await cargarPdfLibC();
+  const doc = await PDFDocument.create();
+  const fn = await doc.embedFont(StandardFonts.TimesRoman), fb = await doc.embedFont(StandardFonts.TimesRomanBold), hb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const lim = (x) => String(x ?? '').replace(/[^\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, '');
+  const W = 595.28, H = 841.89, M = 60, ANCHO = W - 2 * M;
+  const pg = doc.addPage([W, H]); let y = H - 50;
+  if (emp.logo) {
+    try {
+      const bin = Uint8Array.from(atob(emp.logo.split(',')[1]), (c) => c.charCodeAt(0));
+      const img = /png/.test(emp.logo.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const k = Math.min(46 / img.height, 110 / img.width); pg.drawImage(img, { x: M, y: y - img.height * k + 8, width: img.width * k, height: img.height * k });
+    } catch { /* logo no válido */ }
+  }
+  const der = (txt, f, size, yy) => pg.drawText(lim(txt), { x: W - M - f.widthOfTextAtSize(lim(txt), size), y: yy, size, font: f });
+  der(emp.nombre || '', hb, 9, y); if (emp.cif) der('CIF ' + emp.cif, fn, 9, y - 12);
+  y -= 58;
+  const centro = (txt, f, size) => { pg.drawText(lim(txt), { x: (W - f.widthOfTextAtSize(lim(txt), size)) / 2, y, size, font: f }); y -= size * 1.35; };
+  centro('Sistema de Gestión de la Prevención', hb, 11); y -= 10;
+  centro('MODELO DE ENTREGA DE EQUIPOS DE PROTECCIÓN INDIVIDUAL FACILITADOS', fb, 10.5);
+  centro('POR LA EMPRESA A LOS TRABAJADORES', fb, 10.5); y -= 14;
+  // párrafo con trozos en negrita: [[texto, negrita], ...]
+  const parrafo = (trozos, size = 11.5, int = 1.3) => {
+    const pal = []; trozos.forEach(([txt, b]) => lim(txt).split(/(\s+)/).filter((p) => p && !/^\s+$/.test(p)).forEach((p) => pal.push([p, b])));
+    let linea = [], ancho = 0; const sp = fn.widthOfTextAtSize(' ', size);
+    const pinta = () => { let x = M; linea.forEach(([p, b]) => { const f = b ? fb : fn; pg.drawText(p, { x, y, size, font: f }); x += f.widthOfTextAtSize(p, size) + sp; }); y -= size * int; linea = []; ancho = 0; };
+    pal.forEach(([p, b]) => { const w = (b ? fb : fn).widthOfTextAtSize(p, size); if (ancho + w > ANCHO && linea.length) pinta(); linea.push([p, b]); ancho += w + sp; });
+    if (linea.length) pinta();
+  };
+  parrafo([['D./Dña.', false], [t.nombre || '____________________________', true], ['con D.N.I.', false], [t.dni || '______________', true],
+    ['de conformidad con lo dispuesto en el artículo 17.2 de la Ley 31/95, de 8 de noviembre, de Prevención de Riesgos Laborales, y de los artículos 3 y 10 del R.D. 773/1997, de 30 de mayo, sobre disposiciones mínimas de seguridad y salud relativas a la utilización por los trabajadores de equipos de protección individual,', false],
+    ['DECLARA HABER RECIBIDO', true], ['los equipos de protección individual que se relacionan a continuación (acompañados del folleto informativo del fabricante), para la ejecución de los trabajos y tareas inherentes a su puesto, debiendo en particular:', false]]);
+  y -= 8;
+  ['1. Utilizar y cuidar correctamente los equipos de protección individual.', '2. Colocar el equipo de protección individual después de su utilización en el lugar indicado para ello.',
+    '3. Informar de inmediato a su superior jerárquico directo de cualquier defecto, anomalía o daño apreciado en el equipo de protección individual utilizado que, a su juicio, pueda entrañar una pérdida de su eficacia protectora.']
+    .forEach((x) => parrafo([[x, false]]));
+  y -= 8;
+  parrafo([['Del mismo modo informamos a dicho trabajador que el incumplimiento de dicha obligación constituye incumplimiento del contrato de trabajo, a los efectos del artículo 58 del Estatuto de los Trabajadores, y podrá dar lugar a la imposición de las sanciones que procedan.', false]]);
+  y -= 14;
+  pg.drawText('RELACIÓN DE EQUIPOS SUMINISTRADOS', { x: M, y, size: 11.5, font: fb }); y -= 16;
+  (d.epis || []).forEach((e) => { pg.drawText(lim('- ' + e).slice(0, 90), { x: M, y, size: 11.5, font: fn }); y -= 15; });
+  y -= 8;
+  const fecha = d.fecha ? d.fecha.split('-').reverse().join('/') : '';
+  if (fecha) { pg.drawText(lim(`Fecha de entrega: ${fecha}`), { x: M, y, size: 11.5, font: fn }); y -= 15; }
+  // firmas
+  y = Math.min(y - 20, 230);
+  pg.drawText('Firma Trabajador', { x: M, y, size: 10, font: fb });
+  const sx = W - M - fb.widthOfTextAtSize('Sello y/o firma de la Empresa', 10);
+  pg.drawText('Sello y/o firma de la Empresa', { x: sx, y, size: 10, font: fb });
+  if (firmaPng) {
+    const img = await doc.embedPng(Uint8Array.from(atob(firmaPng.split(',')[1]), (c) => c.charCodeAt(0)));
+    const k = Math.min(190 / img.width, 70 / img.height);
+    pg.drawImage(img, { x: M, y: y - 12 - img.height * k, width: img.width * k, height: img.height * k });
+  }
+  pg.drawLine({ start: { x: M, y: y - 88 }, end: { x: M + 200, y: y - 88 }, thickness: 0.6, color: rgb(0.4, 0.4, 0.4) });
+  pg.drawText(lim(`${t.nombre || ''}${t.dni ? ' · ' + t.dni : ''}`).slice(0, 60), { x: M, y: y - 100, size: 9, font: fn });
+  pg.drawLine({ start: { x: W - M - 200, y: y - 88 }, end: { x: W - M, y: y - 88 }, thickness: 0.6, color: rgb(0.4, 0.4, 0.4) });
+  const out = await doc.save(); out.oficial = true; // la firma ya va en su sitio
+  return out;
+}
+
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_DEF, generarEntregaEpis };
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, generarEntregaEpis, EPIS_DEF, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · panel de administración
 // =====================================================================
@@ -2730,7 +2796,7 @@ async function pintarDocsTrabajador(uid) {
   const error = rd.error || rc.error;
   if (error) { c.innerHTML = `<span style="color:var(--rojo)">${esc(msgError(error))}</span>`; return; }
   const data = rd.data, textos = rt.data || [], act = textos[0], cons = rc.data || [];
-  const tipo = { contrato: '<span class="chip azul">Contrato</span> ', modelo145: '<span class="chip morado">IRPF</span> ' };
+  const tipo = { contrato: '<span class="chip azul">Contrato</span> ', modelo145: '<span class="chip morado">IRPF</span> ', epis: '<span class="chip ambar">EPIs</span> ' };
   // protección de datos: la última firma (y si falta la versión vigente)
   const ultCons = cons[0], alDia = ultCons && act && ultCons.version === act.version;
   const filaRgpd = !act ? '' : `<tr>
@@ -3833,7 +3899,8 @@ async function guardarDocsFirmadosPendientes() {
       if (error) throw error; if (!x.firma_img) continue;
       const emp = A.empresas.find((e) => e.id === d.empresa_id) || {}, p = A.perfiles.find((y) => y.id === d.usuario_id) || {};
       if (d.tipo === 'modelo145' && !x.datos) continue;
-      const orig = d.tipo === 'modelo145' ? await generarModelo145(x.datos, emp, x.firma_img) : await (await fetch(await urlFirmada('documentos_firma', d.ruta))).arrayBuffer();
+      const orig = d.tipo === 'epis' ? await generarEntregaEpis(x.datos || {}, { nombre: x.firma_nombre || p.nombre, dni: x.firma_dni || p.dni }, emp, x.firma_img)
+        : d.tipo === 'modelo145' ? await generarModelo145(x.datos, emp, x.firma_img) : await (await fetch(await urlFirmada('documentos_firma', d.ruta))).arrayBuffer();
       delete x.datos;
       const bytes = await sellarAlbaran(orig, { ...x, sinRecuadro: !!orig.oficial, tipo: 'documento', enApp: d.firmado_en_app, esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: p.nombre_nomina || p.nombre, empresa: emp.nombre, cif: emp.cif, token: x.firma_token });
       const ruta = `${d.empresa_id}/firmados/${rutaSegura(d.titulo)}-${d.id.slice(0, 8)}-${Date.now()}.pdf`;
@@ -3853,7 +3920,7 @@ function pintarDocFirma() {
       <th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Empresa</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead><tbody>
     ${lista.map((d) => `<tr data-doc="${d.id}">
       <td style="white-space:nowrap">${fmtFechaCorta(d.creado)}</td>
-      <td>${d.tipo === 'contrato' ? '<span class="chip azul">Contrato</span> ' : d.tipo === 'modelo145' ? '<span class="chip morado">IRPF</span> ' : ''}<b>${esc(d.titulo)}</b>${d.fecha ? `<div class="peq suave">Fecha: ${fmtFecha(d.fecha + 'T12:00')}</div>` : ''}</td>
+      <td>${d.tipo === 'contrato' ? '<span class="chip azul">Contrato</span> ' : d.tipo === 'modelo145' ? '<span class="chip morado">IRPF</span> ' : d.tipo === 'epis' ? '<span class="chip ambar">EPIs</span> ' : ''}<b>${esc(d.titulo)}</b>${d.fecha ? `<div class="peq suave">Fecha: ${fmtFecha(d.fecha + 'T12:00')}</div>` : ''}</td>
       <td>${celTrab(d.usuario_id)}</td><td class="peq">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td><div class="estados-alb">${ESTADOS_DOC.map(([k, t, c]) => `<label class="est-alb ${c} ${d.estado === k ? 'activo' : ''}"><input type="radio" name="estd-${d.id}" value="${k}" data-estado ${d.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
         ${d.estado === 'firmado' && d.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(d.firma_nombre || '')}</b> el ${fmtFechaHora(d.firmado_en)}${d.firmado_en_app ? ' (en la app)' : ''}</div>` : ''}
@@ -3861,7 +3928,7 @@ function pintarDocFirma() {
         ${['enviado', 'pendiente'].includes(d.estado) ? `<div class="peq suave" style="margin-top:.25rem">Le saldrá para ${d.tipo === 'modelo145' ? 'rellenar y firmar' : 'firmar'} al abrir la app</div>` : ''}</td>
       <td class="peq">${d.enviado ? fmtFechaHora(d.enviado) : '<span class="suave">—</span>'}</td>
       <td style="white-space:nowrap">
-        ${d.tipo === 'modelo145' ? '' : `<button type="button" class="btn mini borde" data-doc-ver title="Ver el documento original">${ic('ojo')}</button>
+        ${['modelo145', 'epis'].includes(d.tipo) ? '' : `<button type="button" class="btn mini borde" data-doc-ver title="Ver el documento original">${ic('ojo')}</button>
         <button type="button" class="btn mini wa" data-doc-wa title="Enviar al trabajador por WhatsApp para que lo firme">WhatsApp</button>`}
         ${d.ruta_firmado ? '<button type="button" class="btn mini sec" data-doc-verfirm title="Ver el documento firmado">' + ic('firma') + '</button>' : ''}
         ${d.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el documento firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-doc-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
@@ -3921,7 +3988,13 @@ async function nuevoDocFirma(opc = {}) {
       <div class="seg-docf" style="display:flex;gap:.4rem;margin:.35rem 0 .6rem">
         <label class="chip ${pls.length ? 'azul' : ''}" style="cursor:pointer"><input type="radio" name="origen" value="plantilla" ${pls.length ? 'checked' : 'disabled'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Una plantilla guardada (${pls.length})</label>
         <label class="chip ${pls.length ? '' : 'azul'}" style="cursor:pointer"><input type="radio" name="origen" value="pdf" ${pls.length ? '' : 'checked'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Subir un PDF</label>
-        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="m145" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Modelo 145 (IRPF)</label></div>
+        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="m145" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Modelo 145 (IRPF)</label>
+        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="epis" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Entrega de EPIs</label></div>
+      <div id="df-o-epis" hidden>
+        <p class="peq suave" style="margin:.2rem 0 .4rem">Marca los equipos que se entregan. El documento se genera con el nombre y el DNI de cada trabajador y lo firma en la app.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.35rem">${EPIS_DEF.map((e) => `<label class="chipsel"><input type="checkbox" name="epi" value="${esc(e)}" checked>${esc(e.charAt(0) + e.slice(1).toLowerCase())}</label>`).join('')}</div>
+        <div class="grid2" style="margin-top:.5rem"><label class="campo"><span>Otros equipos (separados por comas)</span><input id="df-epis-otros" placeholder="Ej.: Ropa de agua, arnés"></label>
+          <label class="campo"><span>Fecha de entrega</span><input type="date" id="df-epis-fecha" value="${hoyISO()}"></label></div></div>
       <div id="df-o-m145" hidden><p class="peq suave" style="margin:.2rem 0 0">El trabajador <b>rellena en la app</b> sus datos para la retención de IRPF (situación familiar, hijos, discapacidad…) y lo firma. Se guarda el PDF del modelo 145 firmado.</p></div>
       <div id="df-o-plantilla" ${pls.length ? '' : 'hidden'}><select id="df-plantilla" name="plantilla_id"><option value="">Elige la plantilla…</option>${pls.map((x) => `<option value="${x.id}">${esc(x.titulo)}</option>`).join('')}</select></div>
       <div id="df-o-pdf" ${pls.length ? 'hidden' : ''}>
@@ -3946,10 +4019,11 @@ async function nuevoDocFirma(opc = {}) {
   cuenta();
   $('#df-lista').onchange = cuenta;
   f0.querySelectorAll('[name=origen]').forEach((rb) => { rb.onchange = () => {
-    const pl = f0.origen.value === 'plantilla', m145 = f0.origen.value === 'm145';
-    $('#df-o-plantilla').hidden = !pl; $('#df-o-pdf').hidden = pl || m145; $('#df-o-m145').hidden = !m145;
+    const pl = f0.origen.value === 'plantilla', m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis';
+    $('#df-o-plantilla').hidden = !pl; $('#df-o-pdf').hidden = pl || m145 || epis; $('#df-o-m145').hidden = !m145; $('#df-o-epis').hidden = !epis;
     if (m145) f0.titulo.value = 'Modelo 145 · Comunicación de datos al pagador';
-    else if (f0.titulo.value.startsWith('Modelo 145')) f0.titulo.value = '';
+    else if (epis) f0.titulo.value = 'Entrega de EPIs';
+    else if (/^(Modelo 145|Entrega de EPIs$)/.test(f0.titulo.value)) f0.titulo.value = '';
     f0.querySelectorAll('.seg-docf .chip').forEach((c) => c.classList.toggle('azul', c.querySelector('input').checked));
   }; });
   $('#df-plantilla').onchange = (e) => { const p = pls.find((x) => x.id === e.target.value); if (p) f0.titulo.value = p.titulo; };
@@ -3963,11 +4037,13 @@ async function nuevoDocFirma(opc = {}) {
   };
   f0.onsubmit = async (e) => {
     e.preventDefault();
-    const m145 = f0.origen.value === 'm145';
+    const m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis';
+    const listaEpis = epis ? [...$$('#df-o-epis [name=epi]:checked').map((c) => c.value), ...$('#df-epis-otros').value.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean)] : [];
+    if (epis && !listaEpis.length) return toast('Marca al menos un equipo', 'error');
     const deP = f0.origen.value === 'plantilla', file = $('#df-pdf').files[0], ids = sel(), titulo = f0.titulo.value.trim();
     const pl = deP ? pls.find((x) => x.id === $('#df-plantilla').value) : null;
     if (deP && !pl) return toast('Elige la plantilla', 'error');
-    if (!deP && !m145) {
+    if (!deP && !m145 && !epis) {
       if (!file) return toast('Elige el PDF del documento', 'error');
       if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('El documento debe ser un PDF', 'error');
       if (file.size > 15 * 1048576) return toast('El PDF supera 15 MB', 'error');
@@ -3976,8 +4052,8 @@ async function nuevoDocFirma(opc = {}) {
     const b = $('#df-guardar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span> Enviando…';
     let rutaNueva = null;
     try {
-      let ruta = m145 ? 'modelo145' : pl?.ruta, nombreArch = m145 ? null : pl?.nombre_archivo;
-      if (!deP && !m145) {
+      let ruta = m145 ? 'modelo145' : epis ? 'epis' : pl?.ruta, nombreArch = m145 || epis ? null : pl?.nombre_archivo;
+      if (!deP && !m145 && !epis) {
         const guardarPl = $('#df-guardar-pl').checked;
         ruta = rutaNueva = `${guardarPl ? 'plantillas' : A.empresaId + '/originales'}/${Date.now()}-${rutaSegura(titulo)}.pdf`; nombreArch = file.name;
         const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
@@ -3986,7 +4062,8 @@ async function nuevoDocFirma(opc = {}) {
       }
       // cada firma va a nombre de la empresa del trabajador (la seleccionada arriba si trabaja en las dos)
       const empDe = (u) => { const es = empresasDe(u); return es.includes(A.empresaId) ? A.empresaId : es[0] || A.empresaId; };
-      const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: m145 ? 'modelo145' : 'documento' })));
+      const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: m145 ? 'modelo145' : epis ? 'epis' : 'documento',
+        ...(epis ? { datos: { epis: listaEpis, fecha: $('#df-epis-fecha').value || hoyISO() } } : {}) })));
       if (error) throw error;
       cerrar(); toast(ids.length === 1 ? 'Enviado: lo firmará al abrir la app' : `Enviado a ${ids.length} trabajadores: lo firmarán al abrir la app`, 'ok', 6000);
       A.filtDoc = { estado: '', usuario: '', buscar: '' };
@@ -4625,7 +4702,7 @@ function correoAlbaran(a) {
   };
 }
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, generarModelo145, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, generarModelo145, generarEntregaEpis, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -5544,7 +5621,7 @@ $('#mis-contratos').addEventListener('click', (e) => { const d = e.target.closes
 // =====================================================================
 async function comprobarDocsFirma() {
   try {
-    const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,fecha,ruta,empresa_id,creado,empresas(nombre,cif)')
+    const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,fecha,ruta,empresa_id,creado,datos,empresas(nombre,cif,logo)')
       .eq('usuario_id', S.user.id).in('estado', ['pendiente', 'enviado']).order('creado');
     if (error) throw error;
     S.docsFirma = data || [];
@@ -5559,7 +5636,10 @@ async function abrirDocFirma(d) {
   $('#dfm-titulo').textContent = contrato ? 'Contrato para firmar' : 'Documento para firmar';
   $('#dfm-sub').innerHTML = `<b>${esc(d.titulo)}</b>${d.fecha ? ' · ' + fmtFecha(d.fecha + 'T12:00') : ''} · ${esc(d.empresas?.nombre || '')}<br>`
     + `${contrato ? 'La empresa te ha enviado tu contrato. Léelo y fírmalo; después podrás descargarlo en «Mis documentos».' : 'La oficina te ha enviado este documento. Léelo y fírmalo.'}${n > 1 ? ` <span class="chip">${n} pendientes</span>` : ''}`;
-  $('#dfm-check').innerHTML = contrato ? 'He leído el contrato y <b>lo firmo</b>.' : 'He recibido y leído el documento y <b>lo firmo</b>.';
+  const epis = d.tipo === 'epis';
+  if (epis) $('#dfm-titulo').textContent = 'Entrega de EPIs';
+  if (epis) $('#dfm-sub').innerHTML = `${esc(d.empresas?.nombre || '')} te entrega estos equipos de protección. Léelo y fírmalo para confirmar que los has recibido.${n > 1 ? ` <span class="chip">${n} pendientes</span>` : ''}`;
+  $('#dfm-check').innerHTML = contrato ? 'He leído el contrato y <b>lo firmo</b>.' : epis ? 'He recibido los equipos de protección indicados y <b>lo firmo</b>.' : 'He recibido y leído el documento y <b>lo firmo</b>.';
   f.nombre.value = S.perfil?.nombre_nomina || S.perfil?.nombre || '';
   f.dni.value = S.perfil?.dni || '';
   $('#dfm-luego').classList.toggle('oculto', navigator.onLine);
@@ -5567,6 +5647,10 @@ async function abrirDocFirma(d) {
   DFM = { d, pad: padFirma($('#dfm-firma')), url: null };
   abrirModal('m-docfirma');
   try {
+    if (epis) { // el documento se genera aquí con sus datos
+      DFM.url = URL.createObjectURL(new Blob([await generarEntregaEpis(d.datos || {}, { nombre: f.nombre.value, dni: f.dni.value }, d.empresas || {})], { type: 'application/pdf' }));
+      pintarPdfFirma(DFM.url, $('#dfm-pdf')); return;
+    }
     const { data, error } = await sb.storage.from('documentos_firma').createSignedUrl(d.ruta, 3600);
     if (error) throw error;
     DFM.url = data.signedUrl;
@@ -5598,8 +5682,8 @@ $('#f-docfirma').addEventListener('submit', async (e) => {
   if (ef) { b.disabled = false; b.textContent = 'Firmar'; return toast(msgError(ef), 'error', 7000); }
   b.innerHTML = '<span class="cargando"></span> Guardando el documento firmado…';
   try {
-    const orig = await (await fetch(DFM.url)).arrayBuffer();
-    const bytes = await sellarAlbaran(orig, { tipo: 'documento', enApp: true, esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: nombre, empresa: d.empresas?.nombre, cif: d.empresas?.cif,
+    const orig = d.tipo === 'epis' ? await generarEntregaEpis(d.datos || {}, { nombre, dni }, d.empresas || {}, firmaPng) : await (await fetch(DFM.url)).arrayBuffer();
+    const bytes = await sellarAlbaran(orig, { tipo: 'documento', enApp: true, sinRecuadro: d.tipo === 'epis', esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: nombre, empresa: d.empresas?.nombre, cif: d.empresas?.cif,
       firma_img: firmaPng, firma_nombre: nombre, firma_dni: dni, firmado_en: rf?.firmado_en || new Date().toISOString(), firma_dispositivo: disp });
     const { error: eu } = await sb.storage.from('documentos_firma').upload(`firmas/${d.id}.pdf`, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
     if (eu) throw eu;
@@ -5729,7 +5813,7 @@ $('#f-145').addEventListener('submit', async (e) => {
 async function pintarFirmados() {
   const c = $('#mis-firmados'); if (!c || !S.user) return;
   const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,firmado_en,ruta_firmado,empresas(nombre)')
-    .eq('usuario_id', S.user.id).eq('estado', 'firmado').not('ruta_firmado', 'is', null).in('tipo', ['documento', 'modelo145']).order('firmado_en', { ascending: false });
+    .eq('usuario_id', S.user.id).eq('estado', 'firmado').not('ruta_firmado', 'is', null).in('tipo', ['documento', 'modelo145', 'epis']).order('firmado_en', { ascending: false });
   if (error || !data?.length) { c.innerHTML = ''; return; }
   c.innerHTML = `<h3 style="margin:.2rem 0 .5rem">Documentos firmados</h3><div class="lista" style="margin-bottom:.9rem">${data.map((d) => `
     <div class="item" role="button" data-firmado="${esc(d.ruta_firmado)}" data-nombre="${esc(d.titulo)}" style="cursor:pointer">
