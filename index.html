@@ -2718,6 +2718,25 @@ function cargarPdfLib() {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = rej; document.head.appendChild(s); });
 }
 
+// Documentos firmados por el trabajador (contratos, modelo 145, EPIs…): en su ficha
+async function pintarDocsTrabajador(uid) {
+  const c = $('#ft-docs'); if (!c) return;
+  const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,fecha,empresa_id,firmado_en,firmado_en_app,ruta_firmado')
+    .eq('usuario_id', uid).eq('estado', 'firmado').order('firmado_en', { ascending: false, nullsFirst: false });
+  if (!$('#ft-docs')) return;
+  if (error) { c.innerHTML = `<span style="color:var(--rojo)">${esc(msgError(error))}</span>`; return; }
+  if (!data.length) { c.textContent = 'Todavía no ha firmado ningún documento.'; return; }
+  const tipo = { contrato: '<span class="chip azul">Contrato</span> ', modelo145: '<span class="chip morado">IRPF</span> ' };
+  c.classList.remove('suave');
+  c.innerHTML = `<div class="tc"><table class="t" style="margin:0"><tbody>${data.map((d) => `<tr>
+      <td>${tipo[d.tipo] || ''}<b>${esc(d.titulo)}</b>${d.fecha ? ` <span class="suave">· ${fmtFecha(d.fecha + 'T12:00')}</span>` : ''}</td>
+      <td class="suave" style="white-space:nowrap">${esc(nomEmpCorto(d.empresa_id))}</td>
+      <td class="suave" style="white-space:nowrap">${d.firmado_en ? 'Firmado el ' + fmtFechaCorta(d.firmado_en) + (d.firmado_en_app ? ' (app)' : '') : 'Firmado'}</td>
+      <td style="text-align:right">${d.ruta_firmado ? `<button type="button" class="btn mini borde" data-ftdoc="${esc(d.ruta_firmado)}">${ic('ojo')} Ver</button>` : '<span class="suave">generando PDF…</span>'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  c.onclick = (e) => { const b = e.target.closest('[data-ftdoc]'); if (b) abrirArchivo('documentos_firma', b.dataset.ftdoc); };
+}
+
 // =====================================================================
 //  TRABAJADORES
 // =====================================================================
@@ -2927,6 +2946,8 @@ function fichaTrabajador(p) {
             return `<label class="chipsel" data-q="${esc(norm((x.nombre || '') + ' ' + (x.dni || '')))}"><input type="checkbox" name="acargo" value="${x.id}" ${p && x.encargado_id === p.id ? 'checked' : ''}>${esc(x.nombre || '—')}${x.dni ? ` <span class="suave peq">${esc(x.dni)}</span>` : ''}${otro ? ` <span class="chip peq" title="Ahora lo valida ${esc(otro.nombre)}">${esc(otro.nombre)}</span>` : ''}</label>`; }).join('')}</div>
         </div>
 
+        ${p ? '<h3 class="bloque-tit">Documentos firmados</h3><div id="ft-docs" class="peq suave">Cargando…</div>' : ''}
+
         <h3 class="bloque-tit">Información personal</h3>
         <div class="tc c2">
           ${celda('ID Nacional', `<input name="dni" value="${esc(p?.dni || '')}" placeholder="12345678Z / X1234567L" style="text-transform:uppercase">`)}
@@ -2958,6 +2979,7 @@ function fichaTrabajador(p) {
   };
   f.cred.onchange = () => { pintarCred(); if (f.cred.value === 'si' && !tieneCuenta && !claveManual) f.password.value = claveDefecto(f.email.value); };
   pintarCred();
+  if (p) pintarDocsTrabajador(p.id);
   const pintarAcargo = () => {
     $('#ft-acargo').classList.toggle('oculto', f.rol_cuadrilla.value !== 'supervisor');
     const n = $$('input[name=acargo]:checked', f).length; $('#ft-acargo-n').textContent = n ? `(${n})` : '';
@@ -3777,7 +3799,7 @@ async function verDocFirma() {
   const f = A.filtDoc ||= { estado: '', usuario: '', buscar: '' };
   $('#sec').innerHTML = `
     <div class="filtros">
-      <label>Estado<select id="fd-est"><option value="">Todos</option>${ESTADOS_DOC.map(([k, t]) => `<option value="${k}" ${k === f.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Estado<select id="fd-est"><option value="">Todos</option>${ESTADOS_DOC.filter(([k]) => k !== 'firmado').map(([k, t]) => `<option value="${k}" ${k === f.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>Trabajador<select id="fd-usu">${optTrabTodos(f.usuario)}</select></label>
       <label>Documento<input id="fd-buscar" value="${esc(f.buscar)}" placeholder="Buscar…" style="max-width:170px"></label>
       <button class="btn mini" id="fd-ver">Consultar</button><span class="crecer"></span>
@@ -3796,9 +3818,11 @@ async function verDocFirma() {
   let lista = data || [];
   if (f.buscar) lista = lista.filter((d) => norm(d.titulo).includes(norm(f.buscar)));
   const cuenta = Object.fromEntries(ESTADOS_DOC.map(([k]) => [k, lista.filter((d) => d.estado === k).length]));
+  if (f.estado === 'firmado') f.estado = '';
   if (f.estado) lista = lista.filter((d) => d.estado === f.estado);
-  A.docsFirma = lista;
-  $('#fd-cuenta').innerHTML = `<div class="fila" style="gap:.4rem;flex-wrap:wrap;margin:.2rem 0 .8rem">${ESTADOS_DOC.map(([k, t, c]) => `<span class="chip ${c}">${t}: <b>${cuenta[k]}</b></span>`).join('')}</div>`;
+  A.docsFirma = lista; // los firmados no se pintan: están en la ficha de cada trabajador (aquí solo para generar su PDF si falta)
+  $('#fd-cuenta').innerHTML = `<div class="fila" style="gap:.4rem;flex-wrap:wrap;margin:.2rem 0 .8rem">${ESTADOS_DOC.filter(([k]) => k !== 'firmado').map(([k, t, c]) => `<span class="chip ${c}">${t}: <b>${cuenta[k]}</b></span>`).join('')}
+    <span class="chip verde" title="Los documentos firmados se guardan en la ficha de cada trabajador (Configuración › Trabajadores)">Firmados: <b>${cuenta.firmado}</b> · en la ficha de cada trabajador</span></div>`;
   pintarDocFirma();
   guardarDocsFirmadosPendientes();
   clearInterval(A.timerDoc);
@@ -3837,7 +3861,7 @@ async function guardarDocsFirmadosPendientes() {
 }
 
 function pintarDocFirma() {
-  const lista = A.docsFirma;
+  const lista = A.docsFirma.filter((d) => d.estado !== 'firmado');
   $('#fd-res').innerHTML = lista.length ? `<div class="scroll"><table class="t" id="fd-tabla"><thead><tr>
       <th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Empresa</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead><tbody>
     ${lista.map((d) => `<tr data-doc="${d.id}">
@@ -3856,7 +3880,7 @@ function pintarDocFirma() {
         ${d.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el documento firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-doc-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
         <button type="button" class="btn mini borde" data-doc-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`).join('')}
     </tbody></table></div>`
-    : '<div class="vacio">No hay documentos con estos filtros. Pulsa «Enviar documento para firmar» para añadir uno.</div>';
+    : '<div class="vacio">No hay documentos pendientes con estos filtros. Los firmados están en la ficha de cada trabajador (Configuración › Trabajadores).</div>';
   const tab = $('#fd-tabla'); if (!tab) return;
   const de = (e) => A.docsFirma.find((x) => x.id === e.target.closest('[data-doc]')?.dataset.doc);
   tab.onchange = async (e) => {
@@ -3865,7 +3889,7 @@ function pintarDocFirma() {
       const estado = e.target.value;
       const { error } = await sb.from('documentos_firma').update({ estado }).eq('id', d.id);
       if (error) { toast(msgError(error), 'error'); return pintarDocFirma(); }
-      d.estado = estado; toast(`${d.titulo}: ${ESTADOS_DOC.find((x) => x[0] === estado)[1].toLowerCase()}`); pintarDocFirma();
+      d.estado = estado; toast(estado === 'firmado' ? `${d.titulo}: firmado. Lo tienes en la ficha de ${nomTrab(d.usuario_id)}.` : `${d.titulo}: ${ESTADOS_DOC.find((x) => x[0] === estado)[1].toLowerCase()}`); pintarDocFirma();
     }
     if (e.target.matches('[data-doc-subir]')) {
       const file = e.target.files[0]; if (!file) return;
@@ -3876,7 +3900,7 @@ function pintarDocFirma() {
       if (eu) return toast(msgError(eu), 'error', 6000);
       const { error } = await sb.from('documentos_firma').update({ ruta_firmado: ruta, estado: 'firmado' }).eq('id', d.id);
       if (error) return toast(msgError(error), 'error', 6000);
-      Object.assign(d, { ruta_firmado: ruta, estado: 'firmado' }); toast('Documento firmado guardado'); pintarDocFirma();
+      Object.assign(d, { ruta_firmado: ruta, estado: 'firmado' }); toast(`Documento firmado guardado en la ficha de ${nomTrab(d.usuario_id)}`); pintarDocFirma();
     }
   };
   tab.onclick = async (e) => {
