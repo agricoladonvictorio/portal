@@ -1393,7 +1393,8 @@ function cbxPreparar(sel) {
   new MutationObserver(() => cbxRefrescar(sel)).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   sel.addEventListener('change', () => cbxRefrescar(sel));
   inp.addEventListener('focus', () => { inp.select(); cbxAbrir(inp, ''); });
-  inp.addEventListener('input', () => cbxAbrir(inp, inp.value));
+  const enFiltros = !!sel.closest('#sec .filtros');
+  inp.addEventListener('input', () => { cbxAbrir(inp, inp.value); if (enFiltros) filtrarFilasSec(inp.value); });
   inp.addEventListener('keydown', (e) => {
     if (!cbxLista || cbxActivo !== inp) { if (e.key === 'ArrowDown') cbxAbrir(inp, ''); return; }
     const its = [...cbxLista.querySelectorAll('.cbx-op')], i = its.findIndex((x) => x.classList.contains('sel'));
@@ -1404,7 +1405,16 @@ function cbxPreparar(sel) {
     else if (e.key === 'Escape') { cbxCerrar(); inp.value = cbxTextoSel(sel); inp.blur(); }
     else if (e.key === 'Tab') { const x = its[i]; if (x && inp.value) cbxElegir(inp, x.dataset.v); else cbxCerrar(); }
   });
-  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) { if (cbxActivo === inp) cbxCerrar(); inp.value = cbxTextoSel(sel); } }, 150));
+  inp.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement === inp) return;
+    if (cbxActivo === inp) cbxCerrar();
+    if (enFiltros) {
+      // en los filtros se deja lo escrito: la tabla queda filtrada por ese texto
+      if (!inp.value.trim()) { filtrarFilasSec(''); if (_descSel.get.call(sel)) { _descSel.set.call(sel, ''); sel.dispatchEvent(new Event('change', { bubbles: true })); } inp.value = cbxTextoSel(sel); }
+      return;
+    }
+    inp.value = cbxTextoSel(sel);
+  }, 150));
   cbxRefrescar(sel);
 }
 // minúsculas y sin tildes, letra a letra (misma longitud, para poder resaltar)
@@ -1428,6 +1438,17 @@ function cbxAbrir(inp, q) {
   cbxLista.classList.add('abierta');
   cbxLista.querySelector('.cbx-op.sel')?.scrollIntoView({ block: 'nearest' });
 }
+// Búsqueda al escribir en los filtros: oculta las filas de las tablas de la pantalla que no coinciden
+function filtrarFilasSec(q) {
+  const ps = cbxPlano(q).split(/[\s,.;]+/).filter(Boolean);
+  $$('#sec table.t > tbody > tr').forEach((tr) => {
+    tr.style.display = !ps.length || ps.every((p) => cbxPlano(tr.textContent).includes(p)) ? '' : 'none';
+  });
+}
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.matches?.('#sec .filtros input:not(.cbx-in):not([type=date]):not([type=number]):not([type=checkbox]):not([type=file])')) filtrarFilasSec(t.value);
+});
 function cbxCerrar() { cbxLista?.classList.remove('abierta'); cbxActivo = null; }
 function cbxElegir(inp, v) {
   const sel = inp._sel, antes = _descSel.get.call(sel);
