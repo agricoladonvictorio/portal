@@ -2286,9 +2286,11 @@ async function verNominas() {
       <button class="btn mini sec" id="fn-zip">${ic('importar')} Descargar todas las nóminas del mes (ZIP)</button>
     </div>
     <div class="grid2" style="align-items:start">
-      <div class="card"><h3>Repartir el PDF conjunto del mes</h3>
-        <p class="suave peq">Sube el PDF con todas las nóminas. Se lee cada página, se reconoce al trabajador por su <b>DNI</b> o por su <b>nombre tal como aparece en la nómina</b> (ej. «KHADI, BRAHIM») y se genera un PDF individual para cada uno.</p>
-        <input type="file" accept="application/pdf" id="fn-pdf"><div id="fn-reparto" style="margin-top:.8rem"></div></div>
+      <div class="card"><h3>Actualizar nóminas</h3>
+        <p class="suave peq">Lee la carpeta <b>TRABAJADORES</b> de la unidad V: (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO › <b>Nomina_AAAA-MM.pdf</b>)
+          y publica a cada trabajador, de todas las empresas, las nóminas que le falten o que se hayan modificado. Las que ya están publicadas y sin cambios no se tocan.</p>
+        <button class="btn bloque" id="fn-actualizar">${ic('importar')} Actualizar nóminas</button>
+        <div id="fn-reparto" style="margin-top:.8rem"></div></div>
       <div class="card"><h3>Subir un documento suelto</h3>
         <label class="campo"><span>Trabajador</span><select id="fn-trab">${optTrab('', false)}</select></label>
         <label class="fila" style="margin:0 0 .7rem"><input type="checkbox" id="fn-contrato" style="width:auto;min-height:0"> <b>Es el contrato</b> <span class="suave peq">(el trabajador lo firmará en la app; si no lo marcas, es la nómina del mes elegido arriba)</span></label>
@@ -2298,13 +2300,12 @@ async function verNominas() {
         <label class="campo"><span>PDF</span><input type="file" accept="application/pdf" id="fn-suelta"></label>
         <button class="btn mini" id="fn-subir">Subir</button></div>
     </div>
-    <p class="aviso verde peq">Las nóminas se publican solas el <b>día 10 de cada mes</b> desde la carpeta de cada trabajador del servidor
-      (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO). Lo de esta pantalla es para subir algo a mano.</p>
+    <p class="aviso verde peq">El servidor también publica solo, cada hora, lo que haya en las carpetas de los trabajadores. «Actualizar nóminas» lo hace al momento desde este ordenador.</p>
 `;
   $('#fn-contrato').onchange = (e) => { $('#fn-contrato-datos').classList.toggle('oculto', !e.target.checked); $('#fn-subir').textContent = e.target.checked ? 'Enviar contrato a firmar' : 'Subir nómina'; };
   $('#fn-zip').onclick = () => descargarZipNominas(f);
   $('#fn-ver').onclick = () => { f.anio = Number($('#fn-anio').value); f.mes = Number($('#fn-mes').value); verNominas(); };
-  $('#fn-pdf').onchange = (e) => e.target.files[0] && prepararReparto(e.target.files[0], f);
+  $('#fn-actualizar').onclick = () => actualizarNominas();
   $('#fn-subir').textContent = 'Subir nómina';
   $('#fn-subir').onclick = async () => {
     const uid = $('#fn-trab').value, file = $('#fn-suelta').files[0];
@@ -2437,53 +2438,118 @@ async function cargarPdfjs() {
   pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs';
   return pdfjs;
 }
-async function prepararReparto(file, f) {
-  const cont = $('#fn-reparto'); cont.innerHTML = '<span class="cargando"></span> Leyendo PDF…';
-  const pdfjs = await cargarPdfjs();
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
-  const trab = trabajadoresEmpresa().map((p) => ({ ...p, n: norm(p.nombre_nomina || (String(p.nombre).includes(',') ? p.nombre : '')), d: normDni(p.dni) }));
-  const paginas = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const tc = await (await doc.getPage(i)).getTextContent();
-    const texto = tc.items.map((x) => x.str).join(' ');
-    const tn = ` ${norm(texto)} `, td = normDni(texto);
-    const cand = trab.filter((p) => (p.n && tn.includes(` ${p.n} `)) || (p.d && p.d.length >= 8 && td.includes(p.d)));
-    paginas.push({ i, uid: cand.length === 1 ? cand[0].id : '', varios: cand.length > 1 });
+// ---------- Actualizar nóminas desde la carpeta TRABAJADORES (unidad V:) ----------
+// Mismas reglas que el publicador del servidor (servidor/publicar-nominas.py):
+// carpeta = «APELLIDOS, NOMBRE» del trabajador · subcarpeta = empresa · NOMINAS/**/Nomina_AAAA-MM.pdf (13 y 14 = pagas extra)
+const RE_NOMINA = /^nomina[ _-](\d{4})[ _-](\d{1,2})\.pdf$/i;
+const normEmpresa = (s) => norm(s).split(' ').filter((w) => !['S', 'L', 'SL', 'SLU', 'SA', 'U', 'A', 'SAT', 'CB'].includes(w)).map((w) => (['AGRICOLA', 'AGRIC'].includes(w) ? 'AGR' : w)).join(' ');
+function idbCarpeta(op, valor) {
+  return new Promise((ok) => {
+    try {
+      const q = indexedDB.open('portal_admin', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('kv');
+      q.onsuccess = () => { try { const tx = q.result.transaction('kv', op ? 'readwrite' : 'readonly'), st = tx.objectStore('kv');
+        const r = op ? st.put(valor, 'carpeta_trabajadores') : st.get('carpeta_trabajadores'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } };
+      q.onerror = () => ok(null);
+    } catch { ok(null); }
+  });
+}
+async function carpetaTrabajadores(elegirOtra) {
+  let h = elegirOtra ? null : await idbCarpeta();
+  if (h) {
+    try { if ((await h.queryPermission({ mode: 'read' })) !== 'granted' && (await h.requestPermission({ mode: 'read' })) !== 'granted') h = null; } catch { h = null; }
   }
-  const sinNombre = trab.filter((p) => !p.n && !p.d);
-  const opts = (sel) => `<option value="">— Sin asignar (no se publica) —</option>` + trab.map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
-  const asignadas = paginas.filter((p) => p.uid).length;
-  cont.innerHTML = `
-    <div class="aviso ${asignadas === paginas.length ? 'verde' : ''}">${doc.numPages} páginas · ${asignadas} reconocidas automáticamente. Revisa las que estén sin asignar.</div>
-    ${sinNombre.length ? `<div class="aviso">Sin DNI ni «Apellidos, Nombre» con coma en su ficha: ${sinNombre.map((p) => esc(p.nombre)).join(', ')}. Complétalo en Trabajadores para que se reconozcan.</div>` : ''}
-    <div style="max-height:320px;overflow:auto"><table class="t"><thead><tr><th>Pág.</th><th>Trabajador</th></tr></thead><tbody>
-    ${paginas.map((p) => `<tr><td>${p.i}${p.varios ? ' <span class="chip ambar">varios</span>' : ''}</td><td><select data-pag="${p.i}" style="min-height:34px;padding:.2rem .4rem">${opts(p.uid)}</select></td></tr>`).join('')}
-    </tbody></table></div>
-    <button class="btn bloque" id="fn-publicar" style="margin-top:.8rem">Publicar nóminas de ${MESES[f.mes - 1]} ${f.anio}</button>
-    <div class="prog oculto" id="fn-prog" style="margin-top:.6rem"><i></i></div>`;
-  $('#fn-publicar').onclick = async () => {
-    const asign = {};
-    $$('[data-pag]').forEach((s) => { if (s.value) (asign[s.value] ||= []).push(Number(s.dataset.pag) - 1); });
-    const uids = Object.keys(asign);
-    if (!uids.length) return toast('No hay páginas asignadas', 'error');
-    const ya = (await sb.from('nominas').select('usuario_id').eq('empresa_id', A.empresaId).eq('anio', f.anio).eq('mes', f.mes)).data || [];
-    if (ya.some((n) => asign[n.usuario_id]) && !confirm('Algunos trabajadores ya tienen nómina de este mes. ¿Sustituirlas?')) return;
-    const { PDFDocument } = window.PDFLib || await cargarPdfLib();
-    const origen = await PDFDocument.load(bytes);
-    $('#fn-publicar').disabled = true; $('#fn-prog').classList.remove('oculto');
-    let hechos = 0; const fallos = [];
-    for (const uid of uids) {
-      try {
-        const nuevo = await PDFDocument.create();
-        (await nuevo.copyPages(origen, asign[uid])).forEach((pg) => nuevo.addPage(pg));
-        await publicarNomina(uid, f, new Blob([await nuevo.save()], { type: 'application/pdf' }));
-      } catch (e) { fallos.push(`${nomTrab(uid)}: ${msgError(e)}`); }
-      hechos++; $('#fn-prog i').style.width = `${(hechos / uids.length) * 100}%`;
+  if (!h) {
+    h = await window.showDirectoryPicker({ id: 'trabajadores', mode: 'read' });
+    // si eligen la carpeta de arriba, se baja a TRABAJADORES
+    for await (const [n, x] of h.entries()) if (x.kind === 'directory' && norm(n) === 'TRABAJADORES') { h = x; break; }
+    await idbCarpeta(true, h);
+  }
+  return h;
+}
+async function* pdfsNominas(dir, ruta) {
+  for await (const [n, x] of dir.entries()) {
+    if (x.kind === 'directory') yield* pdfsNominas(x, ruta + n + '\\');
+    else yield { nombre: n, ruta: ruta + n, h: x };
+  }
+}
+async function actualizarNominas(elegirOtra = false) {
+  const cont = $('#fn-reparto'), b = $('#fn-actualizar');
+  if (!window.showDirectoryPicker) {
+    cont.innerHTML = '<div class="aviso rojo">Este navegador no puede leer carpetas. Abre el panel con <b>Chrome o Edge</b> en un ordenador que tenga la unidad V:.</div>'; return;
+  }
+  let raiz;
+  try { raiz = await carpetaTrabajadores(elegirOtra); } catch (e) { if (e?.name !== 'AbortError') toast(msgError(e), 'error'); return; }
+  b.disabled = true; cont.innerHTML = `<span class="cargando"></span> Leyendo la carpeta <b>${esc(raiz.name)}</b>…`;
+  try {
+    const trab = A.perfiles.filter((p) => p.rol !== 'admin'), porNombre = {};
+    trab.forEach((p) => new Set([norm(p.nombre), norm(p.nombre_nomina)].filter(Boolean)).forEach((n) => (porNombre[n] ||= new Set()).add(p.id)));
+    const empPorNombre = {}; A.empresas.forEach((e) => (empPorNombre[normEmpresa(e.nombre)] ||= []).push(e));
+    const empleos = new Set(A.empleos.map((x) => x.usuario_id + '|' + x.empresa_id));
+    const ya = {}; (await todo(() => sb.from('nominas').select('usuario_id,empresa_id,anio,mes,subido'))).forEach((n) => { ya[`${n.usuario_id}|${n.empresa_id}|${n.anio}|${n.mes}`] = n; });
+    const plan = [], avisos = [], sinAlta = []; let carpetas = 0, alDia = 0;
+    for await (const [carpeta, dt] of raiz.entries()) {
+      if (dt.kind !== 'directory' || /^[.~$]/.test(carpeta)) continue;
+      carpetas++; if (carpetas % 20 === 0) cont.innerHTML = `<span class="cargando"></span> Leyendo… ${carpetas} carpetas`;
+      const ids = porNombre[norm(carpeta)] || new Set();
+      if (ids.size !== 1) { if (ids.size) avisos.push(`«${carpeta}»: hay varios trabajadores con ese nombre en el portal`); else sinAlta.push(carpeta); continue; }
+      const uid = [...ids][0];
+      for await (const [sub, de] of dt.entries()) {
+        if (de.kind !== 'directory') continue;
+        const emps = empPorNombre[normEmpresa(sub)] || [];
+        let dirNom = null; for await (const [x, h] of de.entries()) if (h.kind === 'directory' && norm(x) === 'NOMINAS') dirNom = h;
+        if (!dirNom) continue;
+        if (emps.length !== 1) { avisos.push(`«${carpeta}\\${sub}»: no reconozco la empresa «${sub}»`); continue; }
+        const emp = emps[0];
+        if (!empleos.has(uid + '|' + emp.id)) { avisos.push(`«${carpeta}»: no está dado de alta en ${emp.nombre}; marca la empresa en su ficha`); continue; }
+        for await (const a of pdfsNominas(dirNom, `${carpeta}\\${sub}\\NOMINAS\\`)) {
+          const m = RE_NOMINA.exec(a.nombre);
+          if (!m) { if (/\.pdf$/i.test(a.nombre)) avisos.push(`Nombre no reconocido (debe ser Nomina_AAAA-MM.pdf): ${a.ruta}`); continue; }
+          const anio = Number(m[1]), mes = Number(m[2]);
+          if (anio < 2000 || anio > 2100 || mes < 1 || mes > 14) { avisos.push(`Mes no válido: ${a.ruta}`); continue; }
+          const archivo = await a.h.getFile(), ex = ya[`${uid}|${emp.id}|${anio}|${mes}`];
+          if (ex && archivo.lastModified <= new Date(ex.subido).getTime()) { alDia++; continue; }
+          plan.push({ uid, emp, anio, mes, archivo, ruta: a.ruta, nueva: !ex });
+        }
+      }
     }
-    toast(`${uids.length - fallos.length} nóminas publicadas${fallos.length ? `, ${fallos.length} con error` : ''}`, fallos.length ? 'error' : 'ok', 6000);
-    cont.innerHTML = fallos.length ? `<div class="aviso rojo">${fallos.map(esc).join('<br>')}</div>` : '<div class="aviso verde">Reparto completado.</div>';
-  };
+    const nuevas = plan.filter((x) => x.nueva).length, trabs = new Set(plan.map((x) => x.uid)).size;
+    const resumen = `<div class="peq suave" style="margin:.5rem 0">${carpetas} carpetas leídas · ${alDia} nóminas ya publicadas y sin cambios
+      · <button class="enlace peq" id="fn-otra">elegir otra carpeta</button></div>
+      ${sinAlta.length ? `<details class="peq" style="margin:.4rem 0"><summary>${sinAlta.length} carpetas sin trabajador en el portal (antiguos o con otro nombre)</summary><div class="suave" style="margin-top:.3rem">${sinAlta.sort(alfa).map(esc).join(' · ')}</div></details>` : ''}
+      ${avisos.length ? `<details class="peq" style="margin:.4rem 0" open><summary style="color:var(--ambar)">${avisos.length} avisos</summary><div style="margin-top:.3rem">${avisos.map(esc).join('<br>')}</div></details>` : ''}`;
+    if (!plan.length) { cont.innerHTML = `<div class="aviso verde">Todas las nóminas están al día. No hay nada nuevo que publicar.</div>${resumen}`; return; }
+    plan.sort((x, y) => alfa(nomTrab(x.uid), nomTrab(y.uid)) || x.anio - y.anio || x.mes - y.mes);
+    const mesTxt = (x) => (x.mes > 12 ? `Paga extra ${x.mes - 12}` : MESES[x.mes - 1]) + ' ' + x.anio;
+    cont.innerHTML = `<div class="aviso">Hay <b>${plan.length}</b> nóminas para publicar (${nuevas} nuevas${plan.length - nuevas ? `, ${plan.length - nuevas} modificadas` : ''}) de <b>${trabs}</b> trabajador${trabs === 1 ? '' : 'es'}.</div>
+      <div style="max-height:260px;overflow:auto"><table class="t"><thead><tr><th>Trabajador</th><th>Empresa</th><th>Nómina</th><th></th></tr></thead><tbody>
+      ${plan.map((x) => `<tr><td>${celTrab(x.uid)}</td><td class="peq">${esc(nomEmpCorto(x.emp.id))}</td><td>${mesTxt(x)}</td><td>${x.nueva ? '<span class="chip verde">nueva</span>' : '<span class="chip ambar">modificada</span>'}</td></tr>`).join('')}
+      </tbody></table></div>
+      <button class="btn bloque" id="fn-publicar" style="margin-top:.8rem">Publicar ${plan.length} nómina${plan.length === 1 ? '' : 's'}</button>
+      <div class="prog oculto" id="fn-prog" style="margin-top:.6rem"><i></i></div>${resumen}`;
+    $('#fn-publicar').onclick = async () => {
+      $('#fn-publicar').disabled = true; $('#fn-prog').classList.remove('oculto');
+      let hechos = 0; const fallos = [];
+      for (const x of plan) {
+        try {
+          const cab = new Uint8Array(await x.archivo.slice(0, 5).arrayBuffer());
+          if (String.fromCharCode(...cab) !== '%PDF-') throw new Error('el archivo no es un PDF válido');
+          const ruta = `${x.uid}/${x.emp.id}/${x.anio}-${String(x.mes).padStart(2, '0')}.pdf`;
+          const { error: eu } = await sb.storage.from('nominas').upload(ruta, x.archivo, { contentType: 'application/pdf', upsert: true }); if (eu) throw eu;
+          const { error } = await sb.from('nominas').upsert({ usuario_id: x.uid, empresa_id: x.emp.id, anio: x.anio, mes: x.mes, ruta, subido: new Date().toISOString(), visto: null },
+            { onConflict: 'usuario_id,empresa_id,anio,mes' });
+          if (error) throw error;
+        } catch (e) { fallos.push(`${x.ruta}: ${msgError(e)}`); }
+        hechos++; $('#fn-prog i').style.width = `${(hechos / plan.length) * 100}%`; $('#fn-publicar').textContent = `Publicando ${hechos} de ${plan.length}…`;
+      }
+      toast(`${plan.length - fallos.length} nóminas publicadas${fallos.length ? `, ${fallos.length} con error` : ''}`, fallos.length ? 'error' : 'ok', 6000);
+      cont.innerHTML = (fallos.length ? `<div class="aviso rojo">${fallos.map(esc).join('<br>')}</div>` : `<div class="aviso verde">Hecho: ${plan.length} nóminas publicadas.</div>`) + resumen;
+      $('#fn-otra').onclick = () => actualizarNominas(true);
+    };
+    $('#fn-otra').onclick = () => actualizarNominas(true);
+  } catch (e) {
+    cont.innerHTML = `<div class="aviso rojo">No se pudo leer la carpeta: ${esc(msgError(e))}</div>`;
+  } finally { b.disabled = false; }
 }
 function cargarPdfLib() {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = rej; document.head.appendChild(s); });
