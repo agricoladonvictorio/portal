@@ -588,6 +588,43 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
   .cbx-op b{font-weight:700;text-decoration:underline;text-underline-offset:2px}
   .cbx-vacio{padding:.5rem .65rem;color:#8e8e93}
 
+  /* ---- Buzón ---- */
+  .adm-cab nav button.nav-buzon{margin-left:auto;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.08);border-radius:999px;padding:.38rem .95rem;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .adm-cab nav button.nav-buzon:hover{background:#fff}
+  .adm-cab nav button.nav-buzon.activo{background:var(--acento);color:#fff;border-color:transparent}
+  .adm-cab nav button.nav-buzon.activo .insignia{background:#fff;color:var(--acento)}
+  .md-fila.nav-buzon{margin-top:.4rem;border-top:1px solid var(--borde)}
+  .buzon{display:grid;grid-template-columns:230px 1fr;gap:1rem;align-items:start}
+  .bz-lado{position:sticky;top:.5rem;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:.7rem;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+  .bz-lado .btn.bz-nuevo{width:100%;justify-content:center;margin-bottom:.7rem;border-radius:12px;padding:.65rem}
+  .bz-car{display:flex;align-items:center;gap:.55rem;width:100%;background:none;border:0;padding:.55rem .7rem;border-radius:10px;cursor:pointer;font:inherit;font-size:.9rem;color:var(--texto);text-align:left}
+  .bz-car:hover{background:rgba(0,0,0,.05)}
+  .bz-car.activo{background:var(--acento-cl);color:var(--acento);font-weight:600}
+  .bz-car .n{margin-left:auto;font-size:.75rem;font-weight:700;background:var(--acento);color:#fff;border-radius:999px;padding:.05rem .45rem}
+  .bz-car .n.gris{background:rgba(0,0,0,.1);color:var(--texto)}
+  .bz-sep{height:1px;background:var(--borde);margin:.5rem .3rem}
+  .bz-main{min-width:0}
+  .bz-cab{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.7rem}
+  .bz-cab h2{margin:0;font-size:1.25rem}
+  .bz-seg{display:inline-flex;background:rgba(0,0,0,.06);border-radius:10px;padding:2px}
+  .bz-seg button{border:0;background:none;padding:.35rem .75rem;border-radius:8px;font:inherit;font-size:.82rem;cursor:pointer;color:var(--texto)}
+  .bz-seg button.activo{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+  .bz-lista{background:rgba(255,255,255,.88);border-radius:14px;border:1px solid rgba(255,255,255,.6);overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+  .bz-msg{display:grid;grid-template-columns:14px 38px minmax(0,1fr) auto;gap:.7rem;align-items:center;padding:.7rem .9rem;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer}
+  .bz-msg:hover{background:rgba(0,0,0,.025)}
+  .bz-msg.abierto{background:var(--acento-cl)}
+  .bz-msg .pto{display:block;width:9px;height:9px;border-radius:50%;background:var(--acento)}
+  .bz-msg .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.8rem;color:#fff}
+  .bz-msg .de{display:flex;gap:.5rem;align-items:baseline;min-width:0}
+  .bz-msg .de b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bz-msg .asu{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--texto-2,#555)}
+  .bz-msg.nuevo .asu{color:var(--texto);font-weight:600}
+  .bz-msg .fe{font-size:.78rem;color:var(--suave,#888);white-space:nowrap;text-align:right}
+  .bz-det{padding:.9rem 1rem 1rem 4.2rem;border-bottom:1px solid rgba(0,0,0,.06);background:rgba(250,250,252,.9)}
+  .bz-det .adj{display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--borde);border-radius:10px;padding:.5rem .7rem;background:#fff;margin:.3rem 0 .7rem;cursor:pointer;font:inherit;font-size:.86rem}
+  .bz-det .adj:hover{border-color:var(--acento)}
+  @media(max-width:900px){.buzon{grid-template-columns:1fr}.bz-lado{position:static;display:flex;flex-wrap:wrap;gap:.3rem}.bz-lado .btn.bz-nuevo{width:auto;margin:0}.bz-car{width:auto}.bz-sep{display:none}.bz-det{padding-left:1rem}}
+
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
 .demo-caja .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem}
@@ -737,6 +774,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
     </div>
     <div id="lista-nominas" class="lista"></div>
     <div id="mis-contratos" style="margin-top:.6rem"></div>
+    <div id="mis-archivos" style="margin-top:.2rem"></div>
     <div id="mis-firmados" style="margin-top:.2rem"></div>
     <form class="card" id="f-envio" style="margin-top:.4rem">
       <h3>Enviar un documento a administración</h3>
@@ -1042,7 +1080,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
 
 
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
@@ -1070,10 +1108,10 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
       <button data-sec="fichajes" class="activo"><svg class="ic"><use href="#a-reloj"/></svg> Fichajes</button>
       <button data-sec="partes"><svg class="ic"><use href="#a-parte"/></svg> Partes</button>
       <button data-sec="nominas"><svg class="ic"><use href="#a-doc"/></svg> Nóminas y contratos</button>
-      <button data-sec="recibidos"><svg class="ic"><use href="#a-bandeja"/></svg> Documentación <span class="insignia oculto" id="menu-recibidos"></span></button>
       <button data-sec="combustible"><svg class="ic"><use href="#a-gasoil"/></svg> Combustible</button>
       <button data-sec="albaranes"><svg class="ic"><use href="#a-recibo"/></svg> Albaranes <span class="insignia oculto" id="menu-albaranes"></span></button>
       <button data-sec="config"><svg class="ic"><use href="#a-ajustes"/></svg> Configuración</button>
+      <button data-sec="recibidos" class="nav-buzon" title="Buzón: archivos recibidos de los trabajadores y enviados a ellos"><svg class="ic"><use href="#a-sobre"/></svg> Buzón <span class="insignia oculto" id="menu-recibidos"></span></button>
     </nav>
   </header>
   <div class="contenido">
@@ -1874,7 +1912,7 @@ const SECCIONES = {
   combustible: ['Combustible · contadores', verCombustible],
   albaranes: ['Albaranes', verAlbaranes],
   nominas: ['Nóminas y contratos', verNominas],
-  recibidos: ['Documentación', () => (subDef('docs', A.sub.docs) || subDef('docs', 'recibidos'))[4]()],
+  recibidos: ['Buzón', () => (subDef('docs', A.sub.docs) || subDef('docs', 'recibidos'))[4]()],
   config: ['Configuración', () => (subDef('config', A.sub.config) || subDef('config', 'trabajadores'))[4]()],
 };
 // Apartados de Configuración: [clave, icono, nombre, título, abrir, descripción, apartado padre]
@@ -1890,8 +1928,8 @@ const SUBS = {
     ['importar', 'importar', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
   ],
   docs: [
-    ['recibidos', 'bandeja', 'Recibidos', 'Documentación · recibidos de los trabajadores', () => verRecibidos(), ''],
-    ['firmar', 'firma', 'Enviados para firmar', 'Documentación · enviados para firmar', () => verDocFirma(), '', 'recibidos'],
+    ['recibidos', 'bandeja', 'Recibidos', 'Buzón · recibidos de los trabajadores', () => verRecibidos(), ''],
+    ['firmar', 'enviar', 'Enviados', 'Buzón · enviados a los trabajadores', () => verDocFirma(), '', 'recibidos'],
   ],
 };
 const subDef = (sec, k) => SUBS[sec].find((x) => x[0] === k);
@@ -2640,7 +2678,7 @@ async function verNominas() {
     const b = $('#fn-subir'); b.disabled = true;
     try {
       await enviarContratoFirma(uid, file, $('#fn-doc-nombre').value.trim() || 'Contrato de trabajo', $('#fn-doc-fecha').value || null);
-      toast('Contrato enviado: el trabajador lo firmará al abrir la app y luego podrá descargarlo. Lo ves en Documentación › Enviados para firmar.', 'ok', 7000);
+      toast('Contrato enviado: el trabajador lo firmará al abrir la app y luego podrá descargarlo. Lo ves en Buzón › Enviados.', 'ok', 7000);
       $('#fn-suelta').value = '';
     } catch (e) { toast(msgError(e), 'error'); }
     b.disabled = false;
@@ -2657,20 +2695,60 @@ async function contarRecibidos() {
   const { count } = await sb.from('envios').select('id', { count: 'exact', head: true }).is('revisado', null);
   const c = $('#menu-recibidos'); if (!c) return;
   c.textContent = count || ''; c.classList.toggle('oculto', !count);
+  const b = $('#bz-n-rec'); if (b) { b.textContent = count || ''; b.classList.toggle('oculto', !count); }
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); });
 const fmtTam = (n) => (n == null ? '' : n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${fmtNum(n / 1048576, 1)} MB`);
+// ================= BUZÓN =================
+function buzon(sub) {
+  A.sub.docs = sub;
+  $('#sec-titulo').textContent = subDef('docs', sub)[3];
+  $('#subnav').innerHTML = '';
+  if (!$('#bz-main')) {
+    $('#sec').innerHTML = `<div class="buzon"><aside class="bz-lado">
+        <button type="button" class="btn bz-nuevo" id="bz-nuevo">${ic('mas')} Nuevo envío</button>
+        <button type="button" class="bz-car" data-bz="recibidos">${ic('bandeja')} Recibidos <span class="n oculto" id="bz-n-rec"></span></button>
+        <button type="button" class="bz-car" data-bz="firmar">${ic('enviar')} Enviados <span class="n gris oculto" id="bz-n-env" title="Pendientes de firmar o de abrir"></span></button>
+        <div class="bz-sep"></div>
+        <button type="button" class="bz-car" id="bz-plantillas">${ic('doc')} Plantillas</button>
+        <button type="button" class="bz-car" id="bz-rgpd">${ic('escudo')} Protección de datos</button>
+      </aside><div class="bz-main" id="bz-main"></div></div>`;
+    $('#bz-nuevo').onclick = () => nuevoDocFirma();
+    $('#bz-plantillas').onclick = () => verPlantillasDoc();
+    $('#bz-rgpd').onclick = () => editarProteccionDatos();
+    $$('.bz-car[data-bz]').forEach((b) => { b.onclick = () => { $('#bz-main').innerHTML = cargando(); subDef('docs', b.dataset.bz)[4]().catch((x) => { $('#bz-main').innerHTML = err(x); }); }; });
+  }
+  $$('.bz-car[data-bz]').forEach((b) => b.classList.toggle('activo', b.dataset.bz === sub));
+  contarBuzon();
+  return $('#bz-main');
+}
+async function contarBuzon() {
+  const [r, e] = await Promise.all([
+    sb.from('envios').select('id', { count: 'exact', head: true }).is('revisado', null),
+    sb.from('documentos_firma').select('id', { count: 'exact', head: true }).in('estado', ['pendiente', 'enviado']),
+  ]);
+  const pon = (id, n) => { const c = $(id); if (c) { c.textContent = n || ''; c.classList.toggle('oculto', !n); } };
+  pon('#bz-n-rec', r.count); pon('#bz-n-env', e.count); pon('#menu-recibidos', r.count);
+}
+const COLOR_AV = ['#0a84ff', '#30a46c', '#e5484d', '#f76b15', '#8e4ec6', '#12a594', '#d6409f', '#3e63dd'];
+const avatar = (uid) => { const n = nomTrab(uid) || '?', p = n.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
+  const ini = ((n.includes(',') ? n.split(',')[1].trim()[0] : p[0]?.[0]) || '?') + (p[0]?.[0] || '');
+  let h = 0; for (const c of uid || '') h = (h * 31 + c.charCodeAt(0)) % 997;
+  return `<div class="av" style="background:${COLOR_AV[h % COLOR_AV.length]}">${esc(ini.toUpperCase())}</div>`; };
+const fechaBuzon = (iso) => { const d = new Date(iso), hoy = new Date();
+  return d.toDateString() === hoy.toDateString() ? fmtHora(iso) : d.getFullYear() === hoy.getFullYear() ? d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : fmtFechaCorta(iso); };
+
 async function verRecibidos() {
-  subnav('docs', 'recibidos');
+  const main = buzon('recibidos');
   const f = A.filtRec ||= { estado: 'pendientes', usuario: '' };
-  $('#sec').innerHTML = `
-    <div class="filtros">
-      <label>Mostrar<select id="fr-est">${[['pendientes', 'Por revisar'], ['revisados', 'Revisados'], ['todos', 'Todos']].map(([v, t]) => `<option value="${v}" ${v === f.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>Trabajador<select id="fr-usu">${optTrabTodos(f.usuario)}</select></label>
-      <button class="btn mini" id="fr-ver">Consultar</button>
+  main.innerHTML = `
+    <div class="bz-cab"><h2>Recibidos</h2>
+      <div class="bz-seg" id="fr-seg">${[['pendientes', 'Por revisar'], ['revisados', 'Revisados'], ['todos', 'Todos']].map(([v, t]) => `<button type="button" data-v="${v}" class="${v === f.estado ? 'activo' : ''}">${t}</button>`).join('')}</div>
+      <span class="crecer"></span>
+      <label class="filtros" style="margin:0;padding:0;background:none;border:0;box-shadow:none">Trabajador<select id="fr-usu">${optTrabTodos(f.usuario)}</select></label>
     </div><div id="fr-res">${cargando()}</div>`;
-  $('#fr-ver').onclick = () => { f.estado = $('#fr-est').value; f.usuario = $('#fr-usu').value; verRecibidos(); };
-  ['#fr-est', '#fr-usu'].forEach((id) => { $(id).onchange = () => $('#fr-ver').click(); });
+  $('#fr-seg').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { f.estado = b.dataset.v; verRecibidos(); } };
+  $('#fr-usu').onchange = () => { f.usuario = $('#fr-usu').value; verRecibidos(); };
   const datos = await todo(() => {
     let q = sb.from('envios').select('*').order('enviado', { ascending: false });
     if (f.estado === 'pendientes') q = q.is('revisado', null);
@@ -2678,35 +2756,49 @@ async function verRecibidos() {
     if (f.usuario) q = q.eq('usuario_id', f.usuario);
     return q;
   });
-  $('#fr-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th>Recibido</th><th>Trabajador</th><th>Empresa</th><th>Tipo</th><th>Comentario</th><th>Archivo</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${datos.map((d) => `<tr><td style="white-space:nowrap">${fmtFechaCorta(d.enviado)} ${fmtHora(d.enviado)}</td><td>${celTrab(d.usuario_id, true)}</td><td class="peq">${esc(nomEmpCorto(d.empresa_id))}</td>
-      <td><span class="chip azul">${esc(d.tipo)}</span></td><td class="peq">${esc(d.descripcion || '')}</td>
-      <td class="peq">${esc(d.nombre_archivo || '')} <span class="suave">${fmtTam(d.tamano)}</span></td>
-      <td>${d.revisado ? `<span class="chip verde">Revisado</span><div class="peq suave">${fmtFechaCorta(d.revisado)}${d.revisado_por ? ' · ' + esc(nomTrab(d.revisado_por)) : ''}</div>${d.nota_admin ? `<div class="peq">${esc(d.nota_admin)}</div>` : ''}` : '<span class="chip rojo">Por revisar</span>'}</td>
-      <td class="acc" style="white-space:nowrap"><button class="btn mini borde" data-rec-ver="${d.id}">Ver</button>
-        ${d.revisado ? `<button class="btn mini borde" data-rec-pend="${d.id}">Volver a pendiente</button>` : `<button class="btn mini" data-rec-ok="${d.id}">✓ Revisado</button>`}
-        <button class="btn mini peligro" data-rec-borrar="${d.id}">Borrar</button></td></tr>`).join('')}
-    </tbody></table></div>` : `<p class="suave">${f.estado === 'pendientes' ? 'No hay documentos pendientes de revisar.' : 'No hay documentos.'}</p>`;
+  const det = (d) => `<div class="bz-det" data-det="${d.id}">
+      <div class="peq suave">${esc(nomTrab(d.usuario_id))}${nifTrab(d.usuario_id) ? ' · ' + esc(nifTrab(d.usuario_id)) : ''} · ${esc(nomEmpCorto(d.empresa_id))} · ${fmtFechaCorta(d.enviado)} ${fmtHora(d.enviado)}</div>
+      <div style="margin:.4rem 0"><span class="chip azul">${esc(d.tipo)}</span> ${esc(d.descripcion || '')}</div>
+      <button type="button" class="adj" data-rec-ver="${d.id}">${ic('doc')} ${esc(d.nombre_archivo || 'documento')} <span class="suave">${fmtTam(d.tamano)}</span> · Abrir</button>
+      ${d.revisado ? `<div class="peq" style="margin-bottom:.6rem"><span class="chip verde">Revisado</span> ${fmtFechaCorta(d.revisado)}${d.revisado_por ? ' · ' + esc(nomTrab(d.revisado_por)) : ''}${d.nota_admin ? `<div style="margin-top:.3rem">Nota: ${esc(d.nota_admin)}</div>` : ''}</div>` : ''}
+      <div class="fila" style="gap:.4rem">
+        ${d.revisado ? `<button class="btn mini borde" data-rec-pend="${d.id}">Volver a pendiente</button>` : `<button class="btn mini" data-rec-ok="${d.id}">✓ Marcar como revisado</button>`}
+        <button class="btn mini borde" data-rec-resp="${d.id}">${ic('enviar')} Enviar un archivo a ${esc((nomTrab(d.usuario_id).split(',')[1] || nomTrab(d.usuario_id)).trim())}</button>
+        <span class="crecer"></span><button class="btn mini peligro" data-rec-borrar="${d.id}">${ic('papelera')} Borrar</button></div></div>`;
+  $('#fr-res').innerHTML = datos.length ? `<div class="bz-lista">${datos.map((d) => `<div class="bz-msg ${d.revisado ? '' : 'nuevo'}" data-msg="${d.id}">
+      <span>${d.revisado ? '' : '<span class="pto"></span>'}</span>${avatar(d.usuario_id)}
+      <div style="min-width:0"><div class="de"><b>${esc(nomTrab(d.usuario_id))}</b><span class="peq suave">${esc(nifTrab(d.usuario_id) || '')}</span></div>
+        <div class="asu">${esc(d.tipo)}${d.descripcion ? ' — ' + esc(d.descripcion) : ''} <span class="suave">· ${ic('doc')} ${esc(d.nombre_archivo || '')}</span></div></div>
+      <div class="fe">${fechaBuzon(d.enviado)}</div></div>`).join('')}</div>`
+    : `<div class="vacio">${f.estado === 'pendientes' ? 'No hay documentos por revisar. 📭' : 'No hay documentos.'}</div>`;
   const porId = (id) => datos.find((x) => x.id === id);
   $('#fr-res').onclick = async (e) => {
-    const v = e.target.closest('[data-rec-ver]'), ok = e.target.closest('[data-rec-ok]'), pe = e.target.closest('[data-rec-pend]'), bo = e.target.closest('[data-rec-borrar]');
+    const m = e.target.closest('[data-msg]');
+    if (m) {
+      const ya = m.nextElementSibling?.matches('[data-det]');
+      $$('#fr-res [data-det]').forEach((x) => x.remove()); $$('#fr-res .bz-msg.abierto').forEach((x) => x.classList.remove('abierto'));
+      if (!ya) { m.classList.add('abierto'); m.insertAdjacentHTML('afterend', det(porId(m.dataset.msg))); }
+      return;
+    }
+    const v = e.target.closest('[data-rec-ver]'), ok = e.target.closest('[data-rec-ok]'), pe = e.target.closest('[data-rec-pend]'), bo = e.target.closest('[data-rec-borrar]'), re = e.target.closest('[data-rec-resp]');
     try {
       if (v) { const d = porId(v.dataset.recVer); abrirPdf(await urlFirmada('envios', d.ruta), d.nombre_archivo || 'documento'); }
+      if (re) nuevoDocFirma({ usuario: porId(re.dataset.recResp).usuario_id, origen: 'archivo' });
       if (ok) {
         const nota = prompt('Nota para el trabajador (opcional). La verá en su app junto al documento:', '');
         if (nota === null) return;
         const { error } = await sb.from('envios').update({ revisado: new Date().toISOString(), revisado_por: A.yo || null, nota_admin: nota.trim() || null }).eq('id', ok.dataset.recOk);
-        if (error) throw error; toast('Marcado como revisado'); verRecibidos(); contarRecibidos();
+        if (error) throw error; toast('Marcado como revisado'); verRecibidos();
       }
       if (pe) {
         const { error } = await sb.from('envios').update({ revisado: null, revisado_por: null }).eq('id', pe.dataset.recPend);
-        if (error) throw error; verRecibidos(); contarRecibidos();
+        if (error) throw error; verRecibidos();
       }
       if (bo && confirm('¿Borrar este documento? Se elimina también el archivo.')) {
         const d = porId(bo.dataset.recBorrar);
         await sb.storage.from('envios').remove([d.ruta]);
         const { error } = await sb.from('envios').delete().eq('id', d.id);
-        if (error) throw error; toast('Documento borrado'); verRecibidos(); contarRecibidos();
+        if (error) throw error; toast('Documento borrado'); verRecibidos();
       }
     } catch (x) { toast(msgError(x), 'error'); }
   };
@@ -3964,27 +4056,22 @@ const ESTADOS_DOC = [['pendiente', 'Por firmar', 'ambar'], ['enviado', 'Enviado'
 const COLS_DOC = 'id,empresa_id,usuario_id,titulo,tipo,fecha,firmado_en_app,ruta,nombre_archivo,estado,enviado,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,ruta_firmado,creado';
 
 async function verDocFirma() {
-  subnav('docs', 'firmar');
+  const main = buzon('firmar');
   const f = A.filtDoc ||= { estado: '', usuario: '', buscar: '' };
-  $('#sec').innerHTML = `
+  main.innerHTML = `
+    <div class="bz-cab"><h2>Enviados</h2><span class="peq suave">Documentos para firmar y archivos enviados a los trabajadores. Los firmados pasan a la ficha de cada trabajador.</span></div>
     <div class="filtros">
       <label>Estado<select id="fd-est"><option value="">Todos</option>${ESTADOS_DOC.filter(([k]) => k !== 'firmado').map(([k, t]) => `<option value="${k}" ${k === f.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>Trabajador<select id="fd-usu">${optTrabTodos(f.usuario)}</select></label>
       <label>Documento<input id="fd-buscar" value="${esc(f.buscar)}" placeholder="Buscar…" style="max-width:170px"></label>
-      <button class="btn mini" id="fd-ver">Consultar</button><span class="crecer"></span>
-      <button type="button" class="btn mini borde" id="fd-rgpd">${ic('escudo')} Protección de datos</button>
-      <button type="button" class="btn mini borde" id="fd-plantillas">${ic('doc')} Plantillas</button>
-      <button type="button" class="btn mini" id="fd-nuevo">${ic('firma')} Enviar documento para firmar</button>
+      <button class="btn mini" id="fd-ver">Consultar</button>
     </div><div id="fd-cuenta"></div><div id="fd-res">${cargando()}</div>`;
   $('#fd-ver').onclick = () => { Object.assign(f, { estado: $('#fd-est').value, usuario: $('#fd-usu').value, buscar: $('#fd-buscar').value.trim() }); verDocFirma(); };
   ['#fd-est', '#fd-usu'].forEach((id) => { $(id).onchange = () => $('#fd-ver').click(); });
   $('#fd-buscar').onkeydown = (e) => { if (e.key === 'Enter') $('#fd-ver').click(); };
-  $('#fd-nuevo').onclick = () => nuevoDocFirma();
-  $('#fd-plantillas').onclick = () => verPlantillasDoc();
-  $('#fd-rgpd').onclick = () => editarProteccionDatos();
-  let q = sb.from('documentos_firma').select(COLS_DOC).order('creado', { ascending: false });
-  if (f.usuario) q = q.eq('usuario_id', f.usuario);
-  const { data, error } = await q;
+  const pedir = (cols) => { let q = sb.from('documentos_firma').select(cols).order('creado', { ascending: false }); if (f.usuario) q = q.eq('usuario_id', f.usuario); return q; };
+  let { data, error } = await pedir(COLS_DOC + ',visto');
+  if (error) ({ data, error } = await pedir(COLS_DOC)); // sin la actualización 03g
   if (error) throw error;
   let lista = data || [];
   if (f.buscar) lista = lista.filter((d) => norm(d.titulo).includes(norm(f.buscar)));
@@ -4003,9 +4090,10 @@ async function refrescarDocFirma() {
   if (A.sec !== 'recibidos' || !$('#fd-res')) return clearInterval(A.timerDoc);
   const vivos = (A.docsFirma || []).filter((d) => ['pendiente', 'enviado'].includes(d.estado) || (d.estado === 'firmado' && !d.ruta_firmado));
   if (!vivos.length || !$('#m-gen')?.classList.contains('oculto')) return;
-  const { data } = await sb.from('documentos_firma').select('id,estado,firmado_en,firmado_en_app,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado').in('id', vivos.map((d) => d.id));
+  let { data, error } = await sb.from('documentos_firma').select('id,estado,firmado_en,firmado_en_app,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado,visto').in('id', vivos.map((d) => d.id));
+  if (error) ({ data } = await sb.from('documentos_firma').select('id,estado,firmado_en,firmado_en_app,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado').in('id', vivos.map((d) => d.id)));
   let cambio = false;
-  (data || []).forEach((x) => { const d = A.docsFirma.find((y) => y.id === x.id); if (d && ['estado', 'ruta_firmado'].some((k) => d[k] !== x[k])) { Object.assign(d, x); cambio = true; } });
+  (data || []).forEach((x) => { const d = A.docsFirma.find((y) => y.id === x.id); if (d && ['estado', 'ruta_firmado', 'visto'].some((k) => x[k] !== undefined && d[k] !== x[k])) { Object.assign(d, x); cambio = true; } });
   if (cambio) { pintarDocFirma(); guardarDocsFirmadosPendientes(); }
 }
 // Si la página de firma no pudo guardar el PDF firmado, lo genera el panel
@@ -4038,18 +4126,18 @@ function pintarDocFirma() {
       <th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Empresa</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead><tbody>
     ${lista.map((d) => `<tr data-doc="${d.id}">
       <td style="white-space:nowrap">${fmtFechaCorta(d.creado)}</td>
-      <td>${d.tipo === 'contrato' ? '<span class="chip azul">Contrato</span> ' : d.tipo === 'modelo145' ? '<span class="chip morado">IRPF</span> ' : d.tipo === 'epis' ? '<span class="chip ambar">EPIs</span> ' : ''}<b>${esc(d.titulo)}</b>${d.fecha ? `<div class="peq suave">Fecha: ${fmtFecha(d.fecha + 'T12:00')}</div>` : ''}</td>
+      <td>${d.tipo === 'contrato' ? '<span class="chip azul">Contrato</span> ' : d.tipo === 'modelo145' ? '<span class="chip morado">IRPF</span> ' : d.tipo === 'epis' ? '<span class="chip ambar">EPIs</span> ' : d.tipo === 'archivo' ? `<span class="chip">${ic('sobre')} Archivo</span> ` : ''}<b>${esc(d.titulo)}</b>${d.fecha ? `<div class="peq suave">Fecha: ${fmtFecha(d.fecha + 'T12:00')}</div>` : ''}</td>
       <td>${celTrab(d.usuario_id)}</td><td class="peq">${esc(nomEmpCorto(d.empresa_id))}</td>
-      <td><div class="estados-alb">${ESTADOS_DOC.map(([k, t, c]) => `<label class="est-alb ${c} ${d.estado === k ? 'activo' : ''}"><input type="radio" name="estd-${d.id}" value="${k}" data-estado ${d.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+      <td>${d.tipo === 'archivo' ? (d.visto ? `<span class="chip verde">${ic('ok')} Abierto</span><div class="peq suave" style="margin-top:.25rem">el ${fmtFechaHora(d.visto)}</div>` : '<span class="chip azul">Entregado</span><div class="peq suave" style="margin-top:.25rem">Aún no lo ha abierto</div>') + (d.nombre_archivo ? `<div class="peq suave">${esc(d.nombre_archivo)}</div>` : '') : `<div class="estados-alb">${ESTADOS_DOC.map(([k, t, c]) => `<label class="est-alb ${c} ${d.estado === k ? 'activo' : ''}"><input type="radio" name="estd-${d.id}" value="${k}" data-estado ${d.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
         ${d.estado === 'firmado' && d.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(d.firma_nombre || '')}</b> el ${fmtFechaHora(d.firmado_en)}${d.firmado_en_app ? ' (en la app)' : ''}</div>` : ''}
         ${d.estado === 'rechazado' && d.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">${ic('alerta')} ${esc(d.rechazo_motivo)}</div>` : ''}
-        ${['enviado', 'pendiente'].includes(d.estado) ? `<div class="peq suave" style="margin-top:.25rem">Le saldrá para ${d.tipo === 'modelo145' ? 'rellenar y firmar' : 'firmar'} al abrir la app</div>` : ''}</td>
+        ${['enviado', 'pendiente'].includes(d.estado) ? `<div class="peq suave" style="margin-top:.25rem">Le saldrá para ${d.tipo === 'modelo145' ? 'rellenar y firmar' : 'firmar'} al abrir la app</div>` : ''}`}</td>
       <td class="peq">${d.enviado ? fmtFechaHora(d.enviado) : '<span class="suave">—</span>'}</td>
       <td style="white-space:nowrap">
-        ${['modelo145', 'epis'].includes(d.tipo) ? '' : `<button type="button" class="btn mini borde" data-doc-ver title="Ver el documento original">${ic('ojo')}</button>
-        <button type="button" class="btn mini wa" data-doc-wa title="Enviar al trabajador por WhatsApp para que lo firme">WhatsApp</button>`}
+        ${['modelo145', 'epis'].includes(d.tipo) ? '' : `<button type="button" class="btn mini borde" data-doc-ver title="Ver el ${d.tipo === 'archivo' ? 'archivo' : 'documento original'}">${ic('ojo')}</button>
+        ${d.tipo === 'archivo' ? '' : '<button type="button" class="btn mini wa" data-doc-wa title="Enviar al trabajador por WhatsApp para que lo firme">WhatsApp</button>'}`}
         ${d.ruta_firmado ? '<button type="button" class="btn mini sec" data-doc-verfirm title="Ver el documento firmado">' + ic('firma') + '</button>' : ''}
-        ${d.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el documento firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-doc-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
+        ${d.ruta_firmado || d.tipo === 'archivo' ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el documento firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-doc-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
         <button type="button" class="btn mini borde" data-doc-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`).join('')}
     </tbody></table></div>`
     : '<div class="vacio">No hay documentos pendientes con estos filtros. Los firmados están en la ficha de cada trabajador (Configuración › Trabajadores).</div>';
@@ -4101,13 +4189,15 @@ async function nuevoDocFirma(opc = {}) {
   if (!trabs.length) return toast('No hay trabajadores', 'error');
   const { data: plantillas } = await sb.from('documentos_plantillas').select('*').order('titulo');
   const pls = plantillas || [];
-  modal(`${cabModal('Enviar documento para firmar')}<form id="f-docf">
-    <div class="campo"><span class="suave peq" style="font-weight:700">Documento</span>
-      <div class="seg-docf" style="display:flex;gap:.4rem;margin:.35rem 0 .6rem">
+  if (opc.usuario) opc.usuarios = [opc.usuario];
+  modal(`${cabModal('Nuevo envío')}<form id="f-docf">
+    <div class="campo"><span class="suave peq" style="font-weight:700">¿Qué envías?</span>
+      <div class="seg-docf" style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0 .6rem">
         <label class="chip ${pls.length ? 'azul' : ''}" style="cursor:pointer"><input type="radio" name="origen" value="plantilla" ${pls.length ? 'checked' : 'disabled'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Una plantilla guardada (${pls.length})</label>
         <label class="chip ${pls.length ? '' : 'azul'}" style="cursor:pointer"><input type="radio" name="origen" value="pdf" ${pls.length ? '' : 'checked'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Subir un PDF</label>
         <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="m145" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Modelo 145 (IRPF)</label>
-        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="epis" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Entrega de EPIs</label></div>
+        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="epis" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Entrega de EPIs</label>
+        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="archivo" style="width:auto;min-height:0;margin:0 .3rem 0 0"> ${ic('sobre')} Archivo sin firma</label></div>
       <div id="df-o-epis" hidden>
         <p class="peq suave" style="margin:.2rem 0 .4rem">Marca los equipos que se entregan. El documento se genera con el nombre y el DNI de cada trabajador y lo firma en la app.</p>
         <div style="display:flex;flex-wrap:wrap;gap:.35rem">${EPIS_DEF.map((e) => `<label class="chipsel"><input type="checkbox" name="epi" value="${esc(e)}" checked>${esc(e.charAt(0) + e.slice(1).toLowerCase())}</label>`).join('')}</div>
@@ -4129,16 +4219,22 @@ async function nuevoDocFirma(opc = {}) {
           <input type="checkbox" value="${p.id}" ${(opc.usuarios || []).includes(p.id) ? 'checked' : ''} style="width:17px;height:17px;min-height:0;margin:0;flex:none;accent-color:var(--acento)">
           <span>${esc(p.nombre)} <span class="suave">· ${esc(p.dni || '')} · ${esc(empresasDe(p.id).map(nomEmpCorto).join(' / '))}${grupoVisible(p) ? ' · ' + esc(grupoVisible(p)) : ''}</span></span></label>`).join('')}
       </div></div>
-    <p class="peq suave">Cada trabajador lo verá para firmar <b>al abrir la app</b> (como la protección de datos). Si quieres, también puedes mandarle el enlace por WhatsApp desde la lista.</p>
+    <p class="peq suave" id="df-ayuda">Cada trabajador lo verá para firmar <b>al abrir la app</b> (como la protección de datos). Si quieres, también puedes mandarle el enlace por WhatsApp desde la lista.</p>
     <button class="btn bloque" id="df-guardar">Enviar a firmar</button></form>`);
   const f0 = $('#f-docf');
+  if (opc.origen) { const rb = f0.querySelector(`[name=origen][value=${opc.origen}]`); if (rb) { rb.checked = true; setTimeout(() => rb.onchange?.(), 0); } }
   const sel = () => [...$$('#df-lista input:checked')].map((i) => i.value);
   const cuenta = () => { $('#df-n').textContent = sel().length; };
   cuenta();
   $('#df-lista').onchange = cuenta;
   f0.querySelectorAll('[name=origen]').forEach((rb) => { rb.onchange = () => {
-    const pl = f0.origen.value === 'plantilla', m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis';
+    const pl = f0.origen.value === 'plantilla', m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis', arch = f0.origen.value === 'archivo';
     $('#df-o-plantilla').hidden = !pl; $('#df-o-pdf').hidden = pl || m145 || epis; $('#df-o-m145').hidden = !m145; $('#df-o-epis').hidden = !epis;
+    $('#df-pdf').accept = arch ? '' : 'application/pdf,.pdf'; $('#df-pdf-btn').innerHTML = ic('subir') + (arch ? ' Elegir archivo' : ' Elegir PDF');
+    $('#df-guardar-pl').closest('label').hidden = arch;
+    $('#df-guardar').textContent = arch ? 'Enviar archivo' : 'Enviar a firmar';
+    $('#df-ayuda').innerHTML = arch ? 'Le llegará a su app, en <b>Mis documentos</b>, y verás aquí cuándo lo abre. No tiene que firmarlo.' : 'Cada trabajador lo verá para firmar <b>al abrir la app</b> (como la protección de datos). Si quieres, también puedes mandarle el enlace por WhatsApp desde la lista.';
+    f0.titulo.placeholder = arch ? 'Ej.: Calendario laboral 2027' : 'Ej.: Entrega de EPIs';
     if (m145) f0.titulo.value = 'Modelo 145 · Comunicación de datos al pagador';
     else if (epis) f0.titulo.value = 'Entrega de EPIs';
     else if (/^(Modelo 145|Entrega de EPIs$)/.test(f0.titulo.value)) f0.titulo.value = '';
@@ -4151,20 +4247,20 @@ async function nuevoDocFirma(opc = {}) {
   $('#df-pdf-btn').onclick = () => $('#df-pdf').click();
   $('#df-pdf').onchange = (e) => {
     const file = e.target.files[0]; $('#df-pdf-nom').textContent = file ? `${file.name} · ${fmtTam(file.size)}` : 'Ningún archivo';
-    if (file && !f0.titulo.value.trim()) f0.titulo.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 150);
+    if (file && !f0.titulo.value.trim()) f0.titulo.value = file.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 150);
   };
   f0.onsubmit = async (e) => {
     e.preventDefault();
-    const m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis';
+    const m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis', arch = f0.origen.value === 'archivo';
     const listaEpis = epis ? [...$$('#df-o-epis [name=epi]:checked').map((c) => c.value), ...$('#df-epis-otros').value.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean)] : [];
     if (epis && !listaEpis.length) return toast('Marca al menos un equipo', 'error');
     const deP = f0.origen.value === 'plantilla', file = $('#df-pdf').files[0], ids = sel(), titulo = f0.titulo.value.trim();
     const pl = deP ? pls.find((x) => x.id === $('#df-plantilla').value) : null;
     if (deP && !pl) return toast('Elige la plantilla', 'error');
     if (!deP && !m145 && !epis) {
-      if (!file) return toast('Elige el PDF del documento', 'error');
-      if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('El documento debe ser un PDF', 'error');
-      if (file.size > 15 * 1048576) return toast('El PDF supera 15 MB', 'error');
+      if (!file) return toast(arch ? 'Elige el archivo' : 'Elige el PDF del documento', 'error');
+      if (!arch && !/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('El documento debe ser un PDF', 'error');
+      if (file.size > 25 * 1048576) return toast('El archivo supera 25 MB', 'error');
     }
     if (!ids.length) return toast('Elige al menos un trabajador', 'error');
     const b = $('#df-guardar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span> Enviando…';
@@ -4172,18 +4268,19 @@ async function nuevoDocFirma(opc = {}) {
     try {
       let ruta = m145 ? 'modelo145' : epis ? 'epis' : pl?.ruta, nombreArch = m145 || epis ? null : pl?.nombre_archivo;
       if (!deP && !m145 && !epis) {
-        const guardarPl = $('#df-guardar-pl').checked;
-        ruta = rutaNueva = `${guardarPl ? 'plantillas' : A.empresaId + '/originales'}/${Date.now()}-${rutaSegura(titulo)}.pdf`; nombreArch = file.name;
-        const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
+        const guardarPl = !arch && $('#df-guardar-pl').checked;
+        const ext = arch ? ((file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin') : 'pdf';
+        ruta = rutaNueva = `${guardarPl ? 'plantillas' : A.empresaId + (arch ? '/archivos' : '/originales')}/${Date.now()}-${rutaSegura(titulo)}.${ext}`; nombreArch = file.name;
+        const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: arch ? file.type || 'application/octet-stream' : 'application/pdf', upsert: false });
         if (eu) throw eu;
         if (guardarPl) { const { error: ep } = await sb.from('documentos_plantillas').insert({ titulo, ruta, nombre_archivo: file.name }); if (ep) throw ep; rutaNueva = null; }
       }
       // cada firma va a nombre de la empresa del trabajador (la seleccionada arriba si trabaja en las dos)
       const empDe = (u) => { const es = empresasDe(u); return es.includes(A.empresaId) ? A.empresaId : es[0] || A.empresaId; };
-      const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: m145 ? 'modelo145' : epis ? 'epis' : 'documento',
+      const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: m145 ? 'modelo145' : epis ? 'epis' : arch ? 'archivo' : 'documento', ...(arch ? { estado: 'enviado', enviado: new Date().toISOString() } : {}),
         ...(epis ? { datos: { epis: listaEpis, fecha: $('#df-epis-fecha').value || hoyISO() } } : {}) })));
       if (error) throw error;
-      cerrar(); toast(ids.length === 1 ? 'Enviado: lo firmará al abrir la app' : `Enviado a ${ids.length} trabajadores: lo firmarán al abrir la app`, 'ok', 6000);
+      cerrar(); toast(arch ? (ids.length === 1 ? 'Archivo enviado: le llega a su app' : `Archivo enviado a ${ids.length} trabajadores`) : ids.length === 1 ? 'Enviado: lo firmará al abrir la app' : `Enviado a ${ids.length} trabajadores: lo firmarán al abrir la app`, 'ok', 6000);
       A.filtDoc = { estado: '', usuario: '', buscar: '' };
       verDocFirma();
     } catch (x) {
@@ -5034,6 +5131,7 @@ async function entrarEmpresa(id) {
   S.avisosVistos = new Set();
   await comprobarConsentimiento();
   await comprobarDocsFirma();
+  setTimeout(() => pintarArchivosOficina(true), 2500); // aviso de archivos nuevos de la oficina
   siguienteAviso();
 }
 
@@ -5739,7 +5837,7 @@ $('#mis-contratos').addEventListener('click', (e) => { const d = e.target.closes
 async function comprobarDocsFirma() {
   try {
     const pedir = (emp) => sb.from('documentos_firma').select(`id,titulo,tipo,fecha,ruta,empresa_id,creado,datos,empresas(${emp})`)
-      .eq('usuario_id', S.user.id).in('estado', ['pendiente', 'enviado']).order('creado');
+      .eq('usuario_id', S.user.id).in('estado', ['pendiente', 'enviado']).neq('tipo', 'archivo').order('creado');
     let { data, error } = await pedir('nombre,cif,logo,sello');
     if (error) ({ data, error } = await pedir('nombre,cif,logo')); // por si aún no existe la columna del sello
     if (error) throw error;
@@ -5931,6 +6029,28 @@ $('#f-145').addEventListener('submit', async (e) => {
 });
 
 // «Mis documentos»: documentos firmados (los contratos van en «Mi contrato»)
+// Archivos que envía la oficina (sin firma): «De la oficina» en Mis documentos
+async function pintarArchivosOficina(avisar) {
+  const c = $('#mis-archivos'); if (!c || !S.user) return;
+  const { data, error } = await sb.from('documentos_firma').select('id,titulo,ruta,nombre_archivo,creado,visto,empresas(nombre)')
+    .eq('usuario_id', S.user.id).eq('tipo', 'archivo').neq('estado', 'anulado').order('creado', { ascending: false });
+  if (error || !data?.length) { c.innerHTML = ''; return; }
+  const nuevos = data.filter((d) => !d.visto).length;
+  c.innerHTML = `<h3 style="margin:.2rem 0 .5rem">De la oficina${nuevos ? ` <span class="chip azul">${nuevos} nuevo${nuevos > 1 ? 's' : ''}</span>` : ''}</h3><div class="lista" style="margin-bottom:.9rem">${data.map((d) => `
+    <div class="item" role="button" data-archivo="${d.id}" style="cursor:pointer">
+      <div class="ico" style="background:#e8f1ff;color:var(--acento)"><svg width="22" height="22"><use href="#i-doc"/></svg></div>
+      <div class="txt"><b>${d.visto ? '' : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acento);margin-right:.35rem"></span>'}${esc(d.titulo)}</b><span class="suave peq">${esc(d.empresas?.nombre || '')} · ${fmtFecha(d.creado)}${d.nombre_archivo ? ' · ' + esc(d.nombre_archivo) : ''}</span></div>
+      <span class="suave peq">Abrir</span></div>`).join('')}</div>`;
+  S.archivos = data;
+  if (avisar && nuevos) notificar(`📩 Tienes ${nuevos === 1 ? 'un documento nuevo' : nuevos + ' documentos nuevos'} de la oficina en <b>Mis documentos</b>`);
+}
+$('#mis-archivos').addEventListener('click', async (e) => {
+  const it = e.target.closest('[data-archivo]'); if (!it) return;
+  const d = (S.archivos || []).find((x) => x.id === it.dataset.archivo); if (!d) return;
+  abrirPdf('documentos_firma', d.ruta, d.nombre_archivo || d.titulo);
+  if (!d.visto) { await sb.rpc('marcar_documento_visto_mio', { p_id: d.id }); pintarArchivosOficina(); }
+});
+
 async function pintarFirmados() {
   const c = $('#mis-firmados'); if (!c || !S.user) return;
   const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,firmado_en,ruta_firmado,empresas(nombre)')
@@ -5977,7 +6097,7 @@ async function abrirNomina(n) {
 }
 
 async function verNominas() {
-  pintarContratos(); pintarFirmados();
+  pintarContratos(); pintarFirmados(); pintarArchivosOficina();
   pintarEnvios();
   const cont = $('#lista-nominas'); cont.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
   const { data, error } = await sb.from('nominas').select('id,anio,mes,ruta,visto,empresas(nombre)')
