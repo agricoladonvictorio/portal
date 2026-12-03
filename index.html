@@ -294,6 +294,15 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
   padding:.4rem .9rem;border-radius:999px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .camara.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:flash-cam .35s ease-out forwards;pointer-events:none}
 @keyframes flash-cam{from{opacity:.9}to{opacity:0}}
+/* Notificación arriba (identidad verificada) */
+.noti{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-140%);z-index:300;display:flex;align-items:center;gap:.7rem;
+  width:min(92vw,420px);padding:.7rem .9rem;border-radius:18px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  box-shadow:0 10px 30px rgba(0,0,0,.18);transition:transform .38s cubic-bezier(.2,.9,.3,1.2);cursor:pointer}
+.noti.visible{transform:translate(-50%,0)}
+.noti-ico{flex:none;width:32px;height:32px;border-radius:50%;background:#30d158;display:grid;place-items:center}
+.noti-txt{display:flex;flex-direction:column;line-height:1.25;font-size:.92rem;color:#1d1d1f}
+.noti-txt span{font-size:.82rem;color:#6e6e73}
+.cam-pista .cargando{width:14px;height:14px;vertical-align:-2px;border-color:rgba(255,255,255,.35);border-top-color:#fff}
 
 
   /* Panel de administración · estilo macOS */
@@ -4768,10 +4777,7 @@ async function abrirCamara(tipo, para = null) {
   const tieneRef = Array.isArray(refDesc());
   const ev = $('#cam-verif'); ev.className = 'peq suave'; ev.innerHTML = '';
   if (tieneRef) {
-    ev.innerHTML = '<span class="cargando"></span> Preparando la comprobación facial…';
-    cargarReconocimiento().then(() => { if (!C.blob) ev.innerHTML = '🙂 Mira de frente a la cámara: se comprobará que eres tú.'; })
-      .catch(() => { if (!C.blob) ev.innerHTML = '⚠ Sin conexión: no se podrá comprobar la identidad; la oficina lo revisará.'; });
-    if (para) cargarReconocimiento().then(() => { if (!C.blob) ev.innerHTML = `🙂 Que ${esc(para.nombre.split(',').pop().trim())} mire de frente a la cámara.`; }).catch(() => {});
+    cargarReconocimiento().catch(() => { if (!C.blob) ev.innerHTML = '⚠ Sin conexión: no se podrá comprobar la identidad; la oficina lo revisará.'; });
   } else if (para) ev.innerHTML = para.biometria ? '⚠ Este trabajador no tiene foto de ficha: no se podrá comprobar su identidad.' : 'Sin reconocimiento facial (no lo ha aceptado): se guardará la foto para la oficina.';
   $('#cam-titulo').textContent = (tipo === 'entrada' ? 'Fichar entrada' : 'Fichar salida') + (para ? ` · ${para.nombre}` : '');
   $('#cam-foto').classList.add('oculto'); $('#cam-video').classList.remove('oculto'); $('#cam-marco').classList.remove('oculto');
@@ -4850,6 +4856,15 @@ async function fotoLista(blob) {
   $('#cam-confirmar').disabled = Array.isArray(refDesc()); // con foto de ficha, se habilita tras comprobar
 }
 
+// Aviso arriba de la pantalla, como una notificación del móvil
+function notificar(html, ms = 3500) {
+  let n = $('#noti');
+  if (!n) { n = document.createElement('div'); n.id = 'noti'; n.className = 'noti'; n.setAttribute('role', 'status'); document.body.appendChild(n); n.addEventListener('click', () => n.classList.remove('visible')); }
+  n.innerHTML = `<span class="noti-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="noti-txt">${html}</div>`;
+  requestAnimationFrame(() => n.classList.add('visible'));
+  clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('visible'), ms);
+}
+
 // ---------- Comprobación facial con la foto de la ficha ----------
 function botonForzar() {
   return C.intentos >= CONFIG.FACE_INTENTOS
@@ -4859,15 +4874,19 @@ function botonForzar() {
 async function verificarCara(origen) {
   const ref = refDesc(), ev = $('#cam-verif'), conf = $('#cam-confirmar');
   if (!Array.isArray(ref)) { C.verif = { verificacion: sinConsentimiento() ? 'sin_consentimiento' : 'sin_referencia', distancia_facial: null }; conf.disabled = false; return; }
-  conf.disabled = true; ev.className = 'aviso'; ev.innerHTML = `<span class="cargando"></span> ${C.para ? 'Comprobando la identidad del trabajador…' : 'Comprobando que eres tú…'}`;
+  conf.disabled = true; ev.className = 'peq suave'; ev.innerHTML = '';
+  const pista = $('#cam-pista'); pista.classList.remove('oculto'); pista.innerHTML = `<span class="cargando"></span> ${C.para ? 'Comprobando su identidad…' : 'Comprobando que eres tú…'}`;
+  const finPista = () => pista.classList.add('oculto');
   let a;
   try {
     a = await Promise.race([analizarCara(origen), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 30000))]);
   } catch {
+    finPista();
     C.verif = { verificacion: 'no_comprobada', distancia_facial: null };
     ev.className = 'aviso'; ev.innerHTML = '⚠ No se ha podido comprobar la identidad (sin conexión o el móvil va lento). Puedes fichar; la oficina lo revisará.';
     conf.disabled = false; return;
   }
+  finPista();
   if (!a.caras) {
     C.intentos++; ev.className = 'aviso rojo';
     ev.innerHTML = '<b>No se ve ninguna cara.</b> Ponte de frente, con luz, sin gorra ni gafas de sol, y repite la foto.' + botonForzar();
@@ -4876,8 +4895,10 @@ async function verificarCara(origen) {
   const d = distanciaCaras(a.descriptor, ref); C.ultimaDist = Math.round(d * 1000) / 1000;
   if (d <= CONFIG.FACE_UMBRAL) {
     C.verif = { verificacion: 'ok', distancia_facial: C.ultimaDist };
-    ev.className = 'aviso verde'; ev.innerHTML = '<b>✓ Identidad verificada.</b> Ya puedes confirmar el fichaje.';
+    ev.className = 'peq suave'; ev.innerHTML = '';
+    notificar(`<b>Identidad verificada</b><span>${C.para ? esc(C.para.nombre) + ' · ya' : 'Ya'} puedes confirmar el fichaje</span>`);
     conf.disabled = false;
+    conf.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } else {
     C.intentos++; ev.className = 'aviso rojo';
     ev.innerHTML = `<b>La cara no coincide con la foto de ${C.para ? 'su' : 'tu'} ficha.</b> Repite la foto mirando de frente, con buena luz.` + botonForzar();
