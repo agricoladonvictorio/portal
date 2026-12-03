@@ -1500,8 +1500,8 @@ async function recargarBase() {
     : '<option>— crea una empresa —</option>';
   aplicarSecciones();
 }
-// Combustible y Albaranes solo se ven en las empresas que los usan (Configuración › Empresas)
-const SECC_EMPRESA = { combustible: 'usa_combustible', albaranes: 'usa_albaranes' };
+// Albaranes solo se ven en las empresas que lo usan (Configuración › Empresas); Combustible, en todas
+const SECC_EMPRESA = { albaranes: 'usa_albaranes' }; // Combustible es común a todas las empresas
 const seccionVisible = (sec) => !SECC_EMPRESA[sec] || !!A.empresas.find((x) => x.id === A.empresaId)?.[SECC_EMPRESA[sec]];
 function aplicarSecciones() {
   Object.keys(SECC_EMPRESA).forEach((sec) => {
@@ -2832,7 +2832,7 @@ function fichaAdmin(p) {
 //  EMPRESAS Y CATÁLOGOS
 // =====================================================================
 const CATS = {
-  empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['usa_combustible', 'Combustible', 'bool'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
+  empresas: { t: 'Empresas', global: true, campos: [['logo', 'Logotipo', 'logo'], ['nombre', 'Nombre', 'req'], ['cif', 'CIF'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
   clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['_fincas', 'Fincas', 'nfincas'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
@@ -3122,7 +3122,7 @@ async function analizarExcel(file) {
   for (const r of datos.Empresas) {
     const nom = txt(r.Nombre); if (!nom) { errorEn('Empresas', r._fila, 'Falta el nombre'); continue; }
     if (empKey.has(nk(nom))) { cuentaExiste('Empresas'); continue; }
-    const ag = /AGRITRAMEC/i.test(nom); const nuevo = { nombre: nom, cif: txt(r.CIF) || null, activo: true, usa_combustible: ag, usa_albaranes: ag }; empKey.set(nk(nom), { nuevo }); P.empresas.push(nuevo);
+    const ag = /AGRITRAMEC/i.test(nom); const nuevo = { nombre: nom, cif: txt(r.CIF) || null, activo: true, usa_albaranes: ag }; empKey.set(nk(nom), { nuevo }); P.empresas.push(nuevo);
   }
   const empresa = (hoja, r, campo = 'Empresa') => {
     const v = txt(r[campo]); if (!v) { errorEn(hoja, r._fila, `Falta «${campo}»`); return null; }
@@ -4473,7 +4473,7 @@ async function iniciarSesion() {
   try {
     const [rp, re, rm] = await Promise.all([
       sb.from('perfiles').select('*').eq('id', S.user.id).maybeSingle(),
-      sb.from('empresas').select('id,nombre,cif,logo,usa_combustible').order('nombre'),
+      sb.from('empresas').select('id,nombre,cif,logo').order('nombre'),
       sb.from('empleos').select('empresa_id').eq('usuario_id', S.user.id),
     ]);
     if (rp.error) throw rp.error; if (re.error) throw re.error;
@@ -4525,7 +4525,7 @@ $('#b-empresa').addEventListener('click', () => mostrarEmpresas());
 // El apartado de gasoil solo aparece a quien la oficina se lo ha habilitado
 function aplicarMenu() {
   // gasoil: solo si el trabajador lo usa y la empresa en la que ha entrado tiene la sección de combustible
-  const g = !!S.perfil?.usa_gasoil && !!S.empresas?.find((e) => e.id === S.empresaId)?.usa_combustible;
+  const g = !!S.perfil?.usa_gasoil; // gasoil en todas las empresas (contadores comunes)
   $('#nav-gasoil').classList.toggle('oculto', !g);
   $('nav.inferior').style.gridTemplateColumns = `repeat(${g ? 4 : 3}, 1fr)`;
   if (!g && S.vista === 'gasoil') S.vista = 'fichar';
