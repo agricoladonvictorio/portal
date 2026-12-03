@@ -2819,6 +2819,25 @@ function cargarPdfLib() {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; s.onload = () => res(window.PDFLib); s.onerror = rej; document.head.appendChild(s); });
 }
 
+// Vuelve a generar el PDF firmado de un modelo 145 o una entrega de EPIs con los datos guardados y la empresa actual
+async function rehacerPdfFirmado(d) {
+  const { data: x, error } = await sb.from('documentos_firma').select('titulo,tipo,usuario_id,empresa_id,firma_img,firma_nombre,firma_dni,firmado_en,firma_dispositivo,firma_token,firmado_en_app,datos,ruta_firmado').eq('id', d.id).single();
+  if (error) throw error;
+  if (!x.firma_img || !x.datos) throw new Error('No están guardados la firma o los datos de este documento');
+  const { data: emp } = await sb.from('empresas').select('*').eq('id', x.empresa_id).single();
+  const p = A.perfiles.find((y) => y.id === x.usuario_id) || {};
+  const orig = x.tipo === 'epis' ? await generarEntregaEpis(x.datos, { nombre: x.firma_nombre || p.nombre, dni: x.firma_dni || p.dni }, emp || {}, x.firma_img)
+    : await generarModelo145(x.datos, emp || {}, x.firma_img);
+  const bytes = await sellarAlbaran(orig, { firma_img: x.firma_img, firma_nombre: x.firma_nombre, firma_dni: x.firma_dni, firmado_en: x.firmado_en, firma_dispositivo: x.firma_dispositivo,
+    sinRecuadro: !!orig.oficial, tipo: 'documento', enApp: x.firmado_en_app, titulo: x.titulo, trabajador: p.nombre_nomina || p.nombre, empresa: emp?.nombre, cif: emp?.cif, token: x.firma_token });
+  const ruta = `${x.empresa_id}/firmados/${rutaSegura(x.titulo)}-${d.id.slice(0, 8)}-${Date.now()}.pdf`;
+  const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+  if (eu) throw eu;
+  const { error: e2 } = await sb.from('documentos_firma').update({ ruta_firmado: ruta }).eq('id', d.id);
+  if (e2) throw e2;
+  if (x.ruta_firmado) sb.storage.from('documentos_firma').remove([x.ruta_firmado]);
+}
+
 // Documentos firmados por el trabajador (contratos, modelo 145, EPIs…): en su ficha
 async function pintarDocsTrabajador(uid) {
   const c = $('#ft-docs'); if (!c) return;
@@ -2847,12 +2866,20 @@ async function pintarDocsTrabajador(uid) {
       <td class="suave" style="white-space:nowrap">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td class="suave" style="white-space:nowrap">${d.firmado_en ? 'Firmado el ' + fmtFechaCorta(d.firmado_en) + (d.firmado_en_app ? ' (app)' : '') : 'Firmado'}</td>
       <td style="text-align:right;white-space:nowrap">${d.ruta_firmado ? `<button type="button" class="btn mini borde" data-ftdoc="${esc(d.ruta_firmado)}">${ic('ojo')} Ver</button>` : '<span class="suave">generando PDF…</span>'}
+        ${['epis', 'modelo145'].includes(d.tipo) && d.firmado_en_app ? `<button type="button" class="btn mini borde" data-ftdoc-rehacer="${d.id}" title="Volver a generar el PDF firmado (con el logotipo, la firma y el sello actuales de la empresa)">${ic('recargar')}</button>` : ''}
         <button type="button" class="btn mini borde" data-ftdoc-del="${d.id}" title="Eliminar el documento firmado">${ic('papelera')}</button></td></tr>`).join('')}
     </tbody></table></div>`;
   c.onclick = async (e) => {
     const b = e.target.closest('[data-ftdoc]'); if (b) abrirArchivo('documentos_firma', b.dataset.ftdoc);
     const k = e.target.closest('[data-ftcons]');
     if (k) { k.disabled = true; try { await consentimientoPDF(k.dataset.ftcons, textos); } catch (x) { toast(msgError(x), 'error'); } k.disabled = false; }
+    const br = e.target.closest('[data-ftdoc-rehacer]');
+    if (br) {
+      const d = data.find((x) => x.id === br.dataset.ftdocRehacer); if (!d) return;
+      br.disabled = true;
+      try { await rehacerPdfFirmado(d); toast('PDF firmado generado de nuevo'); pintarDocsTrabajador(uid); }
+      catch (x) { toast(msgError(x), 'error', 6000); br.disabled = false; }
+    }
     const bd = e.target.closest('[data-ftdoc-del]');
     if (bd) {
       const d = data.find((x) => x.id === bd.dataset.ftdocDel); if (!d) return;
@@ -5711,7 +5738,8 @@ async function abrirDocFirma(d) {
   DFM = { d, pad: padFirma($('#dfm-firma')), url: null };
   abrirModal('m-docfirma');
   try {
-    if (epis) { // el documento se genera aquí con sus datos
+    if (epis) { // el documento se genera aquí con sus datos (la empresa se lee al momento: logotipo, firma y sello)
+      try { const { data: em } = await sb.from('empresas').select('nombre,cif,logo,sello').eq('id', d.empresa_id).maybeSingle(); if (em) d.empresas = em; } catch { /* se usa lo ya cargado */ }
       DFM.url = URL.createObjectURL(new Blob([await generarEntregaEpis(d.datos || {}, { nombre: f.nombre.value, dni: f.dni.value }, d.empresas || {})], { type: 'application/pdf' }));
       pintarPdfFirma(DFM.url, $('#dfm-pdf')); return;
     }
