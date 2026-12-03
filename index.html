@@ -864,7 +864,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
     <label class="campo"><span>Tarea</span><select name="tarea_id" required></select></label>
     <label class="campo"><span>Máquina / vehículo (opcional)</span><select name="maquina_id"></select></label>
     <label class="campo"><span>Horas trabajadas en esta labor</span><input type="number" name="horas" required min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="Ej.: 7,5"></label>
-    <label class="campo"><span>Desplazamiento hasta esta finca (minutos, opcional)</span><input type="number" name="desplazamiento_min" min="0" max="600" step="1" inputmode="numeric" placeholder="Ej.: 20 — cuenta como tiempo trabajado"></label>
+    <label class="campo"><span>Desplazamiento hasta esta finca (horas, opcional)</span><input type="number" name="desplazamiento_min" min="0" max="10" step="any" inputmode="decimal" placeholder="Ej.: 0,5 (media hora) — cuenta como tiempo trabajado"></label>
     <label class="campo"><span id="lbl-cantidad">Cantidad (opcional)</span><input type="number" name="cantidad" step="0.01" min="0" inputmode="decimal"></label>
     <label class="campo"><span>Observaciones</span><textarea name="observaciones" maxlength="1000"></textarea></label>
     <button class="btn bloque" type="submit">Enviar parte</button>
@@ -1907,7 +1907,7 @@ async function verPartes() {
       <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td><td>${celTrab(p.usuario_id)}</td>
       <td><b>${esc(p.clientes?.nombre)}</b><div class="peq suave">${esc(p.fincas?.nombre)}${p.fincas?.municipio ? ' · ' + esc(p.fincas.municipio) : ''}</div></td>
       <td>${esc(p.tareas?.nombre)}</td><td>${esc(p.maquinas?.nombre || '')}</td>
-      <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? p.desplazamiento_min + '′' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
+      <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? horasDec(p.desplazamiento_min) + ' h' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
       <td class="peq">${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}</td>
       <td><span class="chip ${chip[p.estado]}">${p.estado}</span></td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
@@ -1923,7 +1923,8 @@ async function verPartes() {
   const cambiar = async (ids, estado, motivo = null) => {
     const { error } = await sb.from('partes').update({ estado, motivo_rechazo: motivo }).in('id', ids);
     if (error) return toast(msgError(error), 'error');
-    toast(`${ids.length} parte(s) ${estado === 'enviado' ? 'reabiertos' : estado + 's'}`); verPartes();
+    const conAlb = estado === 'validado' && A.empresas.find((e) => e.id === A.empresaId)?.usa_albaranes;
+    toast(`${ids.length} parte(s) ${estado === 'enviado' ? 'reabiertos' : estado + 's'}${conAlb ? ' · albarán generado en Albaranes para revisar' : ''}`, 'ok', conAlb ? 5000 : 3500); verPartes(); contarAlbaranes();
   };
   $('#fp-res').addEventListener('click', async (e) => {
     const bp = e.target.closest('[data-borrar-parte]'); if (!bp) return;
@@ -2107,9 +2108,9 @@ async function verCombustible() {
   const f = A.filtComb ||= { desde: primeroDeMes(), hasta: hoyISO(), deposito: '' };
   const [rs, rd] = await Promise.all([
     sb.rpc('stock_depositos'),
-    sb.from('depositos').select('*').eq('empresa_id', A.empresaId).order('nombre'),
+    sb.from('depositos').select('*').order('nombre'), // los contadores son comunes a las dos empresas
   ]);
-  const deps = (rs.data || []).filter((d) => d.empresa_id === A.empresaId);
+  const deps = rs.data || [];
   const stock = (id) => deps.find((d) => d.id === id);
   const lects = Object.fromEntries(await Promise.all((rd.data || []).map(async (c) => [c.id, (await sb.rpc('ultima_lectura', { contador: c.id })).data ?? null])));
   $('#sec').innerHTML = `
@@ -2148,8 +2149,8 @@ async function verCombustible() {
   };
 
   const [ent, sal] = await Promise.all([
-    todo(() => { let q = sb.from('recargas_deposito').select('*, depositos(nombre)').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta).order('fecha'); if (f.deposito) q = q.eq('deposito_id', f.deposito); return q; }),
-    todo(() => { let q = sb.from('salidas_combustible').select('*, depositos(nombre), maquinas(nombre,matricula)').eq('empresa_id', A.empresaId).gte('momento', iniDia(f.desde).toISOString()).lte('momento', finDia(f.hasta).toISOString()).order('momento'); if (f.deposito) q = q.eq('deposito_id', f.deposito); return q; }),
+    todo(() => { let q = sb.from('recargas_deposito').select('*, depositos(nombre)').gte('fecha', f.desde).lte('fecha', f.hasta).order('fecha'); if (f.deposito) q = q.eq('deposito_id', f.deposito); return q; }),
+    todo(() => { let q = sb.from('salidas_combustible').select('*, depositos(nombre), maquinas(nombre,matricula)').gte('momento', iniDia(f.desde).toISOString()).lte('momento', finDia(f.hasta).toISOString()).order('momento'); if (f.deposito) q = q.eq('deposito_id', f.deposito); return q; }),
   ]);
 
   const movs = [
@@ -3970,7 +3971,7 @@ async function refrescarAlbaranes() {
   if (A.sec !== 'albaranes' || !$('#fa-res')) return clearInterval(A.timerAlb);
   if ($('#m-gen')?.classList.contains('oculto')) {
     const { count } = await sb.from('albaranes').select('id', { count: 'exact', head: true }).eq('empresa_id', A.empresaId).eq('estado', 'nuevo');
-    if ((count || 0) > A.albaranes.filter((a) => a.estado === 'nuevo').length && !A.filtAlb?.estado) { toast('Ha llegado un albarán nuevo desde un parte'); contarAlbaranes(); return verAlbaranes(); }
+    if ((count || 0) > A.albaranes.filter((a) => a.estado === 'nuevo').length && !A.filtAlb?.estado) { toast('Hay un albarán nuevo de un parte validado'); contarAlbaranes(); return verAlbaranes(); }
   }
   const vivos = (A.albaranes || []).filter((a) => ['pendiente', 'enviado'].includes(a.estado) || (a.estado === 'firmado' && (!a.ruta_firmado || a.email_estado === 'pendiente')));
   if (!vivos.length || !$('#m-gen')?.classList.contains('oculto')) return;
@@ -4027,7 +4028,7 @@ function pintarAlbaranes() {
         ${a.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el albarán firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-alb-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
         <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`}`).join('')}
     </tbody></table></div>`
-    : '<div class="vacio">No hay albaranes con estos filtros. Se crean solos con cada parte de los trabajadores; también puedes importar albaranes en PDF.</div>';
+    : '<div class="vacio">No hay albaranes con estos filtros. Se crean al validar los partes de los trabajadores; también puedes importar albaranes en PDF.</div>';
   const tab = $('#fa-tabla'); if (!tab) return;
   const de = (e) => A.albaranes.find((x) => x.id === e.target.closest('[data-alb]')?.dataset.alb);
   tab.onchange = async (e) => {
@@ -4591,7 +4592,7 @@ async function cargarCatalogos() {
     const q = (t, cols) => sb.from(t).select(cols).eq('empresa_id', S.empresaId).eq('activo', true).order('nombre');
     const r = await Promise.all([
       q('clientes', 'id,nombre'), q('fincas', 'id,nombre,cliente_id,municipio'), q('tareas', 'id,nombre,unidad,pt'),
-      q('maquinas', 'id,nombre,matricula,tipo,combustible,uso'), q('depositos', 'id,nombre,combustible'),
+      q('maquinas', 'id,nombre,matricula,tipo,combustible,uso'), sb.from('depositos').select('id,nombre,combustible').eq('activo', true).order('nombre'), // contadores comunes
     ]);
     const err = r.find((x) => x.error); if (err) throw err.error;
     S.cat = { clientes: r[0].data, fincas: r[1].data, tareas: r[2].data, maquinas: r[3].data, depositos: r[4].data };
@@ -5706,7 +5707,7 @@ async function verPartes() {
       <div class="ico"><svg width="22" height="22"><use href="#i-parte"/></svg></div>
       <div class="txt"><b>${esc(tar)} · ${esc(fin)}</b>
         <div class="peq suave">${esc(cli)} · <span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>
-          ${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.desplazamiento_min ? ` · 🚜 ${p.desplazamiento_min} min desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
+          ${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.desplazamiento_min ? ` · 🚜 ${fmtNum(p.desplazamiento_min / 60)} h desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
         ${p.estado === 'rechazado' && p.motivo_rechazo ? `<div class="peq" style="color:var(--rojo)">Motivo: ${esc(p.motivo_rechazo)}</div>` : ''}
         <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : CHIP_ESTADO[p.estado]}
           ${!p.pendiente && p.estado !== 'validado' ? `<button class="enlace peq" data-editar="${p.id}">${p.estado === 'rechazado' ? 'Corregir' : 'Editar'}</button>` : ''}
@@ -5746,7 +5747,7 @@ function abrirParte(p = null) {
   f.maquina_id.innerHTML = opciones(maqPartes(p?.maquina_id), '— Ninguna —', p?.maquina_id);
   if (p) {
     f.horas.value = p.horas ?? '';
-    f.cantidad.value = p.cantidad ?? ''; f.observaciones.value = p.observaciones || ''; f.desplazamiento_min.value = p.desplazamiento_min ?? '';
+    f.cantidad.value = p.cantidad ?? ''; f.observaciones.value = p.observaciones || ''; f.desplazamiento_min.value = p.desplazamiento_min != null ? Math.round(p.desplazamiento_min / 60 * 100) / 100 : ''; // se guarda en minutos; se escribe en horas
   } else {
     const ult = JSON.parse(localStorage.getItem('ult_parte_' + S.empresaId) || 'null');
     if (ult) { f.cliente_id.value = ult.cliente_id; rellenarFincas(ult.cliente_id, ult.finca_id); }
@@ -5775,7 +5776,7 @@ $('#f-parte').addEventListener('submit', async (e) => {
     empresa_id: S.empresaId, fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value,
     tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null, hora_inicio: null, hora_fin: null,
     horas: Math.round(Number(String(f.horas.value).replace(',', '.')) * 100) / 100,
-    desplazamiento_min: f.desplazamiento_min.value === '' ? null : Math.round(Number(f.desplazamiento_min.value)),
+    desplazamiento_min: f.desplazamiento_min.value === '' ? null : Math.round(Number(String(f.desplazamiento_min.value).replace(',', '.')) * 60),
     cantidad: f.cantidad.value === '' ? null : Number(f.cantidad.value), observaciones: f.observaciones.value.trim() || null,
   };
   if (!(datos.horas > 0 && datos.horas <= 24)) return toast('Indica las horas trabajadas (entre 0,25 y 24)', 'error');
@@ -5871,7 +5872,7 @@ async function proponerLecturaInicial(contadorId) {
 }
 
 $('#b-nueva-salida').addEventListener('click', () => {
-  if (!S.cat.depositos.length || !maqComb().length) return toast('La oficina aún no ha dado de alta contadores o vehículos de combustible para esta empresa.', 'error', 5000);
+  if (!S.cat.depositos.length || !maqComb().length) return toast('La oficina aún no ha dado de alta contadores o vehículos de combustible.', 'error', 5000);
   const f = $('#f-salida'); f.reset(); $('#sal-litros').classList.add('oculto');
   const cont = S.cat.depositos.length === 1 ? S.cat.depositos[0].id : (localStorage.getItem('ult_contador_' + S.empresaId) || null);
   f.deposito_id.innerHTML = `<option value="">Elige contador…</option>` + S.cat.depositos.map((d) => `<option value="${d.id}" ${d.id === cont ? 'selected' : ''}>${esc(d.nombre)} · ${esc(d.combustible || '')}</option>`).join('');
