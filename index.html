@@ -1752,7 +1752,6 @@ const SUBS = {
     ['empresas', 'empresa', 'Empresas', 'Configuración · empresas', () => verCatalogos('empresas'), 'Datos fiscales, logotipos y secciones que usa'],
     ['admin', 'candado', 'Administración', 'Configuración · cuentas de administración', () => verAdmins(), 'Cuentas de acceso al panel'],
     ['trabajadores', 'personas', 'Trabajadores', 'Configuración · trabajadores', () => verTrabajadores(), 'Fichas, accesos, cuadrillas y protección de datos'],
-    ['consent', 'escudo', 'Protección de datos', 'Configuración · trabajadores · protección de datos', () => verConsentimiento(), '', 'trabajadores'],
     ['clientes', 'maletin', 'Clientes', 'Configuración · clientes y fincas', () => verCatalogos('clientes'), 'Clientes y sus fincas con encargado'],
     ['tareas', 'tareas', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de conductor/tractorista y peón agrícola'],
     ['maquinas', 'tractor', 'Maquinaria', 'Configuración · maquinaria · partes', () => verCatalogos('maquinas'), 'Maquinaria de los partes y vehículos de combustible', null, 'Maquinaria partes'],
@@ -2721,20 +2720,37 @@ function cargarPdfLib() {
 // Documentos firmados por el trabajador (contratos, modelo 145, EPIs…): en su ficha
 async function pintarDocsTrabajador(uid) {
   const c = $('#ft-docs'); if (!c) return;
-  const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,fecha,empresa_id,firmado_en,firmado_en_app,ruta_firmado')
-    .eq('usuario_id', uid).eq('estado', 'firmado').order('firmado_en', { ascending: false, nullsFirst: false });
+  const [rd, rc, rt] = await Promise.all([
+    sb.from('documentos_firma').select('id,titulo,tipo,fecha,empresa_id,firmado_en,firmado_en_app,ruta_firmado')
+      .eq('usuario_id', uid).eq('estado', 'firmado').order('firmado_en', { ascending: false, nullsFirst: false }),
+    sb.from('consentimientos').select('id,version,firmado,acepta_biometria,recogido_por').eq('usuario_id', uid).order('firmado', { ascending: false }),
+    sb.from('consentimiento_textos').select('*').order('version', { ascending: false }),
+  ]);
   if (!$('#ft-docs')) return;
+  const error = rd.error || rc.error;
   if (error) { c.innerHTML = `<span style="color:var(--rojo)">${esc(msgError(error))}</span>`; return; }
-  if (!data.length) { c.textContent = 'Todavía no ha firmado ningún documento.'; return; }
+  const data = rd.data, textos = rt.data || [], act = textos[0], cons = rc.data || [];
   const tipo = { contrato: '<span class="chip azul">Contrato</span> ', modelo145: '<span class="chip morado">IRPF</span> ' };
+  // protección de datos: la última firma (y si falta la versión vigente)
+  const ultCons = cons[0], alDia = ultCons && act && ultCons.version === act.version;
+  const filaRgpd = !act ? '' : `<tr>
+      <td><span class="chip verde">RGPD</span> <b>${esc(act.titulo || 'Protección de datos')}</b>${ultCons ? ` <span class="suave">· v${ultCons.version}${ultCons.acepta_biometria ? ' · acepta reconocimiento facial' : ' · sin reconocimiento facial'}</span>` : ''}</td>
+      <td class="suave" style="white-space:nowrap">${ultCons?.recogido_por && ultCons.recogido_por !== uid ? 'Recogida por ' + esc(nomTrab(ultCons.recogido_por)) : ''}</td>
+      <td style="white-space:nowrap">${ultCons ? `<span class="suave">Firmado el ${fmtFechaCorta(ultCons.firmado)}</span>${alDia ? '' : ` <span class="chip ambar">falta firmar la v${act.version}</span>`}` : '<span class="chip rojo">Pendiente de firmar</span>'}</td>
+      <td style="text-align:right">${ultCons ? `<button type="button" class="btn mini borde" data-ftcons="${ultCons.id}">${ic('ojo')} Ver</button>` : ''}</td></tr>`;
+  if (!data.length && !filaRgpd) { c.textContent = 'Todavía no ha firmado ningún documento.'; return; }
   c.classList.remove('suave');
-  c.innerHTML = `<div class="tc"><table class="t" style="margin:0"><tbody>${data.map((d) => `<tr>
+  c.innerHTML = `<div class="tc"><table class="t" style="margin:0"><tbody>${filaRgpd}${data.map((d) => `<tr>
       <td>${tipo[d.tipo] || ''}<b>${esc(d.titulo)}</b>${d.fecha ? ` <span class="suave">· ${fmtFecha(d.fecha + 'T12:00')}</span>` : ''}</td>
       <td class="suave" style="white-space:nowrap">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td class="suave" style="white-space:nowrap">${d.firmado_en ? 'Firmado el ' + fmtFechaCorta(d.firmado_en) + (d.firmado_en_app ? ' (app)' : '') : 'Firmado'}</td>
       <td style="text-align:right">${d.ruta_firmado ? `<button type="button" class="btn mini borde" data-ftdoc="${esc(d.ruta_firmado)}">${ic('ojo')} Ver</button>` : '<span class="suave">generando PDF…</span>'}</td></tr>`).join('')}
     </tbody></table></div>`;
-  c.onclick = (e) => { const b = e.target.closest('[data-ftdoc]'); if (b) abrirArchivo('documentos_firma', b.dataset.ftdoc); };
+  c.onclick = async (e) => {
+    const b = e.target.closest('[data-ftdoc]'); if (b) abrirArchivo('documentos_firma', b.dataset.ftdoc);
+    const k = e.target.closest('[data-ftcons]');
+    if (k) { k.disabled = true; try { await consentimientoPDF(k.dataset.ftcons, textos); } catch (x) { toast(msgError(x), 'error'); } k.disabled = false; }
+  };
 }
 
 // =====================================================================
@@ -3658,66 +3674,35 @@ window.__abrirAdmin = arrancar;
 
 
 // ---------- Protección de datos: documento informativo y consentimiento firmado ----------
-async function verConsentimiento() {
-  subnav('config', 'consent');
+// Texto del documento (desde Documentación › Enviados para firmar). Las firmas están en la ficha de cada trabajador.
+async function editarProteccionDatos() {
   const [rt, rc] = await Promise.all([
     sb.from('consentimiento_textos').select('*').order('version', { ascending: false }),
-    sb.from('consentimientos').select('id,usuario_id,version,acepta_biometria,firmado,recogido_por').order('firmado', { ascending: false }),
+    sb.from('consentimientos').select('usuario_id,version'),
   ]);
-  if (rt.error) throw rt.error; if (rc.error) throw rc.error;
-  const textos = rt.data || [], act = textos[0], firmas = rc.data || [];
-  const ultima = (uid) => firmas.find((f) => f.usuario_id === uid) || null;
-  const trab = trabajadoresEmpresa().filter((p) => p.activo !== false);
-  const filas = trab.map((p) => ({ p, f: ultima(p.id) }));
-  const nOk = filas.filter((x) => x.f && act && x.f.version === act.version).length;
-  $('#sec').innerHTML = `
-    <div class="card">
-      <h3 style="margin-top:0">Documento vigente ${act ? `<span class="chip">versión ${act.version}</span>` : ''}</h3>
-      <p class="suave peq">Cada trabajador lo ve al abrir la app y no puede usarla hasta que lo firme. Los de cuadrilla sin acceso los firma su jefe de cuadrilla desde su móvil.
-        En el texto puedes usar <code>{EMPRESA}</code>, <code>{TRABAJADOR}</code>, <code>{DNI}</code> y <code>{FECHA}</code>.</p>
-      ${act ? `<details><summary><b>${esc(act.titulo)}</b> — ver / editar texto</summary>
-        <form id="ct-form" style="margin-top:.6rem">
-          <label>Título<input name="titulo" value="${esc(act.titulo)}" required></label>
-          <label>Texto<textarea name="texto" rows="18" required style="font-family:inherit">${esc(act.texto)}</textarea></label>
-          <button class="btn">Guardar como nueva versión</button>
-          <span class="suave peq">&nbsp;Al guardar, todos tendrán que volver a firmar.</span>
-        </form></details>` : '<div class="aviso">No hay ningún documento cargado. Ejecuta la actualización de la base de datos.</div>'}
-    </div>
-    <div class="card">
-      <div class="fila" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem">
-        <h3 style="margin:0">Firmas · ${nOk} de ${filas.length} trabajadores al día</h3>
-        <select id="ct-filtro" style="max-width:220px"><option value="">Todos</option><option value="pend">Pendientes de firmar</option><option value="ok">Firmados</option></select>
-      </div>
-      <div class="scroll" style="margin-top:.6rem"><table class="t"><thead><tr><th>Trabajador</th><th>Grupo</th><th>Estado</th><th>Fecha de firma</th><th>Reconocimiento facial</th><th>Recogida por</th><th></th></tr></thead>
-      <tbody id="ct-filas"></tbody></table></div>
-    </div>`;
-  const pintar = () => {
-    const fl = $('#ct-filtro').value;
-    $('#ct-filas').innerHTML = filas.filter(({ f }) => { const ok = f && act && f.version === act.version; return !fl || (fl === 'ok' ? ok : !ok); })
-      .map(({ p, f }) => {
-        const ok = f && act && f.version === act.version;
-        const estado = !f ? '<span class="chip rojo">Pendiente</span>' : ok ? '<span class="chip verde">Firmado</span>' : `<span class="chip ambar">Firmó la v${f.version}</span>`;
-        const quien = f && f.recogido_por && f.recogido_por !== p.id ? esc(nomTrab(f.recogido_por)) : (f ? 'El propio trabajador' : '');
-        return `<tr><td>${celTrab(p.id)}</td><td class="peq">${esc(grupoVisible(p))}</td><td>${estado}</td><td>${f ? fmtFechaHora(f.firmado) : ''}</td>
-          <td>${f ? (f.acepta_biometria ? 'Aceptado' : '<span class="suave">No aceptado</span>') : ''}</td><td class="peq">${quien}</td>
-          <td>${f ? `<button type="button" class="btn mini" data-ct-pdf="${f.id}">PDF</button>` : ''}</td></tr>`;
-      }).join('') || '<tr><td colspan="7" class="vacio">Nadie en este filtro</td></tr>';
-  };
-  pintar();
-  $('#ct-filtro').onchange = pintar;
-  $('#ct-filas').onclick = async (e) => {
-    const b = e.target.closest('[data-ct-pdf]'); if (!b) return;
-    b.disabled = true;
-    try { await consentimientoPDF(b.dataset.ctPdf, textos); } catch (x) { toast(msgError(x), 'error'); }
-    b.disabled = false;
-  };
+  if (rt.error) return toast(msgError(rt.error), 'error');
+  const act = (rt.data || [])[0], firmas = rc.data || [];
+  const trab = trabajadoresTodos().filter((p) => p.activo !== false);
+  const pend = trab.filter((p) => !act || !firmas.some((f) => f.usuario_id === p.id && f.version === act.version));
+  modal(`${cabModal('Protección de datos')}
+    <p class="suave peq" style="margin-top:0">Cada trabajador lo ve al abrir la app y no puede usarla hasta que lo firme. Los de cuadrilla sin acceso los firma su jefe de cuadrilla desde su móvil.
+      El documento firmado de cada uno está en su ficha (Configuración › Trabajadores › Documentos firmados).</p>
+    <div class="aviso ${pend.length ? '' : 'verde'}">${trab.length - pend.length} de ${trab.length} trabajadores lo tienen firmado${act ? ` (versión ${act.version})` : ''}.
+      ${pend.length ? `<details style="margin-top:.3rem"><summary>Pendientes (${pend.length})</summary><div class="peq" style="margin-top:.3rem">${pend.sort((a, b) => alfa(a.nombre, b.nombre)).map((p) => esc(p.nombre)).join(' · ')}</div></details>` : ''}</div>
+    ${act ? `<form id="ct-form" style="margin-top:.8rem">
+        <p class="suave peq" style="margin:0 0 .4rem">En el texto puedes usar <code>{EMPRESA}</code>, <code>{TRABAJADOR}</code>, <code>{DNI}</code> y <code>{FECHA}</code>.</p>
+        <label class="campo"><span>Título</span><input name="titulo" value="${esc(act.titulo)}" required></label>
+        <label class="campo"><span>Texto</span><textarea name="texto" rows="14" required style="font-family:inherit">${esc(act.texto)}</textarea></label>
+        <button class="btn">Guardar como nueva versión</button>
+        <span class="suave peq">&nbsp;Al guardar, todos tendrán que volver a firmar.</span>
+      </form>` : '<div class="aviso">No hay ningún documento cargado. Ejecuta la actualización de la base de datos.</div>'}`);
   $('#ct-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
     if (!confirm('Se guardará una nueva versión del documento y TODOS los trabajadores tendrán que volver a firmarlo al abrir la app. ¿Continuar?')) return;
     const { error } = await sb.from('consentimiento_textos').insert({ titulo: f.titulo.value.trim(), texto: f.texto.value });
     if (error) return toast(msgError(error), 'error');
-    toast('Nueva versión guardada'); verConsentimiento();
+    cerrar(); toast('Nueva versión guardada');
   });
 }
 
@@ -3803,6 +3788,7 @@ async function verDocFirma() {
       <label>Trabajador<select id="fd-usu">${optTrabTodos(f.usuario)}</select></label>
       <label>Documento<input id="fd-buscar" value="${esc(f.buscar)}" placeholder="Buscar…" style="max-width:170px"></label>
       <button class="btn mini" id="fd-ver">Consultar</button><span class="crecer"></span>
+      <button type="button" class="btn mini borde" id="fd-rgpd">${ic('escudo')} Protección de datos</button>
       <button type="button" class="btn mini borde" id="fd-plantillas">${ic('doc')} Plantillas</button>
       <button type="button" class="btn mini" id="fd-nuevo">${ic('firma')} Enviar documento para firmar</button>
     </div><div id="fd-cuenta"></div><div id="fd-res">${cargando()}</div>`;
@@ -3811,6 +3797,7 @@ async function verDocFirma() {
   $('#fd-buscar').onkeydown = (e) => { if (e.key === 'Enter') $('#fd-ver').click(); };
   $('#fd-nuevo').onclick = () => nuevoDocFirma();
   $('#fd-plantillas').onclick = () => verPlantillasDoc();
+  $('#fd-rgpd').onclick = () => editarProteccionDatos();
   let q = sb.from('documentos_firma').select(COLS_DOC).order('creado', { ascending: false });
   if (f.usuario) q = q.eq('usuario_id', f.usuario);
   const { data, error } = await q;
