@@ -10,7 +10,32 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-apple-180.png">
 <meta name="apple-mobile-web-app-title" content="Portal">
-<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', function () { navigator.serviceWorker && navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
+<script>
+// Actualización automática: al volver a la app (desde segundo plano) se comprueba si hay versión nueva;
+// si la hay, se recarga sola (o, si está en mitad de algo, muestra un aviso para actualizar).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', function () {
+  var sw = navigator.serviceWorker, habia = !!sw.controller, ultima = Date.now();
+  sw.register('sw.js').then(function (reg) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      if (Date.now() - ultima > 60000) { ultima = Date.now(); reg.update().catch(function () {}); }
+    });
+    setInterval(function () { if (!document.hidden) reg.update().catch(function () {}); }, 30 * 60000);
+  }).catch(function () {});
+  sw.addEventListener('controllerchange', function () {
+    if (!habia) { habia = true; return; }            // primera instalación: no hace falta recargar
+    if (window.__recargando) return;
+    var ocupado = document.querySelector('.modal:not(.oculto), #m-gen:not(.oculto)') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+    if (!ocupado) { window.__recargando = true; location.reload(); return; }
+    if (document.getElementById('aviso-version')) return;
+    var b = document.createElement('div'); b.id = 'aviso-version';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;background:#1d1d1f;color:#fff;border-radius:14px;padding:.7rem 1rem;font:500 .9rem system-ui;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;gap:.8rem;align-items:center';
+    b.innerHTML = 'Hay una versión nueva de la app <button style="background:#0a84ff;color:#fff;border:0;border-radius:9px;padding:.45rem .8rem;font:600 .85rem system-ui">Actualizar</button>';
+    b.querySelector('button').onclick = function () { window.__recargando = true; location.reload(); };
+    document.body.appendChild(b);
+  });
+});
+</script>
 <script>
 /* Muestra en pantalla cualquier error (en vez de quedarse en blanco) */
 (function () {
