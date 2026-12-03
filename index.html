@@ -426,6 +426,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
   .est-alb.activo{font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12);background:#fff}
   .est-alb.activo.ambar{color:var(--ambar)}.est-alb.activo.verde{color:var(--verde)}.est-alb.activo.rojo{color:var(--rojo)}.est-alb.activo.azul{color:var(--acento)}
   .est-alb.activo:not(.ambar):not(.verde):not(.rojo):not(.azul){color:var(--texto)}
+  .chip.morado{background:#f1e8fd;color:#7e3fd0}
 
   /* Menús desplegables animados */
   .adm-cab{position:sticky}
@@ -976,7 +977,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
       <button data-sec="nominas"><svg class="ic"><use href="#a-doc"/></svg> Nóminas y contratos</button>
       <button data-sec="recibidos"><svg class="ic"><use href="#a-bandeja"/></svg> Documentación <span class="insignia oculto" id="menu-recibidos"></span></button>
       <button data-sec="combustible"><svg class="ic"><use href="#a-gasoil"/></svg> Combustible</button>
-      <button data-sec="albaranes"><svg class="ic"><use href="#a-recibo"/></svg> Albaranes</button>
+      <button data-sec="albaranes"><svg class="ic"><use href="#a-recibo"/></svg> Albaranes <span class="insignia oculto" id="menu-albaranes"></span></button>
       <button data-sec="config"><svg class="ic"><use href="#a-ajustes"/></svg> Configuración</button>
     </nav>
   </header>
@@ -1257,7 +1258,7 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
 
 window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · panel de administración
 // =====================================================================
@@ -1461,7 +1462,7 @@ async function arrancar() {
   $('#adm-usuario').textContent = perfil.email || perfil.nombre;
   await recargarBase();
   ir('fichajes');
-  setInterval(contarRecibidos, 60000); // insignia de documentos recibidos
+  setInterval(() => { contarRecibidos(); contarAlbaranes(); }, 60000); // insignias de documentos recibidos y albaranes nuevos
 }
 
 async function recargarBase() {
@@ -1585,7 +1586,7 @@ function ir(sec) {
   if (!A.empresaId && sec !== 'config') {
     $('#sec').innerHTML = '<div class="aviso">Primero crea una empresa en <b>Configuración › Empresas</b>.</div>'; return;
   }
-  contarRecibidos();
+  contarRecibidos(); contarAlbaranes();
   $('#sec').innerHTML = cargando();
   SECCIONES[sec][1]().catch((e) => { $('#sec').innerHTML = err(e); });
 }
@@ -3746,8 +3747,145 @@ async function enviarDocWA(d) {
 // =====================================================================
 //  ALBARANES: importar PDF, leer nº/fecha/cliente, estado y envío por WhatsApp
 // =====================================================================
-const ESTADOS_ALB = [['pendiente', 'Pendiente', 'ambar'], ['enviado', 'Enviado', 'azul'], ['firmado', 'Firmado', 'verde'], ['anulado', 'Anulado', ''], ['rechazado', 'Rechazado', 'rojo']];
+const ESTADOS_ALB = [['nuevo', 'Nuevo', 'morado'], ['pendiente', 'Pendiente', 'ambar'], ['enviado', 'Enviado', 'azul'], ['firmado', 'Firmado', 'verde'], ['anulado', 'Anulado', ''], ['rechazado', 'Rechazado', 'rojo']];
 const nomCli = (a, clientes) => (clientes.find((c) => c.id === a.cliente_id) || {}).nombre || a.cliente_nombre || '—';
+
+// ---------- Albaranes generados desde los partes ----------
+async function contarAlbaranes() {
+  const ids = A.empresas.filter((e) => e.usa_albaranes).map((e) => e.id);
+  const c = $('#menu-albaranes'); if (!c) return;
+  if (!ids.length) { c.classList.add('oculto'); return; }
+  const { count } = await sb.from('albaranes').select('id', { count: 'exact', head: true }).eq('estado', 'nuevo').in('empresa_id', ids);
+  c.textContent = count || ''; c.classList.toggle('oculto', !count);
+  c.title = count ? `${count} albarán(es) nuevo(s) por revisar` : '';
+}
+// Revisión: la oficina corrige lo que haga falta y lo valida (se genera el PDF del albarán)
+async function revisarAlbaran(a) {
+  const det = a.detalle || {}, lineas = (det.lineas && det.lineas.length ? det.lineas : [{ concepto: '', cantidad: '', unidad: 'h' }]).map((l) => ({ ...l }));
+  const [{ data: fincas }, { data: parte }] = await Promise.all([
+    sb.from('fincas').select('id,nombre,cliente_id,municipio').eq('empresa_id', a.empresa_id).eq('activo', true).order('nombre'),
+    a.parte_id ? sb.from('partes').select('id,fecha,usuario_id,hora_inicio,hora_fin,horas,estado').eq('id', a.parte_id).maybeSingle() : { data: null },
+  ]);
+  const optFincas = (cli, sel) => '<option value="">— Sin finca —</option>' + (fincas || []).filter((x) => !cli || x.cliente_id === cli).map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
+  const filaLinea = (l, i) => `<tr data-i="${i}"><td><input name="concepto" value="${esc(l.concepto || '')}" placeholder="Concepto" style="width:100%"></td>
+    <td style="width:110px"><input name="cantidad" type="number" step="any" value="${l.cantidad ?? ''}" style="width:100%"></td>
+    <td style="width:90px"><input name="unidad" value="${esc(l.unidad || '')}" placeholder="h, ud, kg…" style="width:100%"></td>
+    <td style="width:40px">${botonIc('papelera', 'data-quitar-linea', 'Quitar línea', true)}</td></tr>`;
+  modal(`${cabModal(`Revisar albarán nº ${esc(a.numero)}`)}<form id="f-ralb">
+    ${parte ? `<p class="peq suave" style="margin-top:0">${ic('parte')} Generado del parte de <b>${esc(nomTrab(parte.usuario_id))}</b> del ${fmtFecha(parte.fecha + 'T12:00')}${det.hora_inicio ? ` · ${det.hora_inicio}–${det.hora_fin || ''}` : ''}${parte.estado === 'validado' ? ' · <span class="chip verde">parte validado</span>' : ''}</p>` : ''}
+    <div class="grid2"><label class="campo"><span>Nº albarán</span><input name="numero" required value="${esc(a.numero)}"></label>
+      <label class="campo"><span>Fecha</span><input type="date" name="fecha" required value="${a.fecha || hoyISO()}"></label></div>
+    <div class="grid2"><label class="campo"><span>Cliente</span><select name="cliente_id" id="ra-cli" required><option value="">Elige el cliente…</option>${(A.cliAlb || []).map((c) => `<option value="${c.id}" ${c.id === a.cliente_id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
+      <label class="campo"><span>Finca</span><select name="finca_id" id="ra-finca">${optFincas(a.cliente_id, a.finca_id)}</select></label></div>
+    <div class="campo"><span class="suave peq" style="font-weight:700">Líneas del albarán</span>
+      <table class="t" id="ra-lineas" style="margin-top:.3rem"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Unidad</th><th></th></tr></thead><tbody>${lineas.map(filaLinea).join('')}</tbody></table>
+      <button type="button" class="enlace peq" id="ra-mas">+ Añadir línea</button></div>
+    <label class="campo"><span>Observaciones</span><textarea name="observaciones" rows="2" maxlength="500">${esc(a.observaciones || '')}</textarea></label>
+    <label class="campo"><span>Realizado por</span><input name="trabajador" value="${esc(det.trabajador || '')}"></label>
+    <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" id="ra-guardar" style="flex:1">Guardar cambios</button>
+      <button class="btn" style="flex:2" id="ra-validar">Validar y generar el albarán</button></div>
+    <p class="peq suave" style="margin-bottom:0">Al validar se crea el PDF del albarán y queda como <b>Pendiente</b>, listo para enviarlo al cliente por WhatsApp.</p></form>`);
+  const f0 = $('#f-ralb');
+  $('#ra-cli').onchange = (e) => { $('#ra-finca').innerHTML = optFincas(e.target.value, ''); };
+  $('#ra-mas').onclick = () => { const tb = $('#ra-lineas tbody'); tb.insertAdjacentHTML('beforeend', filaLinea({ unidad: 'h' }, tb.children.length)); };
+  $('#ra-lineas').onclick = (e) => { if (e.target.closest('[data-quitar-linea]')) { const tr = e.target.closest('tr'); if ($('#ra-lineas tbody').children.length > 1) tr.remove(); } };
+  const leer = () => {
+    const ls = [...$$('#ra-lineas tbody tr')].map((tr) => ({ concepto: tr.querySelector('[name=concepto]').value.trim(), cantidad: tr.querySelector('[name=cantidad]').value === '' ? null : Number(tr.querySelector('[name=cantidad]').value), unidad: tr.querySelector('[name=unidad]').value.trim() })).filter((l) => l.concepto || l.cantidad != null);
+    return { numero: f0.numero.value.trim(), fecha: f0.fecha.value || null, cliente_id: $('#ra-cli').value || null, finca_id: $('#ra-finca').value || null,
+      observaciones: f0.observaciones.value.trim() || null, detalle: { ...det, lineas: ls, trabajador: f0.trabajador.value.trim() || null }, editado: true };
+  };
+  const guardar = async (extra = {}) => {
+    const d = { ...leer(), ...extra };
+    const { error } = await sb.from('albaranes').update(d).eq('id', a.id);
+    if (error) throw error;
+    Object.assign(a, d, { fincas: { nombre: (fincas || []).find((x) => x.id === d.finca_id)?.nombre || null } }); a.finca_nombre = a.fincas.nombre;
+  };
+  $('#ra-guardar').onclick = async () => { try { await guardar(); toast('Cambios guardados'); cerrar(); pintarAlbaranes(); } catch (x) { toast(msgError(x), 'error', 6000); } };
+  f0.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = leer();
+    if (!d.cliente_id) return toast('Elige el cliente', 'error');
+    if (!d.detalle.lineas.length) return toast('Añade al menos una línea', 'error');
+    const b = $('#ra-validar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span> Generando…';
+    let ruta = null;
+    try {
+      const bytes = await pdfAlbaranGenerado({ ...a, ...d });
+      ruta = `${a.empresa_id}/generados/${rutaSegura(d.numero)}-${Date.now()}.pdf`;
+      const { error: eu } = await sb.storage.from('albaranes').upload(ruta, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+      if (eu) throw eu;
+      const viejo = a.ruta;
+      await guardar({ ruta, nombre_archivo: `Albaran-${d.numero}.pdf`, estado: 'pendiente' });
+      if (viejo && viejo !== ruta) sb.storage.from('albaranes').remove([viejo]);
+      cerrar(); toast(`Albarán ${d.numero} validado: ya puedes enviarlo al cliente`, 'ok', 5000);
+      pintarAlbaranes(); contarAlbaranes();
+    } catch (x) {
+      if (ruta) sb.storage.from('albaranes').remove([ruta]);
+      b.disabled = false; b.textContent = 'Validar y generar el albarán'; toast(msgError(x), 'error', 7000);
+    }
+  };
+}
+// PDF A4 del albarán (deja abajo a la derecha el hueco para la firma del cliente)
+async function pdfAlbaranGenerado(a) {
+  const { PDFDocument, StandardFonts, rgb } = await cargarPdfLibC();
+  const doc = await PDFDocument.create(); const pg = doc.addPage([595.28, 841.89]); const { width: W, height: H } = pg.getSize();
+  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const t = (s) => String(s ?? '').normalize('NFC').replace(/[^\x20-\x7E -ÿ€]/g, '');
+  const NEGRO = rgb(0.11, 0.11, 0.12), GRIS = rgb(0.43, 0.43, 0.45), LINEA = rgb(0.85, 0.85, 0.87), VERDE = rgb(0.12, 0.29, 0.16);
+  const emp = A.empresas.find((e) => e.id === a.empresa_id) || {}, cli = (A.cliAlb || []).find((c) => c.id === a.cliente_id) || {};
+  const { data: finca } = a.finca_id ? await sb.from('fincas').select('nombre,municipio,poligono,parcela').eq('id', a.finca_id).maybeSingle() : { data: null };
+  const M = 48; let y = H - M;
+  // logo
+  let xTit = M;
+  if (emp.logo) {
+    try {
+      const bin = Uint8Array.from(atob(emp.logo.split(',')[1]), (c) => c.charCodeAt(0));
+      const img = /png/.test(emp.logo.slice(0, 30)) ? await doc.embedPng(bin) : await doc.embedJpg(bin);
+      const k = Math.min(56 / img.height, 120 / img.width); pg.drawImage(img, { x: M, y: y - img.height * k, width: img.width * k, height: img.height * k }); xTit = M + img.width * k + 14;
+    } catch { /* logo no válido */ }
+  }
+  pg.drawText(t(emp.nombre), { x: xTit, y: y - 16, size: 14, font: fb, color: NEGRO });
+  if (emp.cif) pg.drawText(t('CIF ' + emp.cif), { x: xTit, y: y - 32, size: 9.5, font: fn, color: GRIS });
+  pg.drawText('ALBARÁN', { x: W - M - fb.widthOfTextAtSize('ALBARÁN', 20), y: y - 18, size: 20, font: fb, color: VERDE });
+  const nTxt = t(`Nº ${a.numero}`), fTxt = t(`Fecha: ${a.fecha ? fmtFecha(a.fecha + 'T12:00') : ''}`);
+  pg.drawText(nTxt, { x: W - M - fb.widthOfTextAtSize(nTxt, 11), y: y - 36, size: 11, font: fb, color: NEGRO });
+  pg.drawText(fTxt, { x: W - M - fn.widthOfTextAtSize(fTxt, 10), y: y - 51, size: 10, font: fn, color: NEGRO });
+  y -= 78; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1, color: LINEA });
+  // cliente y finca
+  y -= 22;
+  pg.drawText('CLIENTE', { x: M, y, size: 8, font: fb, color: GRIS }); pg.drawText('FINCA', { x: W / 2, y, size: 8, font: fb, color: GRIS });
+  y -= 15;
+  pg.drawText(t(cli.nombre || a.cliente_nombre || '').slice(0, 45), { x: M, y, size: 11, font: fb, color: NEGRO });
+  pg.drawText(t(finca?.nombre || '—').slice(0, 45), { x: W / 2, y, size: 11, font: fb, color: NEGRO });
+  if (finca?.municipio || finca?.poligono) { y -= 13; pg.drawText(t([finca.municipio, finca.poligono ? `Pol. ${finca.poligono}` : '', finca.parcela ? `Parc. ${finca.parcela}` : ''].filter(Boolean).join(' · ')).slice(0, 60), { x: W / 2, y, size: 9, font: fn, color: GRIS }); }
+  y -= 30;
+  // tabla de líneas
+  const cols = [[M, 'CONCEPTO'], [W - M - 150, 'CANTIDAD'], [W - M - 60, 'UNIDAD']];
+  pg.drawRectangle({ x: M, y: y - 6, width: W - 2 * M, height: 20, color: rgb(0.95, 0.95, 0.96) });
+  cols.forEach(([x, h]) => pg.drawText(h, { x: x + 6, y, size: 8.5, font: fb, color: GRIS }));
+  y -= 24;
+  const partir = (s, max) => { const out = []; let l = ''; String(s || '').split(/\s+/).forEach((w) => { if (fn.widthOfTextAtSize(t(l + ' ' + w), 10) > max && l) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; }); if (l) out.push(l); return out.length ? out : ['']; };
+  for (const l of a.detalle?.lineas || []) {
+    const ls = partir(l.concepto, W - 2 * M - 170);
+    ls.forEach((x, i) => pg.drawText(t(x), { x: M + 6, y: y - i * 13, size: 10, font: fn, color: NEGRO }));
+    if (l.cantidad != null && l.cantidad !== '') { const c = t(fmtNum(l.cantidad)); pg.drawText(c, { x: W - M - 90 - fn.widthOfTextAtSize(c, 10), y, size: 10, font: fn, color: NEGRO }); }
+    pg.drawText(t(l.unidad || ''), { x: W - M - 54, y, size: 10, font: fn, color: NEGRO });
+    pg.drawLine({ start: { x: M, y: y - 13 * (ls.length - 1) - 6 }, end: { x: W - M, y: y - 13 * (ls.length - 1) - 6 }, thickness: 0.5, color: LINEA });
+    y -= 13 * ls.length + 10;
+  }
+  y -= 14;
+  const det = a.detalle || {};
+  if (det.trabajador || det.hora_inicio) { pg.drawText(t(`Realizado por: ${det.trabajador || ''}${det.hora_inicio ? `   ·   Horario: ${det.hora_inicio}${det.hora_fin ? ' - ' + det.hora_fin : ''}` : ''}`), { x: M, y, size: 9.5, font: fn, color: NEGRO }); y -= 18; }
+  if (a.observaciones) {
+    pg.drawText('OBSERVACIONES', { x: M, y, size: 8, font: fb, color: GRIS }); y -= 14;
+    partir(a.observaciones, W - 2 * M).slice(0, 8).forEach((x) => { pg.drawText(t(x), { x: M, y, size: 10, font: fn, color: NEGRO }); y -= 13; });
+  }
+  // recuadro de conformidad (donde se estampa la firma del cliente)
+  pg.drawRectangle({ x: W - 214, y: 22, width: 190, height: 84, borderColor: LINEA, borderWidth: 1 });
+  pg.drawText('Conforme el cliente', { x: W - 208, y: 95, size: 7.5, font: fb, color: GRIS });
+  pg.drawText(t(`${emp.nombre || ''}${emp.cif ? ' · CIF ' + emp.cif : ''}`), { x: M, y: 40, size: 8, font: fn, color: GRIS });
+  doc.setTitle(t(`Albarán ${a.numero}`)); doc.setCreator('Portal del Trabajador');
+  return doc.save();
+}
 
 async function verAlbaranes() {
   const f = A.filtAlb ||= { desde: hoyISO().slice(0, 5) + '01-01', hasta: '', cliente: '', estado: '', buscar: '' };
@@ -3770,7 +3908,7 @@ async function verAlbaranes() {
   $('#fa-imp-btn').onclick = () => $('#fa-importar').click();
   $('#fa-importar').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) importarAlbaranes(fs); };
 
-  const COLS = 'id,empresa_id,numero,fecha,cliente_id,cliente_nombre,finca_id,fincas(nombre),estado,ruta,nombre_archivo,ruta_firmado,enviado,notas,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,email_estado,email_destino,email_enviado,email_error';
+  const COLS = 'id,empresa_id,numero,fecha,cliente_id,cliente_nombre,finca_id,fincas(nombre),parte_id,detalle,observaciones,editado,estado,ruta,nombre_archivo,ruta_firmado,enviado,notas,firma_token,firma_caduca,firma_nombre,firma_dni,firmado_en,rechazo_motivo,email_estado,email_destino,email_enviado,email_error';
   let q = sb.from('albaranes').select(COLS).eq('empresa_id', A.empresaId).order('fecha', { ascending: false }).order('numero', { ascending: false });
   if (f.desde) q = q.gte('fecha', f.desde);
   if (f.hasta) q = q.lte('fecha', f.hasta);
@@ -3794,6 +3932,10 @@ async function verAlbaranes() {
 // Cada poco se comprueba si algún cliente ha firmado o rechazado (sin recargar la pantalla)
 async function refrescarAlbaranes() {
   if (A.sec !== 'albaranes' || !$('#fa-res')) return clearInterval(A.timerAlb);
+  if ($('#m-gen')?.classList.contains('oculto')) {
+    const { count } = await sb.from('albaranes').select('id', { count: 'exact', head: true }).eq('empresa_id', A.empresaId).eq('estado', 'nuevo');
+    if ((count || 0) > A.albaranes.filter((a) => a.estado === 'nuevo').length && !A.filtAlb?.estado) { toast('Ha llegado un albarán nuevo desde un parte'); contarAlbaranes(); return verAlbaranes(); }
+  }
   const vivos = (A.albaranes || []).filter((a) => ['pendiente', 'enviado'].includes(a.estado) || (a.estado === 'firmado' && (!a.ruta_firmado || a.email_estado === 'pendiente')));
   if (!vivos.length || !$('#m-gen')?.classList.contains('oculto')) return;
   const { data } = await sb.from('albaranes').select('id,estado,firmado_en,firma_nombre,firma_dni,rechazo_motivo,ruta_firmado,email_estado,email_destino,email_enviado,email_error').in('id', vivos.map((a) => a.id));
@@ -3833,20 +3975,23 @@ function pintarAlbaranes() {
       <td style="white-space:nowrap">${a.fecha ? fmtFechaCorta(a.fecha + 'T12:00') : '<span class="chip ambar">sin fecha</span>'}</td>
       <td><b>${esc(a.numero)}</b></td>
       <td>${esc(nomCli(a, clientes))}${!a.cliente_id ? ' <span class="chip ambar" title="No está en el catálogo de clientes">?</span>' : ''}${(a.finca_nombre ?? a.fincas?.nombre) ? `<div class="peq suave">${ic('pin')} ${esc(a.finca_nombre ?? a.fincas.nombre)}</div>` : ''}</td>
-      <td><div class="estados-alb">${ESTADOS_ALB.map(([k, t, c]) => `<label class="est-alb ${c} ${a.estado === k ? 'activo' : ''}"><input type="radio" name="est-${a.id}" value="${k}" data-estado ${a.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+      <td>${a.estado === 'nuevo' ? `<span class="chip morado">${ic('parte')} Nuevo · por revisar</span><div class="peq suave" style="margin-top:.25rem">Generado desde un parte${a.detalle?.trabajador ? ' de ' + esc(a.detalle.trabajador) : ''}</div>`
+        : `<div class="estados-alb">${ESTADOS_ALB.filter(([k]) => k !== 'nuevo').map(([k, t, c]) => `<label class="est-alb ${c} ${a.estado === k ? 'activo' : ''}"><input type="radio" name="est-${a.id}" value="${k}" data-estado ${a.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>`}
         ${a.estado === 'firmado' && a.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(a.firma_nombre || '')}</b> el ${fmtFechaHora(a.firmado_en)}</div>` : ''}
         ${a.estado === 'rechazado' && a.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">${ic('alerta')} ${a.firma_nombre ? esc(a.firma_nombre) + ': ' : ''}${esc(a.rechazo_motivo)}</div>` : ''}
         ${a.estado === 'enviado' ? '<div class="peq suave" style="margin-top:.25rem">Esperando la firma del cliente</div>' : ''}</td>
       <td class="peq">${a.enviado ? fmtFechaHora(a.enviado) : '<span class="suave">—</span>'}</td>
       <td class="peq" style="max-width:210px;word-break:break-word">${celdaCorreo(a, clientes)}</td>
-      <td style="white-space:nowrap">
-        <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán original">${ic('ojo')}</button>
+      <td style="white-space:nowrap">${a.estado === 'nuevo' ? `<button type="button" class="btn mini" data-alb-revisar>${ic('lapiz')} Revisar</button>
+        <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>` : `
+        ${a.parte_id ? `<button type="button" class="btn mini borde" data-alb-revisar title="Revisar o corregir y volver a generar">${ic('lapiz')}</button>` : ''}
+        <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán">${ic('ojo')}</button>
         <button type="button" class="btn mini wa" data-alb-wa title="Enviar al cliente por WhatsApp para que lo firme">WhatsApp</button>
         ${a.ruta_firmado ? '<button type="button" class="btn mini sec" data-alb-verfirm title="Ver el albarán firmado">' + ic('firma') + '</button>' : ''}
         ${a.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el albarán firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-alb-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
-        <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`).join('')}
+        <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`}`).join('')}
     </tbody></table></div>`
-    : '<div class="vacio">No hay albaranes con estos filtros. Pulsa «Importar albaranes (PDF)» para añadirlos.</div>';
+    : '<div class="vacio">No hay albaranes con estos filtros. Se crean solos con cada parte de los trabajadores; también puedes importar albaranes en PDF.</div>';
   const tab = $('#fa-tabla'); if (!tab) return;
   const de = (e) => A.albaranes.find((x) => x.id === e.target.closest('[data-alb]')?.dataset.alb);
   tab.onchange = async (e) => {
@@ -3876,6 +4021,7 @@ function pintarAlbaranes() {
   };
   tab.onclick = async (e) => {
     const a = de(e); if (!a) return;
+    if (e.target.closest('[data-alb-revisar]')) return revisarAlbaran(a);
     if (e.target.closest('[data-alb-ver]')) abrirArchivo('albaranes', a.ruta);
     if (e.target.closest('[data-alb-verfirm]')) abrirArchivo('albaranes', a.ruta_firmado);
     if (e.target.closest('[data-alb-wa]')) enviarAlbaranWA(a);
@@ -3885,7 +4031,7 @@ function pintarAlbaranes() {
       const { error } = await sb.from('albaranes').delete().eq('id', a.id);
       if (error) return toast(msgError(error), 'error');
       await sb.storage.from('albaranes').remove([a.ruta, a.ruta_firmado].filter(Boolean));
-      A.albaranes = A.albaranes.filter((x) => x.id !== a.id); toast('Albarán eliminado'); pintarAlbaranes();
+      A.albaranes = A.albaranes.filter((x) => x.id !== a.id); toast('Albarán eliminado'); pintarAlbaranes(); contarAlbaranes();
     }
   };
 }
