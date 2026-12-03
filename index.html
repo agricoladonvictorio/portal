@@ -287,6 +287,13 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
 input.fecha-dm{color:transparent!important;-webkit-text-fill-color:transparent}
 input.fecha-dm::-webkit-datetime-edit{color:transparent}
 input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus::-webkit-datetime-edit-month-field:focus,input.fecha-dm:focus::-webkit-datetime-edit-year-field:focus{background:rgba(0,113,227,.12);color:transparent}
+/* Fichaje: foto automática al detectar la cara */
+.camara .marco{transition:border-color .2s,box-shadow .2s}
+.camara .marco.cara-ok{border-color:#30d158;box-shadow:0 0 0 4px rgba(48,209,88,.35)}
+.cam-pista{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-weight:600;font-size:.92rem;
+  padding:.4rem .9rem;border-radius:999px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.camara.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:flash-cam .35s ease-out forwards;pointer-events:none}
+@keyframes flash-cam{from{opacity:.9}to{opacity:0}}
 
 
   /* Panel de administración · estilo macOS */
@@ -737,6 +744,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
       <video id="cam-video" playsinline autoplay muted></video>
       <img id="cam-foto" class="oculto" alt="Foto del fichaje">
       <div class="marco" id="cam-marco"></div>
+      <div class="cam-pista oculto" id="cam-pista"></div>
     </div>
     <div class="gps" id="cam-gps"><span class="cargando"></span> Obteniendo ubicación…</div>
     <div id="cam-verif" class="peq suave"></div>
@@ -1113,6 +1121,25 @@ function cargarReconocimiento() {
   return _face;
 }
 
+// Detector rápido (solo localiza la cara) para hacer la foto sola al fichar
+let _det = null;
+function cargarDetector() {
+  if (!_det) {
+    _det = (async () => {
+      const fa = await import(new URL(CONFIG.FACE_LIB, import.meta.url).href);
+      await fa.tf.ready();
+      if (!fa.nets.tinyFaceDetector.isLoaded) await fa.nets.tinyFaceDetector.loadFromUri(new URL(CONFIG.FACE_MODELOS, import.meta.url).href);
+      return fa;
+    })().catch((e) => { _det = null; throw e; });
+  }
+  return _det;
+}
+async function detectarCara(video) {
+  const fa = await cargarDetector();
+  const d = await fa.detectSingleFace(video, new fa.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }));
+  return d ? { x: d.box.x, y: d.box.y, w: d.box.width, h: d.box.height, score: d.score } : null;
+}
+
 // Devuelve { descriptor:[128 números], caras:n } o { caras:0 } si no detecta ninguna cara
 async function analizarCara(origen) {
   const fa = await cargarReconocimiento();
@@ -1214,7 +1241,7 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
   if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
 </script>
 <script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento } = window.__C;
 // =====================================================================
@@ -4086,7 +4113,7 @@ function correoAlbaran(a) {
   };
 }
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, cargarPdfLibC } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -4766,6 +4793,7 @@ async function abrirCamara(tipo, para = null) {
   try {
     C.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false });
     $('#cam-video').srcObject = C.stream;
+    fotoAutomatica();
   } catch (e) {
     $('#cam-caja').classList.add('oculto'); $('#cam-disparar').disabled = true;
     $('#cam-sin-camara').classList.remove('oculto');
@@ -4775,7 +4803,38 @@ async function abrirCamara(tipo, para = null) {
   }
 }
 
-function pararCamara() { if (C.stream) { C.stream.getTracks().forEach((t) => t.stop()); C.stream = null; } }
+// ---------- Foto automática: en cuanto se ve la cara centrada y quieta, se hace sola ----------
+async function fotoAutomatica() {
+  const tok = (C.autoTok = {}), v = $('#cam-video'), pista = $('#cam-pista'), marco = $('#cam-marco');
+  const sigue = () => C.autoTok === tok && C.stream && !C.blob && !$('#m-camara').classList.contains('oculto');
+  pista.classList.remove('oculto'); pista.textContent = 'Preparando la cámara…'; marco.classList.remove('cara-ok');
+  try { await cargarDetector(); } catch { if (sigue()) pista.textContent = 'Pulsa «Hacer foto»'; return; }
+  let seguidas = 0;
+  while (sigue()) {
+    if (v.videoWidth && v.readyState >= 2) {
+      let d = null; try { d = await detectarCara(v); } catch { /* fotograma no válido */ }
+      if (!sigue()) break;
+      const W = v.videoWidth, H = v.videoHeight; let msg, bien = false;
+      if (!d) msg = 'Mira a la cámara';
+      else {
+        const cx = (d.x + d.w / 2) / W, cy = (d.y + d.h / 2) / H, t = d.w / W;
+        if (t < 0.15) msg = 'Acércate un poco';
+        else if (t > 0.8) msg = 'Aléjate un poco';
+        else if (Math.abs(cx - 0.5) > 0.2 || Math.abs(cy - 0.45) > 0.22) msg = 'Pon la cara dentro del óvalo';
+        else { bien = true; msg = 'No te muevas…'; }
+      }
+      seguidas = bien ? seguidas + 1 : 0;
+      marco.classList.toggle('cara-ok', bien); pista.textContent = msg;
+      if (seguidas >= 3) { // ≈ medio segundo quieto y centrado
+        $('#cam-caja').classList.add('flash'); setTimeout(() => $('#cam-caja').classList.remove('flash'), 350);
+        pista.classList.add('oculto'); marco.classList.remove('cara-ok');
+        $('#cam-disparar').click(); break;
+      }
+    }
+    await new Promise((res) => setTimeout(res, 160));
+  }
+}
+function pararCamara() { C.autoTok = null; if (C.stream) { C.stream.getTracks().forEach((t) => t.stop()); C.stream = null; } }
 
 function lineasSello() {
   const g = C.geo && !C.geo.error ? `${C.geo.lat.toFixed(5)}, ${C.geo.lng.toFixed(5)} ±${C.geo.precision_m}m` : 'Sin ubicación';
@@ -4835,6 +4894,9 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-ver-perm
 
 $('#cam-disparar').addEventListener('click', async () => {
   const v = $('#cam-video'); if (!v.videoWidth) return toast('La cámara aún no está lista', 'error');
+  if (C.blob || $('#cam-disparar').disabled) return;
+  C.autoTok = null; $('#cam-pista').classList.add('oculto'); $('#cam-marco').classList.remove('cara-ok');
+  $('#cam-disparar').disabled = true;
   C.momento = new Date();
   await Promise.race([C.geoPromesa, new Promise((r) => setTimeout(r, 1500))]);
   const raw = document.createElement('canvas'); raw.width = v.videoWidth; raw.height = v.videoHeight;
@@ -4854,7 +4916,7 @@ $('#cam-file').addEventListener('change', async (e) => {
 });
 $('#cam-repetir').addEventListener('click', () => {
   C.blob = null;
-  if (C.stream) { $('#cam-foto').classList.add('oculto'); $('#cam-video').classList.remove('oculto'); $('#cam-marco').classList.remove('oculto'); $('#cam-disparar').disabled = false; }
+  if (C.stream) { $('#cam-foto').classList.add('oculto'); $('#cam-video').classList.remove('oculto'); $('#cam-marco').classList.remove('oculto'); $('#cam-disparar').disabled = false; fotoAutomatica(); }
   else { $('#cam-file').value = ''; $('#cam-caja').classList.add('oculto'); }
   $('#cam-confirmar').disabled = true; $('#cam-repetir').disabled = true;
   if (C.verif?.verificacion !== 'fallida' || C.intentos < CONFIG.FACE_INTENTOS) C.verif = null;
