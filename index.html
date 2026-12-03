@@ -868,7 +868,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
     <label class="m145-chk oculto" id="m145-ayuda"><input type="checkbox" name="ayuda"> <span>Tengo acreditada la necesidad de ayuda de terceras personas o movilidad reducida</span></label>
     <label class="m145-chk"><input type="checkbox" name="movilidad"> <span>Estaba en paro inscrito y para este trabajo <b>me he tenido que mudar</b> a otro municipio</span></label>
     <div id="m145-mov" class="oculto" style="margin-left:1.9rem"><label class="campo"><span>Fecha del traslado</span><input type="date" name="movilidad_fecha"></label></div>
-    <label class="m145-chk"><input type="checkbox" name="prolongacion"> <span>Sigo trabajando después de la edad de jubilación (prolongación de la actividad laboral)</span></label>
+    <label class="m145-chk"><input type="checkbox" name="plurianual"> <span>En los últimos 5 años he cobrado <b>rendimientos del trabajo generados en más de 2 años</b> (p. ej. una indemnización o un bonus plurianual) a los que se aplicó la reducción del 30%, y no la apliqué después en mi declaración de la renta. <i>Si no sabes qué es, déjalo sin marcar.</i></span></label>
 
     <h3 class="m145-tit">2. Hijos y descendientes que viven contigo</h3>
     <p class="suave peq" style="margin-top:-.3rem">Menores de 25 años, o mayores si tienen discapacidad.</p>
@@ -1259,6 +1259,7 @@ async function sellarAlbaran(bytes, d) {
   const esDoc = d.tipo === 'documento'; // documento firmado por un trabajador (si no, albarán firmado por el cliente)
   const pags = doc.getPages();
   pags.forEach((pg) => pg.drawText(t(`Firmado electrónicamente por ${d.firma_nombre} el ${cuando} · ${esDoc ? d.titulo : 'Albarán nº ' + d.numero}`).slice(0, 150), { x: 18, y: 8, size: 6.5, font: fn, color: GRIS }));
+  if (!d.sinRecuadro) { // recuadro con la firma (el modelo 145 la lleva ya en su sitio)
   const ult = pags[pags.length - 1], { width: W } = ult.getSize();
   const bw = 190, bh = 84, bx = W - bw - 24, by = 22;
   ult.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: rgb(1, 1, 1), borderColor: VERDE, borderWidth: 1, opacity: 0.96 });
@@ -1267,6 +1268,7 @@ async function sellarAlbaran(bytes, d) {
   ult.drawImage(firma, { x: bx + (bw - firma.width * k) / 2, y: by + 18, width: firma.width * k, height: firma.height * k });
   ult.drawText(t(`${d.firma_nombre}${d.firma_dni ? ' · ' + d.firma_dni : ''}`).slice(0, 48), { x: bx + 6, y: by + 9, size: 7, font: fn });
   ult.drawText(t(cuando), { x: bx + 6, y: by + 2, size: 6.5, font: fn, color: GRIS });
+  }
   const pg = doc.addPage([595.28, 841.89]); let y = 790;
   const linea = (txt, o = {}) => { pg.drawText(t(txt), { x: 56, y, size: o.size || 10.5, font: o.b ? fb : fn, color: o.color }); y -= (o.size || 10.5) * 1.6; };
   linea(esDoc ? 'Hoja de firma del documento' : 'Hoja de firma del albarán', { size: 16, b: true, color: VERDE }); y -= 6;
@@ -1331,7 +1333,7 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
 //  Genera el PDF con los datos que rellena el trabajador (la firma la añade sellarAlbaran).
 // =====================================================================
 const M145_DISC = { '': 'No', '33': 'Igual o superior al 33% e inferior al 65%', '65': 'Igual o superior al 65%' };
-async function generarModelo145(d, emp = {}) {
+async function generarModelo145Propio(d, emp = {}) {
   const { PDFDocument, StandardFonts, rgb } = await cargarPdfLibC();
   const doc = await PDFDocument.create();
   const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -1376,7 +1378,7 @@ async function generarModelo145(d, emp = {}) {
   espacio(40); texto('Movilidad geográfica:', M, { b: true });
   y -= parrafo('Si anteriormente estaba en situación de desempleo e inscrito en la oficina de empleo y la aceptación del puesto de trabajo actual ha exigido el traslado de su residencia habitual a un nuevo municipio, fecha del traslado:', M + 110, W - 2 * M - 210, { size: 7.5 }) - 9;
   campo('', fechaES(d.movilidad_fecha), W - M - 90, 90); y -= 22;
-  espacio(26); caja(M, y, !!d.prolongacion); texto('Prolongación de la actividad laboral (perceptor que continúa o prolonga su actividad laboral más allá de la edad de jubilación).', M + 14, { size: 7.8 }); y -= 22;
+  espacio(26); caja(M, y, !!d.plurianual); texto('Obtención de rendimientos con período de generación superior a 2 años durante los 5 períodos impositivos anteriores.', M + 14, { size: 7.8 }); y -= 22;
 
   seccion('2. Hijos y otros descendientes menores de 25 años, o mayores con discapacidad, que conviven con el perceptor');
   const hijos = (d.hijos || []).filter((h) => h.anio_nac);
@@ -1415,7 +1417,63 @@ async function generarModelo145(d, emp = {}) {
   return doc.save();
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran, M145_DISC, generarModelo145 };
+// Modelo 145 OFICIAL (impreso rellenable de la AEAT): se rellenan sus campos, se pone la firma en
+// «Firma del perceptor» y se aplana. Más de 4 hijos o 2 ascendientes: otro ejemplar con los siguientes.
+// Sin el impreso (sin conexión), se usa el modelo propio con los mismos apartados.
+const M145_URL = 'icons/modelo145.pdf';
+let _m145Bytes = null;
+async function generarModelo145(d, emp = {}, firmaPng = null) {
+  const { PDFDocument, StandardFonts } = await cargarPdfLibC();
+  try { _m145Bytes ||= await (await fetch(M145_URL)).arrayBuffer(); if (new TextDecoder().decode(new Uint8Array(_m145Bytes.slice(0, 5))) !== '%PDF-') throw new Error('no es PDF'); }
+  catch { _m145Bytes = null; return generarModelo145Propio(d, emp); }
+  const MESES_ = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const hijos = (d.hijos || []).filter((h) => h.anio_nac), asc = (d.ascendientes || []).filter((a) => a.anio_nac);
+  const ejemplares = Math.max(1, Math.ceil(hijos.length / 4), Math.ceil(asc.length / 2));
+  const final = await PDFDocument.create();
+  for (let n = 0; n < ejemplares; n++) {
+    const doc = await PDFDocument.load(_m145Bytes.slice(0));
+    const helv = await doc.embedFont(StandardFonts.Helvetica);
+    const form = doc.getForm();
+    const txt = (k, v) => { try { const f = form.getTextField(k); const max = f.getMaxLength(); let s = String(v ?? '').replace(/[^\x20-\x7E\xA0-\xFF€]/g, ''); if (max) s = s.slice(0, max); f.setText(s); } catch (e) { console.warn('145', k, e); } };
+    const chk = (k, on) => { try { if (on) form.getCheckBox(k).check(); } catch (e) { console.warn('145', k, e); } };
+    const disc = (sufijo, x) => { chk('DISCAPACIDAD A ' + sufijo, x.discapacidad === '33'); chk('DISCAPACIDAD B ' + sufijo, x.discapacidad === '65'); chk('DISCAPACIDAD C ' + sufijo, !!x.discapacidad && !!x.ayuda); };
+    txt('NIF', d.nif); txt('NOMBRE', d.nombre); txt('AÑO NACIMIENTO', d.anio_nac);
+    if (n === 0) {
+      chk('SITUACIÓN 01', d.situacion === '1'); chk('SITUACIÓN 02', d.situacion === '2'); chk('SITUACIÓN 03', d.situacion === '3');
+      if (d.situacion === '2') txt('NIF_CONYUGE', d.nif_conyuge);
+      chk('DISCAPACIDAD A', d.discapacidad === '33'); chk('DISCAPACIDAD B', d.discapacidad === '65'); chk('AYUDA', !!d.discapacidad && !!d.ayuda);
+      if (d.movilidad_fecha) txt('FECHA_TRASLADO', d.movilidad_fecha.split('-').reverse().join('/'));
+      chk('PLURIANUAL', !!d.plurianual);
+      const eur = (v) => (v ? Number(v).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '');
+      txt('PENSIÓN COMPENSATORIA', eur(d.pension_conyuge)); txt('ANUALIDAD ALIMENTOS', eur(d.anualidad_hijos));
+      chk('VIVIENDA', !!d.vivienda);
+    }
+    hijos.slice(n * 4, n * 4 + 4).forEach((h, i) => { const k = String(i + 1).padStart(2, '0');
+      txt('AÑO NACIMIENTO ' + k, h.anio_nac); txt('AÑO ACOGIDA ' + k, h.anio_adop || ''); disc(k, h); chk('ENTERO ' + k, !!h.entero); });
+    const ascPag = asc.slice(n * 2, n * 2 + 2);
+    ascPag.forEach((a, i) => { txt('AÑO NACIMIENTO ' + String(i + 5).padStart(2, '0'), a.anio_nac); disc(String(i + 5).padStart(2, '0'), a); });
+    const [y, m, dd] = String(d.fecha || '').split('-');
+    txt('FIRMA1_LOCALIDAD', d.localidad); txt('FIRMA1_DIA', dd ? String(Number(dd)) : ''); txt('FIRMA1_MES', m ? MESES_[Number(m) - 1] : ''); txt('FIRMA1_AÑO', y || '');
+    txt('FIRMA1_FIRMANTE', d.nombre); txt('FIRMA2_ENTIDAD', [emp.nombre, emp.cif].filter(Boolean).join(' · '));
+    // nº de descendientes con los que conviven los ascendientes (en el impreso es una casilla): se escribe el número
+    const posConv = ascPag.map((a, i) => { try { const w = form.getCheckBox('CONVIVIENTE ' + String(i + 1).padStart(2, '0')).acroField.getWidgets()[0]; return a.convive_n ? { r: w.getRectangle(), n: String(a.convive_n) } : null; } catch { return null; } });
+    form.updateFieldAppearances(helv);
+    form.flatten();
+    const pg = doc.getPages()[0];
+    posConv.filter(Boolean).forEach(({ r, n: num }) => pg.drawText(num.slice(0, 2), { x: r.x + r.width / 2 - helv.widthOfTextAtSize(num, 8) / 2, y: r.y + 2, size: 8, font: helv }));
+    if (firmaPng) { // firma del perceptor, en su recuadro
+      const img = await doc.embedPng(Uint8Array.from(atob(firmaPng.split(',')[1]), (c) => c.charCodeAt(0)));
+      const k = Math.min(165 / img.width, 30 / img.height);
+      pg.drawImage(img, { x: 110 + (165 - img.width * k) / 2, y: 78, width: img.width * k, height: img.height * k });
+    }
+    if (n > 0) pg.drawText(`Ejemplar ${n + 1} de ${ejemplares} (hijos o ascendientes siguientes)`, { x: 30, y: 828, size: 7, font: helv });
+    const [cp] = await final.copyPages(doc, [0]); final.addPage(cp);
+  }
+  const out = await final.save(); out.oficial = true; // la firma ya va en su recuadro
+  return out;
+}
+
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145 };
 </script>
 <script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
@@ -3764,9 +3822,9 @@ async function guardarDocsFirmadosPendientes() {
       if (error) throw error; if (!x.firma_img) continue;
       const emp = A.empresas.find((e) => e.id === d.empresa_id) || {}, p = A.perfiles.find((y) => y.id === d.usuario_id) || {};
       if (d.tipo === 'modelo145' && !x.datos) continue;
-      const orig = d.tipo === 'modelo145' ? await generarModelo145(x.datos, emp) : await (await fetch(await urlFirmada('documentos_firma', d.ruta))).arrayBuffer();
+      const orig = d.tipo === 'modelo145' ? await generarModelo145(x.datos, emp, x.firma_img) : await (await fetch(await urlFirmada('documentos_firma', d.ruta))).arrayBuffer();
       delete x.datos;
-      const bytes = await sellarAlbaran(orig, { ...x, tipo: 'documento', enApp: d.firmado_en_app, esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: p.nombre_nomina || p.nombre, empresa: emp.nombre, cif: emp.cif, token: x.firma_token });
+      const bytes = await sellarAlbaran(orig, { ...x, sinRecuadro: !!orig.oficial, tipo: 'documento', enApp: d.firmado_en_app, esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: p.nombre_nomina || p.nombre, empresa: emp.nombre, cif: emp.cif, token: x.firma_token });
       const ruta = `${d.empresa_id}/firmados/${rutaSegura(d.titulo)}-${d.id.slice(0, 8)}-${Date.now()}.pdf`;
       const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
       if (eu) throw eu;
@@ -5588,7 +5646,7 @@ async function abrir145(d) {
   f.nif.value = prev.nif || pf.dni || ''; f.nombre.value = prev.nombre || pf.nombre_nomina || pf.nombre || ''; f.anio_nac.value = prev.anio_nac || '';
   if (prev.situacion) f.situacion.value = prev.situacion;
   f.nif_conyuge.value = prev.nif_conyuge || ''; f.discapacidad.value = prev.discapacidad || ''; f.ayuda.checked = !!prev.ayuda;
-  f.movilidad.checked = !!prev.movilidad_fecha; f.movilidad_fecha.value = prev.movilidad_fecha || ''; f.prolongacion.checked = !!prev.prolongacion;
+  f.movilidad.checked = !!prev.movilidad_fecha; f.movilidad_fecha.value = prev.movilidad_fecha || ''; f.plurianual.checked = !!prev.plurianual;
   f.pension_conyuge.value = prev.pension_conyuge || ''; f.anualidad_hijos.value = prev.anualidad_hijos || ''; f.vivienda.checked = !!prev.vivienda; f.localidad.value = prev.localidad || '';
   $('#m145-hijos').innerHTML = (prev.hijos || []).map(filaHijo).join('');
   $('#m145-asc').innerHTML = (prev.ascendientes || []).map(filaAsc).join('');
@@ -5610,7 +5668,7 @@ function datos145() {
     nif: f.nif.value.toUpperCase().replace(/[\s.-]/g, ''), nombre: f.nombre.value.trim().toUpperCase(), anio_nac: f.anio_nac.value.trim(),
     situacion: f.situacion.value, nif_conyuge: f.situacion.value === '2' ? f.nif_conyuge.value.toUpperCase().replace(/[\s.-]/g, '') : '',
     discapacidad: f.discapacidad.value, ayuda: !!f.discapacidad.value && f.ayuda.checked,
-    movilidad_fecha: f.movilidad.checked ? f.movilidad_fecha.value : '', prolongacion: f.prolongacion.checked,
+    movilidad_fecha: f.movilidad.checked ? f.movilidad_fecha.value : '', plurianual: f.plurianual.checked,
     hijos: $$('#m145-hijos [data-hijo]').map(lee).filter((h) => h.anio_nac).map((h) => ({ ...h, ayuda: !!h.discapacidad && h.ayuda })),
     ascendientes: $$('#m145-asc [data-asc]').map(lee).filter((a) => a.anio_nac).map((a) => ({ ...a, ayuda: !!a.discapacidad && a.ayuda })),
     pension_conyuge: num(f.pension_conyuge.value), anualidad_hijos: num(f.anualidad_hijos.value), vivienda: f.vivienda.checked,
@@ -5643,8 +5701,8 @@ $('#f-145').addEventListener('submit', async (e) => {
   if (ef) { b.disabled = false; b.textContent = 'Firmar y enviar'; return toast(msgError(ef), 'error', 7000); }
   b.innerHTML = '<span class="cargando"></span> Guardando el documento firmado…';
   try {
-    const orig = await generarModelo145(datos, { nombre: d.empresas?.nombre, cif: d.empresas?.cif });
-    const bytes = await sellarAlbaran(orig, { tipo: 'documento', enApp: true, titulo: d.titulo, trabajador: datos.nombre, empresa: d.empresas?.nombre, cif: d.empresas?.cif,
+    const orig = await generarModelo145(datos, { nombre: d.empresas?.nombre, cif: d.empresas?.cif }, firmaPng);
+    const bytes = await sellarAlbaran(orig, { tipo: 'documento', enApp: true, sinRecuadro: !!orig.oficial, titulo: d.titulo, trabajador: datos.nombre, empresa: d.empresas?.nombre, cif: d.empresas?.cif,
       firma_img: firmaPng, firma_nombre: datos.nombre, firma_dni: datos.nif, firmado_en: rf?.firmado_en || new Date().toISOString(), firma_dispositivo: disp });
     const { error: eu } = await sb.storage.from('documentos_firma').upload(`firmas/${d.id}.pdf`, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
     if (eu) throw eu;
