@@ -309,6 +309,15 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
 #v-fichar .reloj.abajo-fijo{margin-top:auto;margin-bottom:0}
 #v-fichar #mi-cuadrilla:not(:empty){margin-top:1rem}
 
+/* Modelo 145 */
+.m145-tit{font-size:1rem;margin:1.2rem 0 .5rem;padding-top:.8rem;border-top:1px solid var(--borde,#e5e5ea)}
+.m145-fila{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.m145-op,.m145-chk{display:flex;gap:.6rem;align-items:flex-start;font-size:.88rem;line-height:1.35;margin:.45rem 0;cursor:pointer}
+.m145-op input,.m145-chk input{width:20px!important;height:20px!important;min-height:0!important;flex:none;margin:.05rem 0 0;accent-color:var(--acento)}
+.m145-item{border:1px solid var(--borde,#e5e5ea);border-radius:12px;padding:.6rem .7rem .3rem;margin:0 0 .6rem;position:relative}
+.m145-item .quitar{position:absolute;top:.3rem;right:.4rem;background:none;border:0;font-size:1.3rem;color:var(--rojo);cursor:pointer}
+.m145-item .campo{margin-bottom:.5rem}
+
 
   /* Panel de administración · estilo macOS */
   html,body{background:var(--fondo)}
@@ -838,6 +847,59 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
   </form>
 </div>
 
+<!-- MODAL: modelo 145 (lo rellena y firma el trabajador) -->
+<div class="modal oculto" id="m-145" data-fijo>
+  <form class="hoja" id="f-145" novalidate>
+    <div class="cab"><h2>Modelo 145 · IRPF</h2></div>
+    <p class="suave peq" style="margin-top:0" id="m145-sub"></p>
+    <h3 class="m145-tit">1. Tus datos</h3>
+    <div class="m145-fila">
+      <label class="campo"><span>NIF / NIE</span><input name="nif" required maxlength="12" style="text-transform:uppercase"></label>
+      <label class="campo"><span>Año de nacimiento</span><input name="anio_nac" required inputmode="numeric" pattern="(19|20)[0-9]{2}" maxlength="4" placeholder="AAAA"></label>
+    </div>
+    <label class="campo"><span>Apellidos y nombre</span><input name="nombre" required minlength="3" maxlength="120"></label>
+    <div class="campo"><span>Situación familiar</span>
+      <label class="m145-op"><input type="radio" name="situacion" value="1"><span><b>Soltero/a, viudo/a, divorciado/a o separado/a con hijos</b> menores de 18 años (o incapacitados) que viven <b>solo contigo</b>, no con el otro progenitor.</span></label>
+      <label class="m145-op"><input type="radio" name="situacion" value="2"><span><b>Casado/a</b> y tu cónyuge <b>no gana más de 1.500 € al año</b>.</span></label>
+      <div id="m145-conyuge" class="oculto" style="margin:0 0 .5rem 1.9rem"><label class="campo"><span>NIF del cónyuge</span><input name="nif_conyuge" maxlength="12" style="text-transform:uppercase"></label></div>
+      <label class="m145-op"><input type="radio" name="situacion" value="3"><span><b>Otra situación</b> (soltero sin hijos, cónyuge que gana más de 1.500 €…) o <b>no deseo indicarla</b>.</span></label>
+    </div>
+    <label class="campo"><span>Discapacidad reconocida</span><select name="discapacidad"><option value="">No tengo</option><option value="33">Del 33% al 64%</option><option value="65">65% o más</option></select></label>
+    <label class="m145-chk oculto" id="m145-ayuda"><input type="checkbox" name="ayuda"> <span>Tengo acreditada la necesidad de ayuda de terceras personas o movilidad reducida</span></label>
+    <label class="m145-chk"><input type="checkbox" name="movilidad"> <span>Estaba en paro inscrito y para este trabajo <b>me he tenido que mudar</b> a otro municipio</span></label>
+    <div id="m145-mov" class="oculto" style="margin-left:1.9rem"><label class="campo"><span>Fecha del traslado</span><input type="date" name="movilidad_fecha"></label></div>
+    <label class="m145-chk"><input type="checkbox" name="prolongacion"> <span>Sigo trabajando después de la edad de jubilación (prolongación de la actividad laboral)</span></label>
+
+    <h3 class="m145-tit">2. Hijos y descendientes que viven contigo</h3>
+    <p class="suave peq" style="margin-top:-.3rem">Menores de 25 años, o mayores si tienen discapacidad.</p>
+    <div id="m145-hijos"></div>
+    <button type="button" class="btn mini borde" id="m145-mas-hijo">+ Añadir hijo/a</button>
+
+    <h3 class="m145-tit">3. Ascendientes que viven contigo</h3>
+    <p class="suave peq" style="margin-top:-.3rem">Padres o abuelos mayores de 65 años (o menores con discapacidad) que viven contigo al menos medio año.</p>
+    <div id="m145-asc"></div>
+    <button type="button" class="btn mini borde" id="m145-mas-asc">+ Añadir ascendiente</button>
+
+    <h3 class="m145-tit">4. Pagos fijados por un juez</h3>
+    <div class="m145-fila">
+      <label class="campo"><span>Pensión al excónyuge (€/año)</span><input name="pension_conyuge" inputmode="decimal" placeholder="0"></label>
+      <label class="campo"><span>Pensión de alimentos a hijos (€/año)</span><input name="anualidad_hijos" inputmode="decimal" placeholder="0"></label>
+    </div>
+
+    <h3 class="m145-tit">5. Hipoteca de tu vivienda</h3>
+    <label class="m145-chk"><input type="checkbox" name="vivienda"> <span>Pago un préstamo de mi vivienda habitual <b>comprada antes de 2013</b> con derecho a deducción, y gano menos de 33.007,20 € al año</span></label>
+
+    <h3 class="m145-tit">6. Firma</h3>
+    <label class="campo"><span>Localidad</span><input name="localidad" required maxlength="60" placeholder="Ej.: Cieza"></label>
+    <label class="fila consent-check"><input type="checkbox" name="cierto" required> <span>Declaro que los datos son ciertos. Sé que debo comunicar a la empresa cualquier cambio.</span></label>
+    <div class="fila" style="justify-content:space-between;margin:.6rem 0 .3rem"><b>Firma</b><button type="button" class="enlace peq" id="m145-borrar">Borrar firma</button></div>
+    <canvas id="m145-firma" class="consent-firma" width="900" height="300"></canvas>
+    <p class="suave peq" style="margin:.3rem 0 .8rem">Firma con el dedo dentro del recuadro.</p>
+    <button class="btn bloque" type="submit" id="m145-enviar">Firmar y enviar</button>
+    <button type="button" class="btn bloque borde" id="m145-luego" style="margin-top:.6rem">Rellenar más tarde</button>
+  </form>
+</div>
+
 <!-- MODAL: permisos -->
 <div class="modal oculto" id="m-permisos">
   <div class="hoja">
@@ -1264,9 +1326,98 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
   if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran };
+// =====================================================================
+//  MODELO 145 · IRPF · Comunicación de datos al pagador (art. 88 RIRPF)
+//  Genera el PDF con los datos que rellena el trabajador (la firma la añade sellarAlbaran).
+// =====================================================================
+const M145_DISC = { '': 'No', '33': 'Igual o superior al 33% e inferior al 65%', '65': 'Igual o superior al 65%' };
+async function generarModelo145(d, emp = {}) {
+  const { PDFDocument, StandardFonts, rgb } = await cargarPdfLibC();
+  const doc = await PDFDocument.create();
+  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const t = (x) => String(x ?? '').replace(/[^\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, '');
+  const AZ = rgb(0.1, 0.25, 0.45), GR = rgb(0.42, 0.42, 0.42), FONDO = rgb(0.93, 0.95, 0.98), W = 595.28, H = 841.89, M = 40;
+  let pg, y;
+  const nueva = () => {
+    pg = doc.addPage([W, H]); y = H - 40;
+    pg.drawText('Modelo 145', { x: M, y, size: 17, font: fb, color: AZ });
+    pg.drawText('IRPF · Retenciones sobre rendimientos del trabajo', { x: M + 105, y: y + 5, size: 9, font: fb });
+    pg.drawText('Comunicación de datos al pagador (artículo 88 del Reglamento del Impuesto)', { x: M + 105, y: y - 6, size: 8, font: fn, color: GR });
+    y -= 22; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1, color: AZ }); y -= 14;
+  };
+  const espacio = (h) => { if (y - h < 120) nueva(); };
+  const seccion = (txt) => { espacio(40); pg.drawRectangle({ x: M, y: y - 4, width: W - 2 * M, height: 16, color: FONDO }); pg.drawText(t(txt), { x: M + 5, y, size: 9, font: fb, color: AZ }); y -= 20; };
+  const caja = (x, yy, on) => { pg.drawRectangle({ x, y: yy - 1, width: 8, height: 8, borderColor: rgb(0.2, 0.2, 0.2), borderWidth: 0.7 }); if (on) pg.drawText('X', { x: x + 1.3, y: yy, size: 8, font: fb }); };
+  const texto = (txt, x, o = {}) => pg.drawText(t(txt), { x, y: o.y ?? y, size: o.size || 8.5, font: o.b ? fb : fn, color: o.color, maxWidth: o.max });
+  const parrafo = (txt, x, ancho, o = {}) => { // texto con saltos de línea, devuelve líneas usadas
+    const size = o.size || 8.5, f = o.b ? fb : fn, pal = t(txt).split(' '); let l = '', n = 0;
+    const out = () => { pg.drawText(l, { x, y: y - n * size * 1.25, size, font: f, color: o.color }); n++; };
+    for (const p of pal) { const prueba = l ? l + ' ' + p : p; if (f.widthOfTextAtSize(prueba, size) > ancho && l) { out(); l = p; } else l = prueba; }
+    if (l) out(); return n * size * 1.25;
+  };
+  const opcion = (on, txt) => { espacio(30); caja(M + 8, y, on); y -= parrafo(txt, M + 24, W - 2 * M - 30) + 4; };
+  const campo = (et, val, x, ancho) => { texto(et, x, { size: 7, color: GR, y: y + 13 }); pg.drawRectangle({ x, y: y - 4, width: ancho, height: 14, borderColor: rgb(0.6, 0.6, 0.65), borderWidth: 0.6 }); texto(val, x + 4, { y, max: ancho - 8 }); };
+  const fechaES = (s) => (s ? s.split('-').reverse().join('/') : '');
+  const euros = (n) => (n ? Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : '');
+  nueva();
+  if (emp.nombre) { texto(`Pagador: ${emp.nombre}${emp.cif ? ' · NIF ' + emp.cif : ''}`, M, { size: 8, color: GR }); y -= 16; }
+
+  seccion('1. Datos del perceptor que efectúa la comunicación');
+  y -= 10; campo('NIF', d.nif, M, 110); campo('Apellidos y nombre', d.nombre, M + 120, 300); campo('Año de nacimiento', d.anio_nac, W - M - 85, 85); y -= 24;
+  texto('Situación familiar:', M, { b: true }); y -= 13;
+  opcion(d.situacion === '1', '1. Soltero/a, viudo/a, divorciado/a o separado/a legalmente con hijos solteros menores de 18 años o incapacitados judicialmente y sometidos a patria potestad prorrogada o rehabilitada que conviven exclusivamente con Vd., sin convivir también con el otro progenitor, siempre que proceda consignar al menos un hijo o descendiente en el apartado 2.');
+  opcion(d.situacion === '2', '2. Casado/a y no separado/a legalmente cuyo cónyuge no obtiene rentas superiores a 1.500 euros anuales, excluidas las exentas.');
+  if (d.situacion === '2') { y -= 10; campo('NIF del cónyuge', d.nif_conyuge, M + 24, 120); y -= 22; }
+  opcion(d.situacion === '3', '3. Situación familiar distinta de las dos anteriores (solteros sin hijos, casados cuyo cónyuge obtiene rentas superiores a 1.500 euros anuales, etc.). Marque también esta casilla si no desea manifestar su situación familiar.');
+  y -= 4; espacio(50); texto('Discapacidad (grado reconocido):', M, { b: true });
+  caja(M + 150, y, d.discapacidad === '33'); texto('De 33% a 64%', M + 162);
+  caja(M + 230, y, d.discapacidad === '65'); texto('65% o más', M + 242);
+  caja(M + 300, y, !!d.ayuda && !!d.discapacidad); texto('Necesita ayuda de 3ª persona o tiene movilidad reducida', M + 312, { size: 7.5 }); y -= 18;
+  espacio(40); texto('Movilidad geográfica:', M, { b: true });
+  y -= parrafo('Si anteriormente estaba en situación de desempleo e inscrito en la oficina de empleo y la aceptación del puesto de trabajo actual ha exigido el traslado de su residencia habitual a un nuevo municipio, fecha del traslado:', M + 110, W - 2 * M - 210, { size: 7.5 }) - 9;
+  campo('', fechaES(d.movilidad_fecha), W - M - 90, 90); y -= 22;
+  espacio(26); caja(M, y, !!d.prolongacion); texto('Prolongación de la actividad laboral (perceptor que continúa o prolonga su actividad laboral más allá de la edad de jubilación).', M + 14, { size: 7.8 }); y -= 22;
+
+  seccion('2. Hijos y otros descendientes menores de 25 años, o mayores con discapacidad, que conviven con el perceptor');
+  const hijos = (d.hijos || []).filter((h) => h.anio_nac);
+  if (!hijos.length) { texto('Sin hijos ni descendientes que declarar.', M + 5, { color: GR }); y -= 18; }
+  else {
+    const cols = [['Año nacimiento', M + 5], ['Año adopción/acogimiento', M + 85], ['Discapacidad', M + 205], ['Ayuda 3ª persona', M + 375], ['Cómputo por entero', M + 445]];
+    cols.forEach(([c, x]) => texto(c, x, { size: 7, color: GR })); y -= 13;
+    hijos.forEach((h) => { espacio(16); texto(h.anio_nac, M + 5); texto(h.anio_adop || '', M + 85); texto(h.discapacidad ? M145_DISC[h.discapacidad] : 'No', M + 205, { size: 7.5 });
+      caja(M + 390, y, !!h.ayuda && !!h.discapacidad); caja(M + 465, y, !!h.entero); y -= 15; });
+    y -= 2; y -= parrafo('Cómputo por entero: hijos que conviven únicamente con Vd., sin convivir también con el otro progenitor.', M + 5, W - 2 * M - 10, { size: 7, color: GR }) + 6;
+  }
+
+  seccion('3. Ascendientes mayores de 65 años, o menores con discapacidad, que conviven con el perceptor');
+  const asc = (d.ascendientes || []).filter((a) => a.anio_nac);
+  if (!asc.length) { texto('Sin ascendientes que declarar.', M + 5, { color: GR }); y -= 18; }
+  else {
+    [['Año nacimiento', M + 5], ['Discapacidad', M + 85], ['Ayuda 3ª persona', M + 265], ['Nº otros descendientes con los que convive', M + 345]].forEach(([c, x]) => texto(c, x, { size: 7, color: GR })); y -= 13;
+    asc.forEach((a) => { espacio(16); texto(a.anio_nac, M + 5); texto(a.discapacidad ? M145_DISC[a.discapacidad] : 'No', M + 85, { size: 7.5 }); caja(M + 285, y, !!a.ayuda && !!a.discapacidad); texto(a.convive_n || '', M + 360); y -= 15; });
+    y -= 6;
+  }
+
+  seccion('4. Pensiones compensatorias y anualidades por alimentos fijadas por decisión judicial');
+  y -= 10; campo('Pensión compensatoria en favor del cónyuge (importe anual)', euros(d.pension_conyuge), M, 240); campo('Anualidades por alimentos en favor de los hijos (importe anual)', euros(d.anualidad_hijos), M + 260, W - 2 * M - 260); y -= 26;
+
+  seccion('5. Pagos por la adquisición o rehabilitación de la vivienda habitual con financiación ajena');
+  espacio(30); caja(M + 8, y, !!d.vivienda);
+  y -= parrafo('Estoy efectuando pagos por préstamos para la adquisición o rehabilitación de mi vivienda habitual (adquirida o rehabilitada antes del 1 de enero de 2013) por los que tengo derecho a la deducción por inversión en vivienda habitual, y mis rendimientos íntegros del trabajo son inferiores a 33.007,20 euros anuales.', M + 24, W - 2 * M - 30, { size: 7.8 }) + 8;
+
+  seccion('6. Fecha y firma de la comunicación');
+  espacio(60);
+  y -= parrafo('Manifiesto ser contribuyente del IRPF y que los datos indicados son ciertos. La inclusión de datos falsos, incompletos o inexactos, así como la falta de comunicación de las variaciones, puede constituir infracción tributaria.', M, W - 2 * M - 215, { size: 7.5, color: GR }) + 6;
+  texto(`En ${d.localidad || '________________'}, a ${fechaES(d.fecha)}`, M, { size: 9 }); y -= 14;
+  texto('Firma del perceptor: en el recuadro «Recibido y firmado» de esta página.', M, { size: 7.5, color: GR }); y -= 22;
+  texto(`Recibí (el pagador): ${emp.nombre || ''}`, M, { size: 8.5, b: true }); y -= 12;
+  texto('Fecha y firma: ____________________________', M, { size: 8.5 });
+  return doc.save();
+}
+
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, cargarPdfLibC, sellarAlbaran, M145_DISC, generarModelo145 };
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · panel de administración
 // =====================================================================
@@ -3609,10 +3760,12 @@ async function guardarDocsFirmadosPendientes() {
   const pend = (A.docsFirma || []).filter((d) => d.estado === 'firmado' && d.firmado_en && !d.ruta_firmado && Date.now() - new Date(d.firmado_en) > 120000);
   for (const d of pend) {
     try {
-      const { data: x, error } = await sb.from('documentos_firma').select('firma_img,firma_nombre,firma_dni,firmado_en,firma_dispositivo,firma_token').eq('id', d.id).single();
+      const { data: x, error } = await sb.from('documentos_firma').select('firma_img,firma_nombre,firma_dni,firmado_en,firma_dispositivo,firma_token,datos').eq('id', d.id).single();
       if (error) throw error; if (!x.firma_img) continue;
-      const orig = await (await fetch(await urlFirmada('documentos_firma', d.ruta))).arrayBuffer();
       const emp = A.empresas.find((e) => e.id === d.empresa_id) || {}, p = A.perfiles.find((y) => y.id === d.usuario_id) || {};
+      if (d.tipo === 'modelo145' && !x.datos) continue;
+      const orig = d.tipo === 'modelo145' ? await generarModelo145(x.datos, emp) : await (await fetch(await urlFirmada('documentos_firma', d.ruta))).arrayBuffer();
+      delete x.datos;
       const bytes = await sellarAlbaran(orig, { ...x, tipo: 'documento', enApp: d.firmado_en_app, esContrato: d.tipo === 'contrato', titulo: d.titulo, trabajador: p.nombre_nomina || p.nombre, empresa: emp.nombre, cif: emp.cif, token: x.firma_token });
       const ruta = `${d.empresa_id}/firmados/${rutaSegura(d.titulo)}-${d.id.slice(0, 8)}-${Date.now()}.pdf`;
       const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
@@ -3631,16 +3784,16 @@ function pintarDocFirma() {
       <th>Fecha</th><th>Documento</th><th>Trabajador</th><th>Empresa</th><th>Estado</th><th>WhatsApp</th><th></th></tr></thead><tbody>
     ${lista.map((d) => `<tr data-doc="${d.id}">
       <td style="white-space:nowrap">${fmtFechaCorta(d.creado)}</td>
-      <td>${d.tipo === 'contrato' ? '<span class="chip azul">Contrato</span> ' : ''}<b>${esc(d.titulo)}</b>${d.fecha ? `<div class="peq suave">Fecha: ${fmtFecha(d.fecha + 'T12:00')}</div>` : ''}</td>
+      <td>${d.tipo === 'contrato' ? '<span class="chip azul">Contrato</span> ' : d.tipo === 'modelo145' ? '<span class="chip morado">IRPF</span> ' : ''}<b>${esc(d.titulo)}</b>${d.fecha ? `<div class="peq suave">Fecha: ${fmtFecha(d.fecha + 'T12:00')}</div>` : ''}</td>
       <td>${celTrab(d.usuario_id)}</td><td class="peq">${esc(nomEmpCorto(d.empresa_id))}</td>
       <td><div class="estados-alb">${ESTADOS_DOC.map(([k, t, c]) => `<label class="est-alb ${c} ${d.estado === k ? 'activo' : ''}"><input type="radio" name="estd-${d.id}" value="${k}" data-estado ${d.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
         ${d.estado === 'firmado' && d.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(d.firma_nombre || '')}</b> el ${fmtFechaHora(d.firmado_en)}${d.firmado_en_app ? ' (en la app)' : ''}</div>` : ''}
         ${d.estado === 'rechazado' && d.rechazo_motivo ? `<div class="peq" style="margin-top:.25rem;color:var(--rojo)">${ic('alerta')} ${esc(d.rechazo_motivo)}</div>` : ''}
-        ${['enviado', 'pendiente'].includes(d.estado) ? '<div class="peq suave" style="margin-top:.25rem">Le saldrá para firmar al abrir la app</div>' : ''}</td>
+        ${['enviado', 'pendiente'].includes(d.estado) ? `<div class="peq suave" style="margin-top:.25rem">Le saldrá para ${d.tipo === 'modelo145' ? 'rellenar y firmar' : 'firmar'} al abrir la app</div>` : ''}</td>
       <td class="peq">${d.enviado ? fmtFechaHora(d.enviado) : '<span class="suave">—</span>'}</td>
       <td style="white-space:nowrap">
-        <button type="button" class="btn mini borde" data-doc-ver title="Ver el documento original">${ic('ojo')}</button>
-        <button type="button" class="btn mini wa" data-doc-wa title="Enviar al trabajador por WhatsApp para que lo firme">WhatsApp</button>
+        ${d.tipo === 'modelo145' ? '' : `<button type="button" class="btn mini borde" data-doc-ver title="Ver el documento original">${ic('ojo')}</button>
+        <button type="button" class="btn mini wa" data-doc-wa title="Enviar al trabajador por WhatsApp para que lo firme">WhatsApp</button>`}
         ${d.ruta_firmado ? '<button type="button" class="btn mini sec" data-doc-verfirm title="Ver el documento firmado">' + ic('firma') + '</button>' : ''}
         ${d.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el documento firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-doc-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
         <button type="button" class="btn mini borde" data-doc-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`).join('')}
@@ -3698,7 +3851,9 @@ async function nuevoDocFirma(opc = {}) {
     <div class="campo"><span class="suave peq" style="font-weight:700">Documento</span>
       <div class="seg-docf" style="display:flex;gap:.4rem;margin:.35rem 0 .6rem">
         <label class="chip ${pls.length ? 'azul' : ''}" style="cursor:pointer"><input type="radio" name="origen" value="plantilla" ${pls.length ? 'checked' : 'disabled'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Una plantilla guardada (${pls.length})</label>
-        <label class="chip ${pls.length ? '' : 'azul'}" style="cursor:pointer"><input type="radio" name="origen" value="pdf" ${pls.length ? '' : 'checked'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Subir un PDF</label></div>
+        <label class="chip ${pls.length ? '' : 'azul'}" style="cursor:pointer"><input type="radio" name="origen" value="pdf" ${pls.length ? '' : 'checked'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Subir un PDF</label>
+        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="m145" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Modelo 145 (IRPF)</label></div>
+      <div id="df-o-m145" hidden><p class="peq suave" style="margin:.2rem 0 0">El trabajador <b>rellena en la app</b> sus datos para la retención de IRPF (situación familiar, hijos, discapacidad…) y lo firma. Se guarda el PDF del modelo 145 firmado.</p></div>
       <div id="df-o-plantilla" ${pls.length ? '' : 'hidden'}><select id="df-plantilla" name="plantilla_id"><option value="">Elige la plantilla…</option>${pls.map((x) => `<option value="${x.id}">${esc(x.titulo)}</option>`).join('')}</select></div>
       <div id="df-o-pdf" ${pls.length ? 'hidden' : ''}>
         <div class="fila" style="gap:.6rem;align-items:center"><button type="button" class="btn mini borde" id="df-pdf-btn">${ic('subir')} Elegir PDF</button><span class="peq suave" id="df-pdf-nom">Ningún archivo</span></div>
@@ -3722,8 +3877,10 @@ async function nuevoDocFirma(opc = {}) {
   cuenta();
   $('#df-lista').onchange = cuenta;
   f0.querySelectorAll('[name=origen]').forEach((rb) => { rb.onchange = () => {
-    const pl = f0.origen.value === 'plantilla';
-    $('#df-o-plantilla').hidden = !pl; $('#df-o-pdf').hidden = pl;
+    const pl = f0.origen.value === 'plantilla', m145 = f0.origen.value === 'm145';
+    $('#df-o-plantilla').hidden = !pl; $('#df-o-pdf').hidden = pl || m145; $('#df-o-m145').hidden = !m145;
+    if (m145) f0.titulo.value = 'Modelo 145 · Comunicación de datos al pagador';
+    else if (f0.titulo.value.startsWith('Modelo 145')) f0.titulo.value = '';
     f0.querySelectorAll('.seg-docf .chip').forEach((c) => c.classList.toggle('azul', c.querySelector('input').checked));
   }; });
   $('#df-plantilla').onchange = (e) => { const p = pls.find((x) => x.id === e.target.value); if (p) f0.titulo.value = p.titulo; };
@@ -3737,10 +3894,11 @@ async function nuevoDocFirma(opc = {}) {
   };
   f0.onsubmit = async (e) => {
     e.preventDefault();
+    const m145 = f0.origen.value === 'm145';
     const deP = f0.origen.value === 'plantilla', file = $('#df-pdf').files[0], ids = sel(), titulo = f0.titulo.value.trim();
     const pl = deP ? pls.find((x) => x.id === $('#df-plantilla').value) : null;
     if (deP && !pl) return toast('Elige la plantilla', 'error');
-    if (!deP) {
+    if (!deP && !m145) {
       if (!file) return toast('Elige el PDF del documento', 'error');
       if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('El documento debe ser un PDF', 'error');
       if (file.size > 15 * 1048576) return toast('El PDF supera 15 MB', 'error');
@@ -3749,8 +3907,8 @@ async function nuevoDocFirma(opc = {}) {
     const b = $('#df-guardar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span> Enviando…';
     let rutaNueva = null;
     try {
-      let ruta = pl?.ruta, nombreArch = pl?.nombre_archivo;
-      if (!deP) {
+      let ruta = m145 ? 'modelo145' : pl?.ruta, nombreArch = m145 ? null : pl?.nombre_archivo;
+      if (!deP && !m145) {
         const guardarPl = $('#df-guardar-pl').checked;
         ruta = rutaNueva = `${guardarPl ? 'plantillas' : A.empresaId + '/originales'}/${Date.now()}-${rutaSegura(titulo)}.pdf`; nombreArch = file.name;
         const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: 'application/pdf', upsert: false });
@@ -3759,7 +3917,7 @@ async function nuevoDocFirma(opc = {}) {
       }
       // cada firma va a nombre de la empresa del trabajador (la seleccionada arriba si trabaja en las dos)
       const empDe = (u) => { const es = empresasDe(u); return es.includes(A.empresaId) ? A.empresaId : es[0] || A.empresaId; };
-      const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: 'documento' })));
+      const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: m145 ? 'modelo145' : 'documento' })));
       if (error) throw error;
       cerrar(); toast(ids.length === 1 ? 'Enviado: lo firmará al abrir la app' : `Enviado a ${ids.length} trabajadores: lo firmarán al abrir la app`, 'ok', 6000);
       A.filtDoc = { estado: '', usuario: '', buscar: '' };
@@ -4398,7 +4556,7 @@ function correoAlbaran(a) {
   };
 }
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, generarModelo145, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -5325,6 +5483,7 @@ async function comprobarDocsFirma() {
 }
 let DFM = null;
 async function abrirDocFirma(d) {
+  if (d.tipo === 'modelo145') return abrir145(d);
   const f = $('#f-docfirma'), n = S.docsFirma.length;
   f.reset(); $('#dfm-rechazo').classList.add('oculto');
   const contrato = d.tipo === 'contrato';
@@ -5391,11 +5550,117 @@ $('#dfm-rechazar').addEventListener('click', async () => {
   toast('La oficina ha recibido tu mensaje');
   terminarDocFirma(DFM.d.id);
 });
+// ---------- Modelo 145: el trabajador lo rellena y lo firma ----------
+let M145 = null;
+const DISC_OPC = '<option value="">Sin discapacidad</option><option value="33">Discapacidad del 33% al 64%</option><option value="65">Discapacidad del 65% o más</option>';
+function filaHijo(h = {}) {
+  return `<div class="m145-item" data-hijo><button type="button" class="quitar" data-quitar aria-label="Quitar">×</button>
+    <div class="m145-fila"><label class="campo"><span>Año de nacimiento</span><input data-k="anio_nac" inputmode="numeric" maxlength="4" placeholder="AAAA" value="${esc(h.anio_nac || '')}"></label>
+      <label class="campo"><span>Año adopción/acogida</span><input data-k="anio_adop" inputmode="numeric" maxlength="4" placeholder="Si es adoptado" value="${esc(h.anio_adop || '')}"></label></div>
+    <label class="campo"><select data-k="discapacidad">${DISC_OPC.replace(`value="${h.discapacidad || ''}"`, `value="${h.discapacidad || ''}" selected`)}</select></label>
+    <label class="m145-chk"><input type="checkbox" data-k="ayuda" ${h.ayuda ? 'checked' : ''}> <span>Necesita ayuda de terceras personas o tiene movilidad reducida</span></label>
+    <label class="m145-chk"><input type="checkbox" data-k="entero" ${h.entero ? 'checked' : ''}> <span>Vive <b>solo conmigo</b>, no con el otro progenitor</span></label></div>`;
+}
+function filaAsc(a = {}) {
+  return `<div class="m145-item" data-asc><button type="button" class="quitar" data-quitar aria-label="Quitar">×</button>
+    <div class="m145-fila"><label class="campo"><span>Año de nacimiento</span><input data-k="anio_nac" inputmode="numeric" maxlength="4" placeholder="AAAA" value="${esc(a.anio_nac || '')}"></label>
+      <label class="campo"><span>Nº de otros hijos/nietos con los que también vive</span><input data-k="convive_n" inputmode="numeric" maxlength="2" placeholder="0" value="${esc(a.convive_n || '')}"></label></div>
+    <label class="campo"><select data-k="discapacidad">${DISC_OPC.replace(`value="${a.discapacidad || ''}"`, `value="${a.discapacidad || ''}" selected`)}</select></label>
+    <label class="m145-chk"><input type="checkbox" data-k="ayuda" ${a.ayuda ? 'checked' : ''}> <span>Necesita ayuda de terceras personas o tiene movilidad reducida</span></label></div>`;
+}
+function pintar145Visibles() {
+  const f = $('#f-145');
+  $('#m145-conyuge').classList.toggle('oculto', f.situacion.value !== '2');
+  $('#m145-ayuda').classList.toggle('oculto', !f.discapacidad.value);
+  $('#m145-mov').classList.toggle('oculto', !f.movilidad.checked);
+}
+async function abrir145(d) {
+  const f = $('#f-145'); f.reset();
+  $('#m145-sub').innerHTML = `${esc(d.empresas?.nombre || '')} necesita estos datos para calcular bien la <b>retención de IRPF</b> de tu nómina. Rellénalo y fírmalo; si no sabes algo, pregunta en la oficina.`;
+  // se parte de los datos del último modelo 145 que firmó
+  let prev = {};
+  try {
+    const { data } = await sb.from('documentos_firma').select('datos').eq('usuario_id', S.user.id).eq('tipo', 'modelo145').not('datos', 'is', null)
+      .order('firmado_en', { ascending: false, nullsFirst: false }).limit(1);
+    prev = data?.[0]?.datos || {};
+  } catch { /* sin datos previos */ }
+  const pf = S.perfil || {};
+  f.nif.value = prev.nif || pf.dni || ''; f.nombre.value = prev.nombre || pf.nombre_nomina || pf.nombre || ''; f.anio_nac.value = prev.anio_nac || '';
+  if (prev.situacion) f.situacion.value = prev.situacion;
+  f.nif_conyuge.value = prev.nif_conyuge || ''; f.discapacidad.value = prev.discapacidad || ''; f.ayuda.checked = !!prev.ayuda;
+  f.movilidad.checked = !!prev.movilidad_fecha; f.movilidad_fecha.value = prev.movilidad_fecha || ''; f.prolongacion.checked = !!prev.prolongacion;
+  f.pension_conyuge.value = prev.pension_conyuge || ''; f.anualidad_hijos.value = prev.anualidad_hijos || ''; f.vivienda.checked = !!prev.vivienda; f.localidad.value = prev.localidad || '';
+  $('#m145-hijos').innerHTML = (prev.hijos || []).map(filaHijo).join('');
+  $('#m145-asc').innerHTML = (prev.ascendientes || []).map(filaAsc).join('');
+  pintar145Visibles();
+  M145 = { d, pad: padFirma($('#m145-firma')) };
+  abrirModal('m-145'); $('#f-145').scrollTop = 0;
+}
+$('#f-145').addEventListener('change', pintar145Visibles);
+$('#m145-mas-hijo').addEventListener('click', () => $('#m145-hijos').insertAdjacentHTML('beforeend', filaHijo()));
+$('#m145-mas-asc').addEventListener('click', () => $('#m145-asc').insertAdjacentHTML('beforeend', filaAsc()));
+$('#f-145').addEventListener('click', (e) => { const q = e.target.closest('[data-quitar]'); if (q) q.closest('.m145-item').remove(); });
+$('#m145-borrar').addEventListener('click', () => M145?.pad.limpiar());
+$('#m145-luego').addEventListener('click', () => { cerrarModal('m-145'); M145 = null; S.docsFirmaLuego = true; });
+function datos145() {
+  const f = $('#f-145'), anio = new Date().getFullYear();
+  const num = (v) => { const n = Number(String(v || '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
+  const lee = (el) => Object.fromEntries([...el.querySelectorAll('[data-k]')].map((i) => [i.dataset.k, i.type === 'checkbox' ? i.checked : i.value.trim()]));
+  const d = {
+    nif: f.nif.value.toUpperCase().replace(/[\s.-]/g, ''), nombre: f.nombre.value.trim().toUpperCase(), anio_nac: f.anio_nac.value.trim(),
+    situacion: f.situacion.value, nif_conyuge: f.situacion.value === '2' ? f.nif_conyuge.value.toUpperCase().replace(/[\s.-]/g, '') : '',
+    discapacidad: f.discapacidad.value, ayuda: !!f.discapacidad.value && f.ayuda.checked,
+    movilidad_fecha: f.movilidad.checked ? f.movilidad_fecha.value : '', prolongacion: f.prolongacion.checked,
+    hijos: $$('#m145-hijos [data-hijo]').map(lee).filter((h) => h.anio_nac).map((h) => ({ ...h, ayuda: !!h.discapacidad && h.ayuda })),
+    ascendientes: $$('#m145-asc [data-asc]').map(lee).filter((a) => a.anio_nac).map((a) => ({ ...a, ayuda: !!a.discapacidad && a.ayuda })),
+    pension_conyuge: num(f.pension_conyuge.value), anualidad_hijos: num(f.anualidad_hijos.value), vivienda: f.vivienda.checked,
+    localidad: f.localidad.value.trim(), fecha: diaLocal(new Date()),
+  };
+  const anioOk = (a, min) => /^\d{4}$/.test(a) && Number(a) >= min && Number(a) <= anio;
+  if (!/^[A-Z0-9]{8,10}$/.test(d.nif)) throw new Error('Escribe tu NIF o NIE');
+  if (d.nombre.length < 3) throw new Error('Escribe tus apellidos y nombre');
+  if (!anioOk(d.anio_nac, 1920)) throw new Error('Escribe tu año de nacimiento (4 cifras)');
+  if (!d.situacion) throw new Error('Elige tu situación familiar');
+  if (d.situacion === '2' && !/^[A-Z0-9]{8,10}$/.test(d.nif_conyuge)) throw new Error('Escribe el NIF de tu cónyuge');
+  if (f.movilidad.checked && !d.movilidad_fecha) throw new Error('Indica la fecha del traslado');
+  if (d.hijos.some((h) => !anioOk(h.anio_nac, 1950) || (h.anio_adop && !anioOk(h.anio_adop, 1950)))) throw new Error('Revisa los años de los hijos (4 cifras)');
+  if (d.ascendientes.some((a) => !anioOk(a.anio_nac, 1900))) throw new Error('Revisa el año de nacimiento de los ascendientes');
+  if (d.situacion === '1' && !d.hijos.length) throw new Error('Con la situación familiar 1 tienes que añadir al menos un hijo');
+  if (!d.localidad) throw new Error('Escribe la localidad');
+  if (!f.cierto.checked) throw new Error('Marca la casilla de que los datos son ciertos');
+  return d;
+}
+$('#f-145').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!M145) return;
+  let datos;
+  try { datos = datos145(); } catch (x) { return toast(x.message, 'error', 5000); }
+  if (!M145.pad.trazos()) return toast('Falta la firma', 'error');
+  const b = $('#m145-enviar'), d = M145.d; b.disabled = true; b.innerHTML = '<span class="cargando"></span> Enviando…';
+  const firmaPng = M145.pad.png(), disp = navigator.userAgent.slice(0, 180);
+  const { error: eg } = await sb.rpc('guardar_modelo145_mio', { p_id: d.id, p_datos: datos });
+  const { data: rf, error: ef } = eg ? { error: eg } : await sb.rpc('firmar_documento_mio', { p_id: d.id, p_nombre: datos.nombre, p_dni: datos.nif, p_firma: firmaPng, p_dispositivo: disp });
+  if (ef) { b.disabled = false; b.textContent = 'Firmar y enviar'; return toast(msgError(ef), 'error', 7000); }
+  b.innerHTML = '<span class="cargando"></span> Guardando el documento firmado…';
+  try {
+    const orig = await generarModelo145(datos, { nombre: d.empresas?.nombre, cif: d.empresas?.cif });
+    const bytes = await sellarAlbaran(orig, { tipo: 'documento', enApp: true, titulo: d.titulo, trabajador: datos.nombre, empresa: d.empresas?.nombre, cif: d.empresas?.cif,
+      firma_img: firmaPng, firma_nombre: datos.nombre, firma_dni: datos.nif, firmado_en: rf?.firmado_en || new Date().toISOString(), firma_dispositivo: disp });
+    const { error: eu } = await sb.storage.from('documentos_firma').upload(`firmas/${d.id}.pdf`, new Blob([bytes], { type: 'application/pdf' }), { contentType: 'application/pdf', upsert: false });
+    if (eu) throw eu;
+    const { error: ea } = await sb.rpc('adjuntar_documento_mio', { p_id: d.id }); if (ea) throw ea;
+  } catch (x) { console.warn('PDF del modelo 145: lo generará la oficina', x); }
+  b.disabled = false; b.textContent = 'Firmar y enviar';
+  toast('Modelo 145 enviado. Lo tienes en «Mis documentos».', 'ok', 5000);
+  S.docsFirma = (S.docsFirma || []).filter((x) => x.id !== d.id);
+  cerrarModal('m-145'); M145 = null; pintarFirmados(); setTimeout(siguienteAviso, 400);
+});
+
 // «Mis documentos»: documentos firmados (los contratos van en «Mi contrato»)
 async function pintarFirmados() {
   const c = $('#mis-firmados'); if (!c || !S.user) return;
   const { data, error } = await sb.from('documentos_firma').select('id,titulo,tipo,firmado_en,ruta_firmado,empresas(nombre)')
-    .eq('usuario_id', S.user.id).eq('estado', 'firmado').not('ruta_firmado', 'is', null).eq('tipo', 'documento').order('firmado_en', { ascending: false });
+    .eq('usuario_id', S.user.id).eq('estado', 'firmado').not('ruta_firmado', 'is', null).in('tipo', ['documento', 'modelo145']).order('firmado_en', { ascending: false });
   if (error || !data?.length) { c.innerHTML = ''; return; }
   c.innerHTML = `<h3 style="margin:.2rem 0 .5rem">Documentos firmados</h3><div class="lista" style="margin-bottom:.9rem">${data.map((d) => `
     <div class="item" role="button" data-firmado="${esc(d.ruta_firmado)}" data-nombre="${esc(d.titulo)}" style="cursor:pointer">
