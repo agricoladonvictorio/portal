@@ -351,6 +351,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
 .vista.desliza-izq{animation:desIzq .22s ease-out}.vista.desliza-der{animation:desDer .22s ease-out}
 @keyframes desIzq{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes desDer{from{transform:translateX(-40px);opacity:.4}to{transform:none;opacity:1}}
+#f-vac .grid2>*{min-width:0}#f-vac input[type=date]{min-width:0;width:100%;max-width:100%}
 
 
   /* Panel de administración · estilo macOS */
@@ -791,11 +792,23 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
   <main class="vista oculto" id="v-buzon">
     <div class="fila" style="justify-content:space-between;align-items:center;margin-bottom:.7rem">
       <h2 style="margin:0">Buzón</h2>
-      <button type="button" class="btn mini" id="tbz-nuevo">+ Enviar documento</button>
+      <div class="fila" style="gap:.4rem"><button type="button" class="btn mini sec" id="tbz-vac">🏖 Vacaciones</button><button type="button" class="btn mini" id="tbz-nuevo">+ Documento</button></div>
     </div>
     <div class="tbz-seg" id="tbz-seg"><button type="button" data-bz="recibidos" class="activo">Recibidos <span class="tbz-n oculto" id="tbz-n"></span></button><button type="button" data-bz="enviados">Enviados</button></div>
     <div id="tbz-recibidos"><div id="mis-archivos"></div></div>
     <div id="tbz-enviados" class="oculto">
+      <form class="card oculto" id="f-vac" style="margin-top:.2rem" novalidate>
+        <div class="fila" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Solicitar vacaciones</h3><button type="button" class="enlace peq" id="vac-cancelar">Cancelar</button></div>
+        <div class="grid2" style="margin-top:.6rem">
+          <label class="campo"><span>Desde</span><input type="date" name="desde" required></label>
+          <label class="campo"><span>Hasta</span><input type="date" name="hasta" required></label>
+        </div>
+        <div id="vac-dias" class="peq" style="margin:-.2rem 0 .6rem;min-height:1.2em"></div>
+        <label class="campo"><span>Comentario (opcional)</span><input name="comentario" maxlength="300" placeholder="Ej.: viaje familiar"></label>
+        <p class="suave peq" style="margin:.2rem 0 .7rem">La oficina la revisará y te llegará la respuesta aquí, en el Buzón.</p>
+        <button class="btn bloque" type="submit" id="vac-enviar">Enviar solicitud</button>
+      </form>
+      <div id="mis-vacaciones"></div>
     <form class="card oculto" id="f-envio" style="margin-top:.2rem">
       <div class="fila" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Enviar a administración</h3><button type="button" class="enlace peq" id="tbz-cancelar">Cancelar</button></div>
       <p class="suave peq" style="margin-top:0">Parte de baja o de alta, DNI renovado, justificantes… Haz una foto o elige un archivo (PDF o imagen).</p>
@@ -1102,7 +1115,7 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
 
 
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
@@ -1952,6 +1965,7 @@ const SUBS = {
   docs: [
     ['recibidos', 'bandeja', 'Recibidos', 'Buzón · recibidos de los trabajadores', () => verRecibidos(), ''],
     ['firmar', 'enviar', 'Enviados', 'Buzón · enviados a los trabajadores', () => verDocFirma(), '', 'recibidos'],
+    ['vacaciones', 'calendario', 'Vacaciones', 'Buzón · solicitudes de vacaciones', () => verVacaciones(), '', 'recibidos'],
   ],
 };
 const subDef = (sec, k) => SUBS[sec].find((x) => x[0] === k);
@@ -2713,11 +2727,8 @@ async function verNominas() {
 //  DOCUMENTOS RECIBIDOS (los envían los trabajadores desde la app)
 // =====================================================================
 async function contarRecibidos() {
-  if (!A.empresaId) return;
-  const { count } = await sb.from('envios').select('id', { count: 'exact', head: true }).is('revisado', null);
-  const c = $('#menu-recibidos'); if (!c) return;
-  c.textContent = count || ''; c.classList.toggle('oculto', !count);
-  const b = $('#bz-n-rec'); if (b) { b.textContent = count || ''; b.classList.toggle('oculto', !count); }
+  if (!A.empresaId || !$('#menu-recibidos')) return;
+  contarBuzon();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); });
 const fmtTam = (n) => (n == null ? '' : n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${fmtNum(n / 1048576, 1)} MB`);
@@ -2731,6 +2742,7 @@ function buzon(sub) {
         <button type="button" class="btn bz-nuevo" id="bz-nuevo">${ic('mas')} Nuevo envío</button>
         <button type="button" class="bz-car" data-bz="recibidos">${ic('bandeja')} Recibidos <span class="n oculto" id="bz-n-rec"></span></button>
         <button type="button" class="bz-car" data-bz="firmar">${ic('enviar')} Enviados <span class="n gris oculto" id="bz-n-env" title="Pendientes de firmar o de abrir"></span></button>
+        <button type="button" class="bz-car" data-bz="vacaciones">${ic('calendario')} Vacaciones <span class="n oculto" id="bz-n-vac" title="Solicitudes por confirmar"></span></button>
         <div class="bz-sep"></div>
         <button type="button" class="bz-car" id="bz-plantillas">${ic('doc')} Plantillas</button>
         <button type="button" class="bz-car" id="bz-rgpd">${ic('escudo')} Protección de datos</button>
@@ -2745,12 +2757,13 @@ function buzon(sub) {
   return $('#bz-main');
 }
 async function contarBuzon() {
-  const [r, e] = await Promise.all([
+  const [r, e, v] = await Promise.all([
     sb.from('envios').select('id', { count: 'exact', head: true }).is('revisado', null),
     sb.from('documentos_firma').select('id', { count: 'exact', head: true }).in('estado', ['pendiente', 'enviado']),
+    sb.from('vacaciones').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente'),
   ]);
   const pon = (id, n) => { const c = $(id); if (c) { c.textContent = n || ''; c.classList.toggle('oculto', !n); } };
-  pon('#bz-n-rec', r.count); pon('#bz-n-env', e.count); pon('#menu-recibidos', r.count);
+  pon('#bz-n-rec', r.count); pon('#bz-n-env', e.count); pon('#bz-n-vac', v.count); pon('#menu-recibidos', (r.count || 0) + (v.count || 0));
 }
 const COLOR_AV = ['#0a84ff', '#30a46c', '#e5484d', '#f76b15', '#8e4ec6', '#12a594', '#d6409f', '#3e63dd'];
 const avatar = (uid) => { const n = nomTrab(uid) || '?', p = n.replace(/,/g, ' ').split(/\s+/).filter(Boolean);
@@ -2759,6 +2772,77 @@ const avatar = (uid) => { const n = nomTrab(uid) || '?', p = n.replace(/,/g, ' '
   return `<div class="av" style="background:${COLOR_AV[h % COLOR_AV.length]}">${esc(ini.toUpperCase())}</div>`; };
 const fechaBuzon = (iso) => { const d = new Date(iso), hoy = new Date();
   return d.toDateString() === hoy.toDateString() ? fmtHora(iso) : d.getFullYear() === hoy.getFullYear() ? d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : fmtFechaCorta(iso); };
+
+// ---------- Vacaciones: solicitudes de los trabajadores ----------
+const fDia = (d) => new Date(d + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+const rangoVac = (v) => (v.desde === v.hasta ? fDia(v.desde) : `${fDia(v.desde)} – ${fDia(v.hasta)}`) + (v.desde.slice(0, 4) !== String(new Date().getFullYear()) ? ' ' + v.desde.slice(0, 4) : '');
+const CHIP_VAC = { pendiente: ['ambar', 'Por confirmar'], aprobada: ['verde', 'Aprobada'], rechazada: ['rojo', 'Rechazada'], anulada: ['', 'Anulada por el trabajador'] };
+async function verVacaciones() {
+  const main = buzon('vacaciones');
+  const f = A.filtVac ||= { estado: 'pendiente', usuario: '' };
+  main.innerHTML = `
+    <div class="bz-cab"><h2>Vacaciones</h2>
+      <div class="bz-seg" id="fv-seg">${[['pendiente', 'Por confirmar'], ['aprobada', 'Aprobadas'], ['todas', 'Todas']].map(([v, t]) => `<button type="button" data-v="${v}" class="${v === f.estado ? 'activo' : ''}">${t}</button>`).join('')}</div>
+      <span class="crecer"></span>
+      <label class="filtros" style="margin:0;padding:0;background:none;border:0;box-shadow:none">Trabajador<select id="fv-usu">${optTrabTodos(f.usuario)}</select></label>
+    </div><div id="fv-res">${cargando()}</div>`;
+  $('#fv-seg').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { f.estado = b.dataset.v; verVacaciones(); } };
+  $('#fv-usu').onchange = () => { f.usuario = $('#fv-usu').value; verVacaciones(); };
+  let q = sb.from('vacaciones').select('*').order(f.estado === 'pendiente' ? 'creado' : 'desde', { ascending: f.estado === 'pendiente' });
+  if (f.estado !== 'todas') q = q.eq('estado', f.estado);
+  if (f.usuario) q = q.eq('usuario_id', f.usuario);
+  const { data, error } = await q.limit(500);
+  if (error) { $('#fv-res').innerHTML = `<div class="aviso rojo">${/vacaciones/.test(error.message || '') ? 'Falta ejecutar la actualización de la base de datos del 04-12-2026 (vacaciones).' : esc(msgError(error))}</div>`; return; }
+  // otras vacaciones aprobadas o pendientes que coinciden en fechas (para ver quién falta esos días)
+  const { data: activas } = await sb.from('vacaciones').select('id,usuario_id,desde,hasta,estado').in('estado', ['pendiente', 'aprobada']);
+  const coinciden = (v) => (activas || []).filter((o) => o.id !== v.id && o.usuario_id !== v.usuario_id && o.desde <= v.hasta && o.hasta >= v.desde);
+  const det = (v) => { const co = coinciden(v); return `<div class="bz-det" data-det="${v.id}">
+      <div class="peq suave">${esc(nomTrab(v.usuario_id))}${nifTrab(v.usuario_id) ? ' · ' + esc(nifTrab(v.usuario_id)) : ''} · ${esc(nomEmpCorto(v.empresa_id))} · solicitado el ${fmtFechaHora(v.creado)}</div>
+      <div style="margin:.5rem 0;font-size:1.05rem"><b>${fmtFecha(v.desde + 'T12:00')}</b> al <b>${fmtFecha(v.hasta + 'T12:00')}</b> · ${v.dias_laborables} días laborables <span class="suave">(${v.dias} naturales)</span></div>
+      ${v.comentario ? `<div style="margin-bottom:.5rem">«${esc(v.comentario)}»</div>` : ''}
+      ${co.length ? `<div class="aviso peq" style="margin:.3rem 0 .6rem">Coincide con: ${co.map((o) => `<b>${esc(nomTrab(o.usuario_id))}</b> (${fmtFecha(o.desde + 'T12:00').slice(0, 5)}–${fmtFecha(o.hasta + 'T12:00').slice(0, 5)}${o.estado === 'pendiente' ? ', por confirmar' : ''})`).join(' · ')}</div>` : ''}
+      ${v.revisado_en ? `<div class="peq" style="margin-bottom:.6rem"><span class="chip ${CHIP_VAC[v.estado][0]}">${CHIP_VAC[v.estado][1]}</span> el ${fmtFechaHora(v.revisado_en)}${v.revisado_por ? ' · ' + esc(nomTrab(v.revisado_por)) : ''}${v.respuesta ? `<div style="margin-top:.3rem">Respuesta: ${esc(v.respuesta)}</div>` : ''}</div>` : ''}
+      <div class="fila" style="gap:.4rem">
+        ${v.estado === 'anulada' ? '' : `${v.estado !== 'aprobada' ? `<button class="btn mini" data-vac-ok="${v.id}">✓ Aprobar</button>` : ''}
+        ${v.estado !== 'rechazada' ? `<button class="btn mini peligro" data-vac-no="${v.id}">✗ ${v.estado === 'aprobada' ? 'Anular aprobación' : 'Rechazar'}</button>` : ''}`}
+        <span class="crecer"></span><button class="btn mini borde" data-vac-borrar="${v.id}" title="Borrar la solicitud">${ic('papelera')}</button></div></div>`; };
+  $('#fv-res').innerHTML = data.length ? `<div class="bz-lista">${data.map((v) => `<div class="bz-msg ${v.estado === 'pendiente' ? 'nuevo' : ''}" data-msg="${v.id}">
+      <span>${v.estado === 'pendiente' ? '<span class="pto"></span>' : ''}</span>${avatar(v.usuario_id)}
+      <div style="min-width:0"><div class="de"><b>${esc(nomTrab(v.usuario_id))}</b><span class="peq suave">${esc(nifTrab(v.usuario_id) || '')}</span></div>
+        <div class="asu">🏖 ${rangoVac(v)} · ${v.dias_laborables} días lab.${v.comentario ? ' — ' + esc(v.comentario) : ''}</div></div>
+      <div class="fe"><span class="chip ${CHIP_VAC[v.estado][0]}">${CHIP_VAC[v.estado][1]}</span><div style="margin-top:.2rem">${fechaBuzon(v.creado)}</div></div></div>`).join('')}</div>`
+    : `<div class="vacio">${f.estado === 'pendiente' ? 'No hay solicitudes de vacaciones por confirmar. 🏖' : 'No hay solicitudes.'}</div>`;
+  const porId = (id) => data.find((x) => x.id === id);
+  $('#fv-res').onclick = async (e) => {
+    const m = e.target.closest('[data-msg]');
+    if (m) {
+      const ya = m.nextElementSibling?.matches('[data-det]');
+      $$('#fv-res [data-det]').forEach((x) => x.remove()); $$('#fv-res .bz-msg.abierto').forEach((x) => x.classList.remove('abierto'));
+      if (!ya) { m.classList.add('abierto'); m.insertAdjacentHTML('afterend', det(porId(m.dataset.msg))); }
+      return;
+    }
+    const ok = e.target.closest('[data-vac-ok]'), no = e.target.closest('[data-vac-no]'), bo = e.target.closest('[data-vac-borrar]');
+    try {
+      if (ok) {
+        const resp = prompt('Mensaje para el trabajador (opcional):', '¡Disfruta de las vacaciones!');
+        if (resp === null) return;
+        const { error } = await sb.from('vacaciones').update({ estado: 'aprobada', respuesta: resp.trim() || null }).eq('id', ok.dataset.vacOk);
+        if (error) throw error; toast('Vacaciones aprobadas: el trabajador lo verá en su app'); verVacaciones();
+      }
+      if (no) {
+        const resp = prompt('Motivo (lo verá el trabajador):', '');
+        if (resp === null) return;
+        if (!resp.trim()) return toast('Indica el motivo', 'error');
+        const { error } = await sb.from('vacaciones').update({ estado: 'rechazada', respuesta: resp.trim() }).eq('id', no.dataset.vacNo);
+        if (error) throw error; toast('Solicitud rechazada'); verVacaciones();
+      }
+      if (bo && confirm('¿Borrar esta solicitud de vacaciones?')) {
+        const { error } = await sb.from('vacaciones').delete().eq('id', bo.dataset.vacBorrar);
+        if (error) throw error; toast('Solicitud borrada'); verVacaciones();
+      }
+    } catch (x) { toast(msgError(x), 'error'); }
+  };
+}
 
 async function verRecibidos() {
   const main = buzon('recibidos');
@@ -5154,6 +5238,7 @@ async function entrarEmpresa(id) {
   await comprobarConsentimiento();
   await comprobarDocsFirma();
   setTimeout(() => pintarArchivosOficina(true), 2500); // aviso de archivos nuevos de la oficina
+  setTimeout(() => pintarVacaciones(true), 6500);       // y de respuestas a vacaciones
   siguienteAviso();
 }
 
@@ -6064,13 +6149,85 @@ function bzPestana(t) {
   S.bzTab = t;
   $$('#tbz-seg [data-bz]').forEach((b) => b.classList.toggle('activo', b.dataset.bz === t));
   $('#tbz-recibidos').classList.toggle('oculto', t !== 'recibidos'); $('#tbz-enviados').classList.toggle('oculto', t !== 'enviados');
+  if (t === 'enviados' && S.vista === 'buzon') pintarVacaciones();
 }
 function verBuzon() {
   bzPestana(S.bzTab || 'recibidos');
-  pintarArchivosOficina(); pintarEnvios();
+  pintarArchivosOficina(); pintarEnvios(); pintarVacaciones();
 }
+// ---------- Vacaciones ----------
+const CHIP_VAC = { pendiente: ['ambar', 'Pendiente'], aprobada: ['verde', 'Aprobada ✓'], rechazada: ['rojo', 'Rechazada'], anulada: ['', 'Anulada'] };
+const diaVac = (d) => new Date(d + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+function contarDiasVac(desde, hasta) {
+  const a = new Date(desde + 'T12:00'), b = new Date(hasta + 'T12:00'); if (isNaN(a) || isNaN(b) || b < a) return null;
+  let nat = 0, lab = 0; for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) { nat++; if (d.getDay() % 6) lab++; }
+  return { nat, lab };
+}
+async function pintarVacaciones(avisar) {
+  const c = $('#mis-vacaciones'); if (!c || !S.user) return;
+  const { data, error } = await sb.from('vacaciones').select('*').eq('usuario_id', S.user.id).neq('estado', 'anulada').order('desde', { ascending: false }).limit(30);
+  if (error) { c.innerHTML = ''; return; }
+  S.vacaciones = data;
+  // respuestas nuevas de la oficina
+  const clave = 'vac_vistas_' + S.user.id; let vistas = [];
+  try { vistas = JSON.parse(localStorage.getItem(clave) || '[]'); } catch { /* */ }
+  const nuevas = data.filter((v) => v.revisado_en && !vistas.includes(v.id + v.estado));
+  if (avisar && nuevas.length) {
+    const v = nuevas[0];
+    notificar(`🏖 Tus vacaciones del ${fmtFecha(v.desde + 'T12:00')} al ${fmtFecha(v.hasta + 'T12:00')} han sido <b>${v.estado === 'aprobada' ? 'aprobadas' : 'rechazadas'}</b>${nuevas.length > 1 ? ` (y ${nuevas.length - 1} más)` : ''}. Míralo en el Buzón.`);
+  }
+  if (!avisar && S.vista === 'buzon' && S.bzTab === 'enviados' && nuevas.length) { // ya las ha visto
+    try { localStorage.setItem(clave, JSON.stringify([...vistas, ...nuevas.map((v) => v.id + v.estado)].slice(-200))); } catch { /* */ }
+  }
+  if (!data.length) { c.innerHTML = ''; return; }
+  c.innerHTML = `<h3 style="margin:.2rem 0 .5rem">Vacaciones</h3><div class="lista" style="margin-bottom:1rem">${data.map((v) => `
+    <div class="item" style="align-items:flex-start">
+      <div class="ico" style="font-size:1.25rem">🏖</div>
+      <div class="txt"><b>${v.desde === v.hasta ? diaVac(v.desde) : `${diaVac(v.desde)} – ${diaVac(v.hasta)}`}</b>
+        <span class="suave peq">${v.dias_laborables} días laborables (${v.dias} naturales) · pedidas el ${fmtFechaCorta(v.creado)}</span>
+        ${v.comentario ? `<span class="peq suave">«${esc(v.comentario)}»</span>` : ''}
+        ${v.respuesta ? `<span class="peq" style="color:${v.estado === 'rechazada' ? 'var(--rojo)' : 'var(--verde-osc)'}">Oficina: ${esc(v.respuesta)}</span>` : ''}
+        ${v.estado === 'pendiente' ? `<button type="button" class="enlace peq" style="color:var(--rojo);align-self:flex-start;padding:0;margin-top:.2rem" data-vac-anular="${v.id}">Anular solicitud</button>` : ''}</div>
+      <span class="chip ${CHIP_VAC[v.estado][0]}">${CHIP_VAC[v.estado][1]}</span></div>`).join('')}</div>`;
+}
+$('#mis-vacaciones').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-vac-anular]'); if (!b) return;
+  if (!confirm('¿Anular esta solicitud de vacaciones?')) return;
+  const { error } = await sb.rpc('anular_vacaciones_mia', { p_id: b.dataset.vacAnular });
+  if (error) return toast(msgError(error), 'error');
+  toast('Solicitud anulada'); pintarVacaciones();
+});
+$('#tbz-vac').addEventListener('click', () => {
+  bzPestana('enviados'); $('#f-envio').classList.add('oculto');
+  const f = $('#f-vac'); f.classList.remove('oculto'); f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!f.desde.value) { const m = new Date(); m.setDate(m.getDate() + 1); f.desde.value = diaLocal(m); }
+  f.desde.min = diaLocal(new Date()); pintarDiasVac();
+});
+$('#vac-cancelar').addEventListener('click', () => $('#f-vac').classList.add('oculto'));
+function pintarDiasVac() {
+  const f = $('#f-vac'); if (f.desde.value && (!f.hasta.value || f.hasta.value < f.desde.value)) f.hasta.value = f.desde.value;
+  f.hasta.min = f.desde.value || '';
+  const n = f.desde.value && f.hasta.value ? contarDiasVac(f.desde.value, f.hasta.value) : null;
+  $('#vac-dias').innerHTML = n ? `<b>${n.lab} día${n.lab === 1 ? '' : 's'} laborable${n.lab === 1 ? '' : 's'}</b> <span class="suave">(${n.nat} naturales, de lunes a viernes)</span>` : '';
+}
+$('#f-vac').addEventListener('input', pintarDiasVac);
+$('#f-vac').addEventListener('change', pintarDiasVac);
+$('#f-vac').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, b = $('#vac-enviar');
+  if (!f.desde.value || !f.hasta.value) return toast('Elige las fechas', 'error');
+  if (f.hasta.value < f.desde.value) return toast('La fecha final es anterior a la inicial', 'error');
+  if (contarDiasVac(f.desde.value, f.hasta.value).nat > 60) return toast('Como máximo 60 días por solicitud', 'error');
+  if ((S.vacaciones || []).some((v) => ['pendiente', 'aprobada'].includes(v.estado) && v.desde <= f.hasta.value && v.hasta >= f.desde.value)) return toast('Ya tienes vacaciones pedidas en esas fechas', 'error', 5000);
+  b.disabled = true;
+  const { error } = await sb.from('vacaciones').insert({ empresa_id: S.empresaId, desde: f.desde.value, hasta: f.hasta.value, comentario: f.comentario.value.trim() || null });
+  b.disabled = false;
+  if (error) return toast(msgError(error), 'error', 6000);
+  toast('Solicitud enviada. Te llegará la respuesta al Buzón.', 'ok', 5000);
+  f.reset(); f.classList.add('oculto'); $('#vac-dias').innerHTML = ''; pintarVacaciones();
+});
 $('#tbz-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-bz]'); if (b) bzPestana(b.dataset.bz); });
-$('#tbz-nuevo').addEventListener('click', () => { bzPestana('enviados'); $('#f-envio').classList.remove('oculto'); $('#f-envio').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('#tbz-nuevo').addEventListener('click', () => { bzPestana('enviados'); $('#f-vac').classList.add('oculto'); $('#f-envio').classList.remove('oculto'); $('#f-envio').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('#tbz-cancelar').addEventListener('click', () => { $('#f-envio').classList.add('oculto'); });
 
 // Archivos que envía la oficina (sin firma): Buzón › Recibidos
@@ -6458,7 +6615,7 @@ async function pintarEnvios() {
   const c = $('#mis-envios');
   const { data, error } = await sb.from('envios').select('id,tipo,descripcion,ruta,nombre_archivo,enviado,revisado,nota_admin,empresas(nombre)')
     .order('enviado', { ascending: false }).limit(30);
-  if (error || !data?.length) { c.innerHTML = '<div class="vacio">Aún no has enviado nada a la oficina.<br><span class="peq">Pulsa «+ Enviar documento» para mandar un parte de baja, el DNI, un justificante…</span></div>'; return; }
+  if (error || !data?.length) { c.innerHTML = '<div class="vacio">Aún no has enviado documentos a la oficina.<br><span class="peq">Pulsa «+ Documento» para mandar un parte de baja, el DNI, un justificante…</span></div>'; return; }
   c.innerHTML = `<div class="lista">${data.map((d) => `
     <div class="item" role="button" data-envio="${esc(d.ruta)}" data-nombre="${esc(d.nombre_archivo || 'documento')}" style="cursor:pointer">
       <div class="ico"><svg width="22" height="22"><use href="#i-doc"/></svg></div>
