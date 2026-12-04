@@ -585,10 +585,10 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   .hoy-item{padding:.28rem 0;font-size:.85rem}
   .hoy-item .btn.mini{min-height:26px!important;padding:.1rem .65rem!important;font-size:.74rem!important}
 
-  /* ---- Fondo: campo de almendros en flor · pestañas y paneles de cristal ---- */
-  #adm{position:relative;min-height:100vh;background:#dfe7ea}
+  /* ---- Fondo gris claro · pestañas y paneles de cristal ---- */
+  #adm{position:relative;min-height:100vh;background:#e8e9ec}
   #adm::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
-    background:url('icons/fondo-admin.webp') center 55%/cover no-repeat}
+    background:radial-gradient(60% 50% at 15% 10%,rgba(255,255,255,.75),transparent 70%),radial-gradient(55% 45% at 90% 85%,rgba(200,203,210,.55),transparent 70%),linear-gradient(160deg,#eef0f2 0%,#e3e5e9 55%,#dcdee3 100%)}
   #adm>*{position:relative;z-index:1}
   #adm>.adm-cab{position:sticky;z-index:40}
   .adm-cab{background:rgba(255,255,255,.6);-webkit-backdrop-filter:saturate(170%) blur(22px);backdrop-filter:saturate(170%) blur(22px);
@@ -1734,6 +1734,12 @@ async function generarModelo145(d, emp = {}, firmaPng = null) {
 //  ENTREGA DE EPIs (art. 17.2 Ley 31/1995 y RD 773/1997)
 //  d = { epis: [...], fecha: 'AAAA-MM-DD' } · t = { nombre, dni } · emp = { nombre, cif, logo }
 // =====================================================================
+// texto de obligaciones por defecto (editable en Buzón › Plantillas › Entrega de EPIs)
+const EPIS_OBLIG = `1. Utilizar y cuidar correctamente los equipos de protección individual.
+2. Colocar el equipo de protección individual después de su utilización en el lugar indicado para ello.
+3. Informar de inmediato a su superior jerárquico directo de cualquier defecto, anomalía o daño apreciado en el equipo de protección individual utilizado que, a su juicio, pueda entrañar una pérdida de su eficacia protectora.
+
+Del mismo modo informamos a dicho trabajador que el incumplimiento de dicha obligación constituye incumplimiento del contrato de trabajo, a los efectos del artículo 58 del Estatuto de los Trabajadores, y podrá dar lugar a la imposición de las sanciones que procedan.`;
 const EPIS_DEF = ['CALZADO DE PROTECCIÓN', 'GUANTES DE PROTECCIÓN', 'GAFAS DE SEGURIDAD', 'PROTECCIÓN AUDITIVA', 'MASCARILLA ANTIPOLVO', 'CHALECO REFLECTANTE', 'CASCO DE SEGURIDAD'];
 const LOGO_SINAC = 'data:image/jpeg;base64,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'; // logotipo del servicio de prevención (cabecera del documento)
 async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
@@ -1770,11 +1776,8 @@ async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
     ['de conformidad con lo dispuesto en el artículo 17.2 de la Ley 31/95, de 8 de noviembre, de Prevención de Riesgos Laborales, y de los artículos 3 y 10 del R.D. 773/1997, de 30 de mayo, sobre disposiciones mínimas de seguridad y salud relativas a la utilización por los trabajadores de equipos de protección individual,', false],
     ['DECLARA HABER RECIBIDO', true], ['los equipos de protección individual que se relacionan a continuación (acompañados del folleto informativo del fabricante), para la ejecución de los trabajos y tareas inherentes a su puesto, debiendo en particular:', false]]);
   y -= 8;
-  ['1. Utilizar y cuidar correctamente los equipos de protección individual.', '2. Colocar el equipo de protección individual después de su utilización en el lugar indicado para ello.',
-    '3. Informar de inmediato a su superior jerárquico directo de cualquier defecto, anomalía o daño apreciado en el equipo de protección individual utilizado que, a su juicio, pueda entrañar una pérdida de su eficacia protectora.']
-    .forEach((x) => parrafo([[x, false]]));
-  y -= 8;
-  parrafo([['Del mismo modo informamos a dicho trabajador que el incumplimiento de dicha obligación constituye incumplimiento del contrato de trabajo, a los efectos del artículo 58 del Estatuto de los Trabajadores, y podrá dar lugar a la imposición de las sanciones que procedan.', false]]);
+  String(d.obligaciones || EPIS_OBLIG).split(/\n\s*\n|\n(?=\d+\.\s)/).map((x) => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean)
+    .forEach((x, k, a) => { if (k && !/^\d+\./.test(x) && /^\d+\./.test(a[k - 1])) y -= 8; parrafo([[x, false]]); });
   y -= 14;
   pg.drawText('RELACIÓN DE EQUIPOS SUMINISTRADOS', { x: M, y, size: 11.5, font: fb }); y -= 16;
   (d.epis || []).forEach((e) => { pg.drawText(lim('- ' + e).slice(0, 90), { x: M, y, size: 11.5, font: fn }); y -= 15; });
@@ -1805,9 +1808,9 @@ async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
   return out;
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, incrustarImagen, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_DEF, generarEntregaEpis };
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, incrustarImagen, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_OBLIG, EPIS_DEF, generarEntregaEpis };
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, generarEntregaEpis, EPIS_DEF, incrustarImagen, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, generarEntregaEpis, EPIS_DEF, EPIS_OBLIG, incrustarImagen, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · panel de administración
 // =====================================================================
@@ -2929,11 +2932,9 @@ function buzon(sub) {
         <button type="button" class="bz-car" data-bz="vacaciones">${ic('calendario')} Vacaciones <span class="n oculto" id="bz-n-vac" title="Solicitudes por confirmar"></span></button>
         <div class="bz-sep"></div>
         <button type="button" class="bz-car" id="bz-plantillas">${ic('doc')} Plantillas</button>
-        <button type="button" class="bz-car" id="bz-rgpd">${ic('escudo')} Protección de datos</button>
       </aside><div class="bz-main" id="bz-main"></div></div>`;
     $('#bz-nuevo').onclick = () => nuevoDocFirma();
     $('#bz-plantillas').onclick = () => verPlantillasDoc();
-    $('#bz-rgpd').onclick = () => editarProteccionDatos();
     $$('.bz-car[data-bz]').forEach((b) => { b.onclick = () => { $('#bz-main').innerHTML = cargando(); subDef('docs', b.dataset.bz)[4]().catch((x) => { $('#bz-main').innerHTML = err(x); }); }; });
   }
   $$('.bz-car[data-bz]').forEach((b) => b.classList.toggle('activo', b.dataset.bz === sub));
@@ -4697,35 +4698,61 @@ function pintarDocFirma() {
 }
 
 // Nuevo documento: un PDF para uno o varios trabajadores (una firma por trabajador)
-// Nuevo documento: de una plantilla guardada o subiendo un PDF; para uno o varios trabajadores.
+// =====================================================================
+//  PLANTILLAS DE ENVÍO: todo lo que se manda a firmar sale de una plantilla.
+//  Fijas: Modelo 145, Entrega de EPIs y Protección de datos (editables, no se borran).
+//  Propias: un PDF subido una vez (baja voluntaria, normas…), editables y borrables.
+// =====================================================================
+const PL_FIJAS = {
+  modelo145: { titulo: 'Modelo 145 · Comunicación de datos al pagador', datos: {} },
+  epis: { titulo: 'Entrega de EPIs', datos: { equipos: EPIS_DEF, obligaciones: EPIS_OBLIG } },
+};
+async function cargarPlantillas() {
+  const [rp, rt] = await Promise.all([sb.from('documentos_plantillas').select('*').order('titulo'),
+    sb.from('consentimiento_textos').select('version,titulo').order('version', { ascending: false }).limit(1)]);
+  if (rp.error) throw rp.error;
+  const filas = rp.data || [];
+  const fija = (tipo) => { const f = filas.find((x) => x.tipo === tipo); const d = PL_FIJAS[tipo];
+    return { tipo, id: f?.id || null, titulo: f?.titulo || d.titulo, datos: { ...d.datos, ...(f?.datos || {}) }, actualizado: f?.actualizado }; };
+  return { m145: fija('modelo145'), epis: fija('epis'), rgpd: { titulo: rt.data?.[0]?.titulo || 'Protección de datos', version: rt.data?.[0]?.version },
+    pdfs: filas.filter((x) => !x.tipo || x.tipo === 'pdf') };
+}
+const empActual = () => A.empresas.find((e) => e.id === A.empresaId) || A.empresas[0] || {};
+async function verPdfGenerado(gen) { // abre en otra pestaña un PDF generado al momento
+  const w = window.open('', '_blank');
+  try { const bytes = await gen(); const u = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); if (w) w.location = u; else location.href = u; }
+  catch (x) { if (w) w.close(); toast(msgError(x), 'error'); }
+}
+
+// Nuevo envío: se elige una plantilla (o un archivo sin firma) y los trabajadores.
 // El trabajador lo verá para firmar al abrir la app (y se le puede mandar también el enlace por WhatsApp).
 async function nuevoDocFirma(opc = {}) {
   const trabs = trabajadoresTodos();
   if (!trabs.length) return toast('No hay trabajadores', 'error');
-  const { data: plantillas } = await sb.from('documentos_plantillas').select('*').order('titulo');
-  const pls = plantillas || [];
+  let P; try { P = await cargarPlantillas(); } catch (x) { return toast(msgError(x), 'error'); }
   if (opc.usuario) opc.usuarios = [opc.usuario];
+  const chip = (v, txt, extra = '') => `<label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="${v}" style="width:auto;min-height:0;margin:0 .3rem 0 0">${extra}${esc(txt)}</label>`;
   modal(`${cabModal('Nuevo envío')}<form id="f-docf">
-    <div class="campo"><span class="suave peq" style="font-weight:700">¿Qué envías?</span>
+    <div class="campo"><div class="fila" style="justify-content:space-between;align-items:center"><span class="suave peq" style="font-weight:700">Plantilla</span>
+        <button type="button" class="enlace peq" id="df-gest">${ic('doc')} Gestionar plantillas</button></div>
       <div class="seg-docf" style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0 .6rem">
-        <label class="chip ${pls.length ? 'azul' : ''}" style="cursor:pointer"><input type="radio" name="origen" value="plantilla" ${pls.length ? 'checked' : 'disabled'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Una plantilla guardada (${pls.length})</label>
-        <label class="chip ${pls.length ? '' : 'azul'}" style="cursor:pointer"><input type="radio" name="origen" value="pdf" ${pls.length ? '' : 'checked'} style="width:auto;min-height:0;margin:0 .3rem 0 0"> Subir un PDF</label>
-        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="m145" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Modelo 145 (IRPF)</label>
-        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="epis" style="width:auto;min-height:0;margin:0 .3rem 0 0"> Entrega de EPIs</label>
-        <label class="chip" style="cursor:pointer"><input type="radio" name="origen" value="archivo" style="width:auto;min-height:0;margin:0 .3rem 0 0"> ${ic('sobre')} Archivo sin firma</label></div>
+        ${chip('m145', P.m145.titulo.replace(/ · .*/, ''))}${chip('epis', P.epis.titulo)}${chip('rgpd', 'Protección de datos')}
+        ${P.pdfs.map((x) => chip('pl:' + x.id, x.titulo)).join('')}
+        <span style="flex-basis:100%;height:0"></span>${chip('archivo', 'Archivo sin firma', ic('sobre') + ' ')}</div>
       <div id="df-o-epis" hidden>
         <p class="peq suave" style="margin:.2rem 0 .4rem">Marca los equipos que se entregan. El documento se genera con el nombre y el DNI de cada trabajador y lo firma en la app.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:.35rem">${EPIS_DEF.map((e) => `<label class="chipsel"><input type="checkbox" name="epi" value="${esc(e)}" checked>${esc(e.charAt(0) + e.slice(1).toLowerCase())}</label>`).join('')}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:.35rem">${(P.epis.datos.equipos || []).map((e) => `<label class="chipsel"><input type="checkbox" name="epi" value="${esc(e)}" checked>${esc(e.charAt(0) + e.slice(1).toLowerCase())}</label>`).join('')}</div>
         <div class="grid2" style="margin-top:.5rem"><label class="campo"><span>Otros equipos (separados por comas)</span><input id="df-epis-otros" placeholder="Ej.: Ropa de agua, arnés"></label>
           <label class="campo"><span>Fecha de entrega</span><input type="date" id="df-epis-fecha" value="${hoyISO()}"></label></div></div>
       <div id="df-o-m145" hidden><p class="peq suave" style="margin:.2rem 0 0">El trabajador <b>rellena en la app</b> sus datos para la retención de IRPF (situación familiar, hijos, discapacidad…) y lo firma. Se guarda el PDF del modelo 145 firmado.</p></div>
-      <div id="df-o-plantilla" ${pls.length ? '' : 'hidden'}><select id="df-plantilla" name="plantilla_id"><option value="">Elige la plantilla…</option>${pls.map((x) => `<option value="${x.id}">${esc(x.titulo)}</option>`).join('')}</select></div>
-      <div id="df-o-pdf" ${pls.length ? 'hidden' : ''}>
-        <div class="fila" style="gap:.6rem;align-items:center"><button type="button" class="btn mini borde" id="df-pdf-btn">${ic('subir')} Elegir PDF</button><span class="peq suave" id="df-pdf-nom">Ningún archivo</span></div>
-        <input type="file" id="df-pdf" accept="application/pdf,.pdf" style="display:none">
-        <label class="peq" style="display:flex;align-items:center;gap:.5rem;margin:.55rem 0 0;cursor:pointer"><input type="checkbox" id="df-guardar-pl" checked style="width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:var(--acento)"> Guardarlo como plantilla para las próximas veces</label>
-      </div></div>
-    <label class="campo"><span>Título</span><input name="titulo" required minlength="2" maxlength="150" placeholder="Ej.: Entrega de EPIs"></label>
+      <div id="df-o-pl" hidden><p class="peq suave" style="margin:.2rem 0 0">Se envía el PDF de la plantilla tal cual. <button type="button" class="enlace peq" id="df-pl-ver">${ic('ojo')} Ver el PDF</button></p></div>
+      <div id="df-o-rgpd" hidden></div>
+      <div id="df-o-pdf" hidden>
+        <div class="fila" style="gap:.6rem;align-items:center"><button type="button" class="btn mini borde" id="df-pdf-btn">${ic('subir')} Elegir archivo</button><span class="peq suave" id="df-pdf-nom">Ningún archivo</span></div>
+        <input type="file" id="df-pdf" style="display:none"></div>
+      <p class="peq suave" id="df-elige" style="margin:.2rem 0 0">Elige qué plantilla envías. Para mandar otro documento a firmar, créalo antes en <b>Gestionar plantillas</b>.</p></div>
+    <div id="df-resto">
+    <label class="campo"><span>Título</span><input name="titulo" required minlength="2" maxlength="150"></label>
     <div class="campo"><div class="fila" style="justify-content:space-between;align-items:center"><span class="suave peq" style="font-weight:700">Trabajadores (<span id="df-n">0</span>)</span>
       <span class="peq"><button type="button" class="enlace peq" id="df-todos">Todos</button> · <button type="button" class="enlace peq" id="df-ninguno">Ninguno</button></span></div>
       <input id="df-filtro" placeholder="Buscar trabajador, NIF, grupo o empresa…" style="margin:.35rem 0">
@@ -4734,28 +4761,44 @@ async function nuevoDocFirma(opc = {}) {
           <input type="checkbox" value="${p.id}" ${(opc.usuarios || []).includes(p.id) ? 'checked' : ''} style="width:17px;height:17px;min-height:0;margin:0;flex:none;accent-color:var(--acento)">
           <span>${esc(p.nombre)} <span class="suave">· ${esc(p.dni || '')} · ${esc(empresasDe(p.id).map(nomEmpCorto).join(' / '))}${grupoVisible(p) ? ' · ' + esc(grupoVisible(p)) : ''}</span></span></label>`).join('')}
       </div></div>
-    <p class="peq suave" id="df-ayuda">Cada trabajador lo verá para firmar <b>al abrir la app</b> (como la protección de datos). Si quieres, también puedes mandarle el enlace por WhatsApp desde la lista.</p>
-    <button class="btn bloque" id="df-guardar">Enviar a firmar</button></form>`);
+    <p class="peq suave" id="df-ayuda"></p>
+    <button class="btn bloque" id="df-guardar" disabled>Enviar a firmar</button></div></form>`);
   const f0 = $('#f-docf');
-  if (opc.origen) { const rb = f0.querySelector(`[name=origen][value=${opc.origen}]`); if (rb) { rb.checked = true; setTimeout(() => rb.onchange?.(), 0); } }
+  const val = () => f0.querySelector('[name=origen]:checked')?.value || '';
+  const plSel = () => { const v = val(); return v.startsWith('pl:') ? P.pdfs.find((x) => x.id === v.slice(3)) : null; };
   const sel = () => [...$$('#df-lista input:checked')].map((i) => i.value);
   const cuenta = () => { $('#df-n').textContent = sel().length; };
   cuenta();
   $('#df-lista').onchange = cuenta;
-  f0.querySelectorAll('[name=origen]').forEach((rb) => { rb.onchange = () => {
-    const pl = f0.origen.value === 'plantilla', m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis', arch = f0.origen.value === 'archivo';
-    $('#df-o-plantilla').hidden = !pl; $('#df-o-pdf').hidden = pl || m145 || epis; $('#df-o-m145').hidden = !m145; $('#df-o-epis').hidden = !epis;
-    $('#df-pdf').accept = arch ? '' : 'application/pdf,.pdf'; $('#df-pdf-btn').innerHTML = ic('subir') + (arch ? ' Elegir archivo' : ' Elegir PDF');
-    $('#df-guardar-pl').closest('label').hidden = arch;
+  $('#df-gest').onclick = () => verPlantillasDoc();
+  const cambiar = () => {
+    const v = val(), pl = plSel(), arch = v === 'archivo', rgpd = v === 'rgpd';
+    $('#df-elige').hidden = !!v;
+    $('#df-o-m145').hidden = v !== 'm145'; $('#df-o-epis').hidden = v !== 'epis'; $('#df-o-pl').hidden = !pl; $('#df-o-pdf').hidden = !arch; $('#df-o-rgpd').hidden = !rgpd;
+    $('#df-resto').hidden = rgpd;
+    $('#df-guardar').disabled = !v;
     $('#df-guardar').textContent = arch ? 'Enviar archivo' : 'Enviar a firmar';
-    $('#df-ayuda').innerHTML = arch ? 'Le llegará a su app, en <b>Mis documentos</b>, y verás aquí cuándo lo abre. No tiene que firmarlo.' : 'Cada trabajador lo verá para firmar <b>al abrir la app</b> (como la protección de datos). Si quieres, también puedes mandarle el enlace por WhatsApp desde la lista.';
-    f0.titulo.placeholder = arch ? 'Ej.: Calendario laboral 2027' : 'Ej.: Entrega de EPIs';
-    if (m145) f0.titulo.value = 'Modelo 145 · Comunicación de datos al pagador';
-    else if (epis) f0.titulo.value = 'Entrega de EPIs';
-    else if (/^(Modelo 145|Entrega de EPIs$)/.test(f0.titulo.value)) f0.titulo.value = '';
+    $('#df-ayuda').innerHTML = arch ? 'Le llegará a su app, en <b>Buzón</b>, y verás aquí cuándo lo abre. No tiene que firmarlo.' : 'Cada trabajador lo verá para firmar <b>al abrir la app</b>. Si quieres, también puedes mandarle el enlace por WhatsApp desde la lista.';
+    f0.titulo.placeholder = arch ? 'Ej.: Calendario laboral 2027' : '';
+    f0.titulo.value = v === 'm145' ? P.m145.titulo : v === 'epis' ? P.epis.titulo : pl ? pl.titulo : arch ? ($('#df-pdf').files[0] ? f0.titulo.value : '') : '';
     f0.querySelectorAll('.seg-docf .chip').forEach((c) => c.classList.toggle('azul', c.querySelector('input').checked));
-  }; });
-  $('#df-plantilla').onchange = (e) => { const p = pls.find((x) => x.id === e.target.value); if (p) f0.titulo.value = p.titulo; };
+    if (rgpd) pintarRgpdEnvio();
+  };
+  async function pintarRgpdEnvio() {
+    const caja = $('#df-o-rgpd'); caja.innerHTML = cargando();
+    const { data: firmas } = await sb.from('consentimientos').select('usuario_id,version');
+    const act = trabs.filter((p) => p.activo !== false), pend = act.filter((p) => !(firmas || []).some((f) => f.usuario_id === p.id && f.version === P.rgpd.version));
+    caja.innerHTML = `<p class="peq suave" style="margin:.2rem 0 .5rem">La protección de datos <b>se pide automáticamente</b> a todos los trabajadores al abrir la app, y no pueden usarla hasta firmarla: no hace falta enviarla.
+      Si cambias el texto en la plantilla, todos tendrán que volver a firmar la nueva versión.</p>
+      <div class="aviso ${pend.length ? '' : 'verde'}">${act.length - pend.length} de ${act.length} trabajadores la tienen firmada${P.rgpd.version ? ` (versión ${P.rgpd.version})` : ''}.
+      ${pend.length ? `<details style="margin-top:.3rem"><summary>Pendientes (${pend.length})</summary><div class="peq" style="margin-top:.3rem">${pend.sort((a, b) => alfa(a.nombre, b.nombre)).map((p) => esc(p.nombre)).join(' · ')}</div></details>` : ''}</div>
+      <button type="button" class="btn mini borde" id="df-rgpd-ed" style="margin-top:.6rem">${ic('lapiz')} Editar la plantilla</button>`;
+    $('#df-rgpd-ed').onclick = () => editarProteccionDatos();
+  }
+  f0.querySelectorAll('[name=origen]').forEach((rb) => { rb.onchange = cambiar; });
+  const ini = opc.origen === 'pdf' ? '' : opc.origen;
+  if (ini) { const rb = f0.querySelector(`[name=origen][value="${ini}"]`); if (rb) { rb.checked = true; cambiar(); } }
+  $('#df-pl-ver').onclick = () => { const pl = plSel(); if (pl) abrirArchivo('documentos_firma', pl.ruta); };
   $('#df-filtro').oninput = (e) => { const s = norm(e.target.value); $$('#df-lista label').forEach((l) => { l.style.display = l.dataset.q.includes(s) ? '' : 'none'; }); };
   $('#df-todos').onclick = () => { $$('#df-lista label').forEach((l) => { if (l.style.display !== 'none') l.querySelector('input').checked = true; }); cuenta(); };
   $('#df-ninguno').onclick = () => { $$('#df-lista input').forEach((i) => { i.checked = false; }); cuenta(); };
@@ -4766,56 +4809,58 @@ async function nuevoDocFirma(opc = {}) {
   };
   f0.onsubmit = async (e) => {
     e.preventDefault();
-    const m145 = f0.origen.value === 'm145', epis = f0.origen.value === 'epis', arch = f0.origen.value === 'archivo';
+    const v = val(), m145 = v === 'm145', epis = v === 'epis', arch = v === 'archivo', pl = plSel();
+    if (!v || v === 'rgpd') return toast('Elige la plantilla', 'error');
     const listaEpis = epis ? [...$$('#df-o-epis [name=epi]:checked').map((c) => c.value), ...$('#df-epis-otros').value.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean)] : [];
     if (epis && !listaEpis.length) return toast('Marca al menos un equipo', 'error');
-    const deP = f0.origen.value === 'plantilla', file = $('#df-pdf').files[0], ids = sel(), titulo = f0.titulo.value.trim();
-    const pl = deP ? pls.find((x) => x.id === $('#df-plantilla').value) : null;
-    if (deP && !pl) return toast('Elige la plantilla', 'error');
-    if (!deP && !m145 && !epis) {
-      if (!file) return toast(arch ? 'Elige el archivo' : 'Elige el PDF del documento', 'error');
-      if (!arch && !/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('El documento debe ser un PDF', 'error');
+    const file = $('#df-pdf').files[0], ids = sel(), titulo = f0.titulo.value.trim();
+    if (arch) {
+      if (!file) return toast('Elige el archivo', 'error');
       if (file.size > 25 * 1048576) return toast('El archivo supera 25 MB', 'error');
     }
     if (!ids.length) return toast('Elige al menos un trabajador', 'error');
     const b = $('#df-guardar'); b.disabled = true; b.innerHTML = '<span class="cargando"></span> Enviando…';
     let rutaNueva = null;
     try {
-      let ruta = m145 ? 'modelo145' : epis ? 'epis' : pl?.ruta, nombreArch = m145 || epis ? null : pl?.nombre_archivo;
-      if (!deP && !m145 && !epis) {
-        const guardarPl = !arch && $('#df-guardar-pl').checked;
-        const ext = arch ? ((file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin') : 'pdf';
-        ruta = rutaNueva = `${guardarPl ? 'plantillas' : A.empresaId + (arch ? '/archivos' : '/originales')}/${Date.now()}-${rutaSegura(titulo)}.${ext}`; nombreArch = file.name;
-        const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: arch ? file.type || 'application/octet-stream' : 'application/pdf', upsert: false });
+      let ruta = m145 ? 'modelo145' : epis ? 'epis' : pl?.ruta, nombreArch = pl?.nombre_archivo || null;
+      if (arch) {
+        const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+        ruta = rutaNueva = `${A.empresaId}/archivos/${Date.now()}-${rutaSegura(titulo)}.${ext}`; nombreArch = file.name;
+        const { error: eu } = await sb.storage.from('documentos_firma').upload(ruta, file, { contentType: file.type || 'application/octet-stream', upsert: false });
         if (eu) throw eu;
-        if (guardarPl) { const { error: ep } = await sb.from('documentos_plantillas').insert({ titulo, ruta, nombre_archivo: file.name }); if (ep) throw ep; rutaNueva = null; }
       }
       // cada firma va a nombre de la empresa del trabajador (la seleccionada arriba si trabaja en las dos)
       const empDe = (u) => { const es = empresasDe(u); return es.includes(A.empresaId) ? A.empresaId : es[0] || A.empresaId; };
+      const oblig = P.epis.datos.obligaciones && P.epis.datos.obligaciones !== EPIS_OBLIG ? { obligaciones: P.epis.datos.obligaciones } : {};
       const { error } = await sb.from('documentos_firma').insert(ids.map((u) => ({ empresa_id: empDe(u), usuario_id: u, titulo, ruta, nombre_archivo: nombreArch, tipo: m145 ? 'modelo145' : epis ? 'epis' : arch ? 'archivo' : 'documento', ...(arch ? { estado: 'enviado', enviado: new Date().toISOString() } : {}),
-        ...(epis ? { datos: { epis: listaEpis, fecha: $('#df-epis-fecha').value || hoyISO() } } : {}) })));
+        ...(epis ? { datos: { epis: listaEpis, fecha: $('#df-epis-fecha').value || hoyISO(), ...oblig } } : {}) })));
       if (error) throw error;
       cerrar(); toast(arch ? (ids.length === 1 ? 'Archivo enviado: le llega a su app' : `Archivo enviado a ${ids.length} trabajadores`) : ids.length === 1 ? 'Enviado: lo firmará al abrir la app' : `Enviado a ${ids.length} trabajadores: lo firmarán al abrir la app`, 'ok', 6000);
       A.filtDoc = { estado: '', usuario: '', buscar: '' };
       verDocFirma();
     } catch (x) {
       if (rutaNueva) sb.storage.from('documentos_firma').remove([rutaNueva]);
-      b.disabled = false; b.textContent = 'Enviar a firmar'; toast(msgError(x), 'error', 7000);
+      b.disabled = false; b.textContent = arch ? 'Enviar archivo' : 'Enviar a firmar'; toast(msgError(x), 'error', 7000);
     }
   };
 }
 
-// Plantillas de documentos (EPIs, baja voluntaria…): se suben una vez y se reutilizan
+// Lista de plantillas: las tres fijas y las propias (PDF)
 async function verPlantillasDoc() {
-  const { data, error } = await sb.from('documentos_plantillas').select('*').order('titulo');
-  if (error) return toast(msgError(error), 'error');
-  modal(`${cabModal('Plantillas de documentos')}<div id="pl-cont">
-    <p class="peq suave" style="margin-top:0">Documentos que se repiten (entrega de EPIs, baja voluntaria, normas…). Se suben una vez y luego se envían a firmar eligiéndolos de la lista.</p>
-    ${data.length ? `<table class="t"><tbody>${data.map((x) => `<tr><td><b>${esc(x.titulo)}</b><div class="peq suave">${esc(x.nombre_archivo || '')}</div></td>
-      <td style="text-align:right;white-space:nowrap">${botonIc('ojo', `data-pl-ver="${x.id}"`, 'Ver')}${botonIc('papelera', `data-pl-del="${x.id}"`, 'Eliminar plantilla', true)}</td></tr>`).join('')}</tbody></table>`
-      : '<div class="vacio">Todavía no hay plantillas</div>'}
+  let P; try { P = await cargarPlantillas(); } catch (x) { return toast(msgError(x), 'error'); }
+  const fila = (chipTxt, color, titulo, sub, botones) => `<tr><td>${chipTxt ? `<span class="chip ${color}">${chipTxt}</span> ` : ''}<b>${esc(titulo)}</b><div class="peq suave">${sub}</div></td>
+    <td style="text-align:right;white-space:nowrap">${botones}</td></tr>`;
+  const bEd = (k) => `<button type="button" class="btn mini borde" data-pl-ed="${k}">${ic('lapiz')} Editar</button>`;
+  modal(`${cabModal('Plantillas de envío')}<div id="pl-cont">
+    <p class="peq suave" style="margin-top:0">Todo lo que se envía a firmar a los trabajadores sale de estas plantillas. Para mandar un documento nuevo, añádelo aquí como plantilla.</p>
+    <table class="t"><tbody>
+      ${fila('IRPF', 'morado', P.m145.titulo, 'Formulario oficial de la AEAT: lo rellena y firma el trabajador en la app', botonIc('ojo', 'data-pl-ver="m145"', 'Ver el formulario') + bEd('m145'))}
+      ${fila('EPIs', 'ambar', P.epis.titulo, `${(P.epis.datos.equipos || []).length} equipos en la lista · se genera con el nombre y DNI de cada trabajador`, botonIc('ojo', 'data-pl-ver="epis"', 'Ver un ejemplo') + bEd('epis'))}
+      ${fila('RGPD', 'verde', P.rgpd.titulo, `Se pide a todos al abrir la app${P.rgpd.version ? ' · versión ' + P.rgpd.version : ''}`, bEd('rgpd'))}
+      ${P.pdfs.map((x) => fila('', '', x.titulo, esc(x.nombre_archivo || 'PDF'), botonIc('ojo', `data-pl-ver="${x.id}"`, 'Ver') + bEd(x.id) + botonIc('papelera', `data-pl-del="${x.id}"`, 'Eliminar plantilla', true))).join('')}
+    </tbody></table>
     <form id="f-plant" style="margin-top:1rem;border-top:1px solid var(--borde);padding-top:.9rem">
-      <h3 style="margin-top:0">Añadir plantilla</h3>
+      <h3 style="margin-top:0">Nueva plantilla</h3>
       <label class="campo"><span>Título</span><input name="titulo" required minlength="2" maxlength="150" placeholder="Ej.: Baja voluntaria"></label>
       <div class="fila" style="gap:.6rem;align-items:center;margin-bottom:.8rem"><button type="button" class="btn mini borde" id="pl-pdf-btn">${ic('subir')} Elegir PDF</button><span class="peq suave" id="pl-pdf-nom">Ningún archivo</span></div>
       <input type="file" id="pl-pdf" accept="application/pdf,.pdf" style="display:none">
@@ -4823,10 +4868,16 @@ async function verPlantillasDoc() {
   $('#pl-pdf-btn').onclick = () => $('#pl-pdf').click();
   $('#pl-pdf').onchange = (e) => { const file = e.target.files[0]; $('#pl-pdf-nom').textContent = file ? file.name : 'Ningún archivo'; const t = $('#f-plant').titulo; if (file && !t.value.trim()) t.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 150); };
   $('#pl-cont').onclick = async (e) => {
-    const v = e.target.closest('[data-pl-ver]'), d = e.target.closest('[data-pl-del]');
-    if (v) abrirArchivo('documentos_firma', data.find((x) => x.id === v.dataset.plVer).ruta);
+    const v = e.target.closest('[data-pl-ver]'), d = e.target.closest('[data-pl-del]'), ed = e.target.closest('[data-pl-ed]');
+    if (v) {
+      const k = v.dataset.plVer, emp = empActual();
+      if (k === 'm145') verPdfGenerado(() => generarModelo145({}, emp));
+      else if (k === 'epis') verPdfGenerado(() => generarEntregaEpis({ epis: P.epis.datos.equipos, fecha: hoyISO(), obligaciones: P.epis.datos.obligaciones }, { nombre: 'NOMBRE DEL TRABAJADOR', dni: '00000000X' }, emp));
+      else abrirArchivo('documentos_firma', P.pdfs.find((x) => x.id === k).ruta);
+    }
+    if (ed) { const k = ed.dataset.plEd; if (k === 'rgpd') editarProteccionDatos(); else editarPlantilla(P, k); }
     if (d) {
-      const x = data.find((y) => y.id === d.dataset.plDel);
+      const x = P.pdfs.find((y) => y.id === d.dataset.plDel);
       if (!confirm(`¿Eliminar la plantilla «${x.titulo}»? Los documentos ya enviados con ella no se tocan.`)) return;
       const { error: e1 } = await sb.from('documentos_plantillas').delete().eq('id', x.id);
       if (e1) return toast(msgError(e1), 'error');
@@ -4839,6 +4890,7 @@ async function verPlantillasDoc() {
     e.preventDefault();
     const file = $('#pl-pdf').files[0], titulo = e.target.titulo.value.trim();
     if (!file) return toast('Elige el PDF', 'error');
+    if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('La plantilla debe ser un PDF', 'error');
     if (file.size > 15 * 1048576) return toast('El PDF supera 15 MB', 'error');
     const b = $('#pl-guardar'); b.disabled = true;
     const ruta = `plantillas/${Date.now()}-${rutaSegura(titulo)}.pdf`;
@@ -4847,6 +4899,71 @@ async function verPlantillasDoc() {
     const { error } = await sb.from('documentos_plantillas').insert({ titulo, ruta, nombre_archivo: file.name });
     if (error) { b.disabled = false; sb.storage.from('documentos_firma').remove([ruta]); return toast(msgError(error), 'error'); }
     toast('Plantilla guardada'); verPlantillasDoc();
+  };
+}
+
+// Editar una plantilla: Modelo 145 (título), EPIs (título, equipos y obligaciones) o una propia (título y PDF)
+function editarPlantilla(P, k) {
+  const fija = k === 'm145' ? P.m145 : k === 'epis' ? P.epis : null, pl = fija ? null : P.pdfs.find((x) => x.id === k);
+  if (!fija && !pl) return;
+  const t0 = (fija || pl).titulo;
+  modal(`${cabModal('Editar plantilla')}<form id="f-pled">
+    <button type="button" class="enlace peq" id="ple-volver" style="margin-bottom:.6rem">‹ Plantillas</button>
+    <label class="campo"><span>Título (es el que ve el trabajador)</span><input name="titulo" required minlength="2" maxlength="150" value="${esc(t0)}"></label>
+    ${k === 'm145' ? '<p class="peq suave">El contenido es el formulario oficial de la Agencia Tributaria y no se puede modificar: el trabajador lo rellena en la app.</p>' : ''}
+    ${k === 'epis' ? `<label class="campo"><span>Equipos de la lista (uno por línea)</span><textarea name="equipos" rows="8" style="font-family:inherit">${esc((fija.datos.equipos || []).join('\n'))}</textarea></label>
+      <label class="campo"><span>Obligaciones del trabajador (texto del documento)</span><textarea name="obligaciones" rows="9" style="font-family:inherit">${esc(fija.datos.obligaciones || EPIS_OBLIG)}</textarea></label>
+      <p class="peq suave" style="margin-top:-.3rem">El encabezado con el nombre, el DNI y la normativa, la relación de equipos y las firmas se añaden solos. <button type="button" class="enlace peq" id="ple-orig">Restaurar el texto original</button></p>` : ''}
+    ${pl ? `<div class="campo"><span class="suave peq" style="font-weight:700">PDF</span>
+      <div class="fila" style="gap:.6rem;align-items:center;margin-top:.3rem"><button type="button" class="btn mini borde" id="ple-ver">${ic('ojo')} Ver el actual</button>
+        <button type="button" class="btn mini borde" id="ple-pdf-btn">${ic('subir')} Cambiar PDF</button><span class="peq suave" id="ple-pdf-nom">${esc(pl.nombre_archivo || '')}</span></div>
+      <input type="file" id="ple-pdf" accept="application/pdf,.pdf" style="display:none">
+      <p class="peq suave">Los documentos ya enviados conservan el PDF con el que se enviaron.</p></div>` : ''}
+    <button class="btn bloque" id="ple-guardar">Guardar cambios</button></form>`);
+  const f = $('#f-pled');
+  $('#ple-volver').onclick = () => verPlantillasDoc();
+  if ($('#ple-orig')) $('#ple-orig').onclick = () => { f.obligaciones.value = EPIS_OBLIG; };
+  if (pl) {
+    $('#ple-ver').onclick = () => abrirArchivo('documentos_firma', pl.ruta);
+    $('#ple-pdf-btn').onclick = () => $('#ple-pdf').click();
+    $('#ple-pdf').onchange = (e) => { const file = e.target.files[0]; $('#ple-pdf-nom').textContent = file ? `${file.name} · ${fmtTam(file.size)}` : pl.nombre_archivo || ''; };
+  }
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const titulo = f.titulo.value.trim(), b = $('#ple-guardar'); b.disabled = true;
+    try {
+      if (fija) {
+        const tipo = k === 'm145' ? 'modelo145' : 'epis';
+        let datos = {};
+        if (k === 'epis') {
+          const equipos = [...new Set(f.equipos.value.split('\n').map((x) => x.trim().toUpperCase()).filter(Boolean))];
+          if (!equipos.length) throw new Error('Pon al menos un equipo en la lista');
+          const ob = f.obligaciones.value.trim();
+          datos = { equipos, obligaciones: ob && ob !== EPIS_OBLIG.trim() ? ob : null };
+        }
+        const fila = { titulo, tipo, datos, actualizado: new Date().toISOString() };
+        const { error } = fija.id ? await sb.from('documentos_plantillas').update(fila).eq('id', fija.id) : await sb.from('documentos_plantillas').insert(fila);
+        if (error) throw /column|tipo|schema cache/i.test(error.message || '') ? new Error('Falta ejecutar la actualización de la base de datos del 04-12-2026 (c)') : error;
+      } else {
+        const file = $('#ple-pdf').files[0], cambios = { titulo };
+        let rutaNueva = null;
+        if (file) {
+          if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) throw new Error('La plantilla debe ser un PDF');
+          if (file.size > 15 * 1048576) throw new Error('El PDF supera 15 MB');
+          rutaNueva = `plantillas/${Date.now()}-${rutaSegura(titulo)}.pdf`;
+          const { error: eu } = await sb.storage.from('documentos_firma').upload(rutaNueva, file, { contentType: 'application/pdf', upsert: false });
+          if (eu) throw eu;
+          Object.assign(cambios, { ruta: rutaNueva, nombre_archivo: file.name });
+        }
+        const { error } = await sb.from('documentos_plantillas').update(cambios).eq('id', pl.id);
+        if (error) { if (rutaNueva) sb.storage.from('documentos_firma').remove([rutaNueva]); throw error; }
+        if (rutaNueva) { // el PDF anterior se borra si ya no lo usa ningún envío
+          const { count } = await sb.from('documentos_firma').select('id', { count: 'exact', head: true }).eq('ruta', pl.ruta);
+          if (!count) sb.storage.from('documentos_firma').remove([pl.ruta]);
+        }
+      }
+      toast('Plantilla guardada'); verPlantillasDoc();
+    } catch (x) { b.disabled = false; toast(msgError(x), 'error', 7000); }
   };
 }
 
