@@ -2295,17 +2295,20 @@ async function verFichajes() {
   const h05 = (ms) => Math.round(ms / 1800000) / 2, fmtH = (h) => h.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const total = filas.reduce((s, r) => s + h05(r.ms), 0), totalBruto = filas.reduce((s, r) => s + h05(r.bruto), 0);
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
-      <th>Fecha</th><th>NIF</th><th>Trabajador</th><th>Fichajes (pulsa para ver foto y mapa)</th><th class="num">Horas totales</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
-      <th class="centro">Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th></tr></thead><tbody>
+      <th>Fecha</th><th>NIF</th><th>Trabajador</th><th>Hora inicio</th><th>Hora fin</th><th class="num">Horas totales</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
+      <th class="centro">Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th><th></th></tr></thead><tbody>
       ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td class="peq" style="white-space:nowrap">${esc(nifTrab(r.uid))}</td><td>${esc(nomTrab(r.uid))}</td>
-        <td>${r.l.map((x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}">${x.tipo === 'entrada' ? '▶' : '■'} ${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado ? ' ✎' : ''}</button>`).join(' ')}
-          <span class="acc-jornada">${r.abierta ? `<button type="button" class="btn mini ambar" data-cerrar-jornada="${r.k}" title="Añadir la salida que falta">Cerrar jornada</button>` : ''}<button type="button" class="btn mini borde btn-ic" data-add-fich="${r.k}" title="Añadir un fichaje a esta jornada" aria-label="Añadir fichaje">+</button></span></td>
+        ${(() => { const ent = r.l.find((x) => x.tipo === 'entrada'), sal = [...r.l].reverse().find((x) => x.tipo === 'salida'), tr = r.l.filter((x) => x.tipo === 'entrada').length;
+          const chipF = (x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}" title="Ver foto, ubicación y detalles">${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado || x.manual ? ' ✎' : ''}</button>`;
+          return `<td style="white-space:nowrap">${ent ? chipF(ent) : '—'}${tr > 1 ? ` <span class="peq suave" title="La jornada tiene ${tr} tramos (sale y vuelve a entrar)">${tr} tramos</span>` : ''}</td>
+            <td style="white-space:nowrap">${r.abierta ? `<button type="button" class="btn mini ambar" data-cerrar-jornada="${r.k}" title="Añadir la salida que falta">Sin salida · cerrar</button>` : sal ? chipF(sal) : '—'}</td>`; })()}
         <td class="num">${fmtH(h05(r.bruto))}</td>
         <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${horasDec(d.minutos)} h`).join('<br>')}</td>
         <td class="num"><b>${fmtH(h05(r.ms))}</b></td><td>${r.incid.join(' ')}</td>
         <td class="centro"><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
-          <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td></tr>`).join('')}
-      </tbody><tfoot><tr><td colspan="4">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num">${fmtH(totalBruto)}</td><td></td><td class="num">${fmtH(total)}</td><td colspan="2"></td></tr></tfoot></table></div>`
+          <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td>
+        <td style="text-align:right">${accionesIc(`data-ed-jornada="${r.k}"`, `data-del-jornada="${r.k}"`)}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td colspan="5">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num">${fmtH(totalBruto)}</td><td></td><td class="num">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
 
   $('#ff-res').onclick = (e) => {
@@ -2313,7 +2316,19 @@ async function verFichajes() {
     if (c) { const r = filas.find((x) => x.k === c.dataset.cerrarJornada); return fichajeManual({ uid: r.uid, dia: r.dia, tipo: 'salida', motivo: 'Olvidó fichar la salida' }); }
     const a = e.target.closest('[data-add-fich]');
     if (a) { const r = filas.find((x) => x.k === a.dataset.addFich); return fichajeManual({ uid: r.uid, dia: r.dia, tipo: r.abierta ? 'salida' : 'entrada' }); }
-    const b = e.target.closest('[data-fich]'); if (b) detalleFichaje(datos.find((x) => x.id === b.dataset.fich));
+    const b = e.target.closest('[data-fich]'); if (b) return detalleFichaje(datos.find((x) => x.id === b.dataset.fich));
+    const ed = e.target.closest('[data-ed-jornada]'); if (ed) return editarJornada(filas.find((x) => x.k === ed.dataset.edJornada));
+    const de = e.target.closest('[data-del-jornada]');
+    if (de) {
+      const r = filas.find((x) => x.k === de.dataset.delJornada);
+      if (!confirm(`¿Eliminar la jornada de ${nomTrab(r.uid)} del ${fmtFecha(r.dia + 'T12:00')}? Se borran sus ${r.l.length} fichaje${r.l.length === 1 ? '' : 's'} y no se puede deshacer.`)) return;
+      (async () => {
+        const { error } = await sb.from('fichajes').delete().in('id', r.l.map((x) => x.id));
+        if (error) return toast(msgError(error), 'error', 6000);
+        const fotos = r.l.map((x) => x.foto_ruta).filter(Boolean); if (fotos.length) await sb.storage.from('fichajes').remove(fotos);
+        toast('Jornada eliminada'); verFichajes();
+      })();
+    }
   };
   // Revisado: una marca por trabajador y día
   const marcarRevisado = async (lista, si) => {
@@ -2343,6 +2358,42 @@ async function verFichajes() {
     const b = $('#ff-pdf'); b.disabled = true; b.textContent = 'Generando…';
     try { await informeFichajesPDF(filas, f); } catch (x) { toast('No se ha podido generar el PDF: ' + msgError(x), 'error', 6000); }
     b.disabled = false; b.innerHTML = ic('doc') + ' Informe PDF';
+  };
+}
+
+// Editar las horas de una jornada (entrada/salida y tramos)
+function editarJornada(r) {
+  const hm = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  modal(`${cabModal(`Jornada · ${esc(nomTrab(r.uid))}`)}<form id="f-jor">
+    <p class="suave peq" style="margin-top:0">${fmtFecha(r.dia + 'T12:00')} · cambia la hora que haga falta. Queda registrada la hora original y quién la cambió.</p>
+    ${r.l.map((x) => `<div class="fila" style="gap:.6rem;align-items:center;margin-bottom:.5rem">
+        <span class="chip ${x.tipo === 'entrada' ? 'verde' : 'ambar'}" style="min-width:5.5rem;justify-content:center">${x.tipo === 'entrada' ? 'Inicio' : 'Fin'}</span>
+        <input type="text" data-fid="${x.id}" value="${hm(x.momento)}" required inputmode="numeric" maxlength="5" pattern="([01]?[0-9]|2[0-3]):[0-5][0-9]" placeholder="hh:mm" title="Hora en formato 24 h (hh:mm)" style="max-width:7rem;text-align:center;font-variant-numeric:tabular-nums">
+        ${x.editado ? `<span class="peq suave">antes ${fmtHora(x.momento_original)}</span>` : ''}
+        <span class="crecer"></span><button type="button" class="btn-menos" data-fdel="${x.id}" title="Eliminar este fichaje">${ic('papelera')}</button></div>`).join('')}
+    ${r.abierta ? '<div class="aviso peq">Falta la hora de fin.</div>' : ''}
+    <div class="fila" style="gap:.5rem;margin-top:.8rem">
+      <button class="btn" style="flex:1">Guardar</button>
+      <button type="button" class="btn sec" id="jor-add">+ ${r.abierta ? 'Añadir hora de fin' : 'Añadir fichaje'}</button></div></form>`);
+  $$('#f-jor [data-fid]').forEach((inp) => inp.addEventListener('input', (e) => { // 0730 → 07:30
+    if (e.inputType?.startsWith('delete')) return; const d = inp.value.replace(/\D/g, '').slice(0, 4); inp.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; }));
+  $('#jor-add').onclick = () => fichajeManual({ uid: r.uid, dia: r.dia, tipo: r.abierta ? 'salida' : 'entrada', motivo: r.abierta ? 'Olvidó fichar la salida' : '' });
+  $('#f-jor').onclick = async (e) => {
+    const b = e.target.closest('[data-fdel]'); if (!b) return;
+    const x = r.l.find((y) => y.id === b.dataset.fdel);
+    if (!confirm(`¿Eliminar el fichaje de ${x.tipo === 'entrada' ? 'inicio' : 'fin'} de las ${fmtHora(x.momento)}?`)) return;
+    const { error } = await sb.from('fichajes').delete().eq('id', x.id);
+    if (error) return toast(msgError(error), 'error', 6000);
+    if (x.foto_ruta) await sb.storage.from('fichajes').remove([x.foto_ruta]);
+    cerrar(); toast('Fichaje eliminado'); verFichajes();
+  };
+  $('#f-jor').onsubmit = async (e) => {
+    e.preventDefault();
+    const cambios = $$('#f-jor [data-fid]').map((inp) => { const x = r.l.find((y) => y.id === inp.dataset.fid), d = new Date(x.momento), [h, m] = inp.value.split(':').map(Number);
+      const n = new Date(d); n.setHours(h, m, 0, 0); return { x, momento: n.toISOString(), cambia: hm(x.momento) !== inp.value }; }).filter((c) => c.cambia);
+    if (!cambios.length) { cerrar(); return; }
+    for (const c of cambios) { const { error } = await sb.from('fichajes').update({ momento: c.momento }).eq('id', c.x.id); if (error) return toast(msgError(error), 'error', 6000); }
+    cerrar(); toast(cambios.length === 1 ? 'Hora corregida' : `${cambios.length} horas corregidas`); verFichajes();
   };
 }
 
