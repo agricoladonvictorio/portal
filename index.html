@@ -2883,6 +2883,9 @@ const fechaBuzon = (iso) => { const d = new Date(iso), hoy = new Date();
 // ================= CALENDARIO DE VACACIONES =================
 // Festivos (Calendario): no cuentan como días laborables de vacaciones
 A.festivos = new Map(); A.festTipo = new Map(); A.festLoc = new Map();
+// Festivos nacionales/regionales que caen en sábado: se suma un día de vacaciones por cada uno (si se cuentan en laborables)
+const festSabado = (anio) => [...A.festivos.keys()].filter((k) => k.startsWith(anio + '-') && new Date(k + 'T12:00').getDay() === 6);
+const totalVac = (p, anio) => (p.vac_dias ?? 23) + (p.vac_tipo !== 'naturales' ? festSabado(anio).length : 0);
 const festLocDe = (uid) => A.festLoc.get(uid) || new Map();
 const esLaborable = (d, uid) => d.getDay() % 6 !== 0 && !A.festivos.has(isoDia(d)) && !(uid && festLocDe(uid).has(isoDia(d)));
 async function cargarFestivos() {
@@ -2926,8 +2929,8 @@ async function verCalendario() {
   }).join('');
   const contador = (p) => {
     const u = usadosVac(vacs, p.id, f.anio), pe = usadosVac(vacs, p.id, f.anio, ['pendiente']);
-    const tot = p.vac_dias ?? 23, lab = p.vac_tipo !== 'naturales', usados = lab ? u.lab : u.nat, resto = tot - usados;
-    return `<td class="cnt" data-cnt="${p.id}" title="Pulsa para cambiar los días de vacaciones de este trabajador">
+    const tot = totalVac(p, f.anio), lab = p.vac_tipo !== 'naturales', usados = lab ? u.lab : u.nat, resto = tot - usados;
+    return `<td class="cnt" data-cnt="${p.id}" title="${lab && festSabado(f.anio).length ? `${p.vac_dias ?? 23} + ${festSabado(f.anio).length} por festivo en sábado. ` : ''}Pulsa para cambiar los días de vacaciones de este trabajador">
       <b style="color:${resto < 0 ? 'var(--rojo)' : resto === 0 ? 'var(--suave)' : 'var(--verde-osc,#1f7a4d)'}">${resto}</b> <span class="suave">de ${tot} ${lab ? 'lab.' : 'nat.'}</span>${(lab ? pe.lab : pe.nat) ? ` <span class="chip ambar" style="font-size:.66rem;padding:0 .3rem">+${lab ? pe.lab : pe.nat}</span>` : ''}
       <div class="barra"><i class="${usados > tot ? 'mas' : ''}" style="width:${tot ? Math.min(100, (usados / tot) * 100) : 0}%"></i></div></td>`;
   };
@@ -3016,6 +3019,7 @@ function diasVacTrabajador(uid) {
   const p = A.perfiles.find((x) => x.id === uid); if (!p) return;
   const anio = A.filtCal?.anio || new Date().getFullYear(), u = usadosVac(A.vacsCal || [], uid, anio), pe = usadosVac(A.vacsCal || [], uid, anio, ['pendiente']);
   modal(`${cabModal('Vacaciones de ' + esc(p.nombre))}<form id="f-vacdias">
+    ${festSabado(anio).length ? `<div class="aviso peq" style="margin:0 0 .6rem">En ${anio} ${festSabado(anio).length === 1 ? 'un festivo cae' : festSabado(anio).length + ' festivos caen'} en sábado (${festSabado(anio).map((k) => esc(A.festivos.get(k)) + ' ' + fmtFecha(k + 'T12:00').slice(0, 5)).join(', ')}): se suma${festSabado(anio).length === 1 ? '' : 'n'} <b>${festSabado(anio).length} día${festSabado(anio).length === 1 ? '' : 's'}</b> a las vacaciones de quien las cuenta en laborables.</div>` : ''}
     <p class="suave peq" style="margin-top:0">En ${anio} lleva <b>${u.nat} días naturales</b> (${u.lab} laborables) de vacaciones aprobadas${pe.nat ? ` y tiene <b>${pe.nat}</b> (${pe.lab} lab.) pedidos por confirmar` : ''}.</p>
     <div class="grid2"><label class="campo"><span>Días de vacaciones al año</span><input type="number" name="dias" min="0" max="366" value="${p.vac_dias ?? 23}" required></label>
       <label class="campo"><span>Se cuentan en</span><select name="tipo"><option value="naturales" ${p.vac_tipo !== 'laborables' ? 'selected' : ''}>Días naturales</option><option value="laborables" ${p.vac_tipo !== 'naturales' ? 'selected' : ''}>Días laborables (lunes a viernes)</option></select></label></div>
@@ -3068,7 +3072,7 @@ function editarVacaciones(v) {
     let nat = 0, lab = 0, fes = 0; for (const d = new Date(f.desde.value + 'T12:00'); d <= new Date(f.hasta.value + 'T12:00'); d.setDate(d.getDate() + 1)) { nat++; if (esLaborable(d, uid)) lab++; else if (d.getDay() % 6) fes++; }
     let resto = '';
     if (p) { const anio = Number(f.desde.value.slice(0, 4)), u = usadosVac((A.vacsCal || []).filter((x) => x.id !== v.id), uid, anio), lab2 = p.vac_tipo !== 'naturales';
-      const quedan = (p.vac_dias ?? 23) - (lab2 ? u.lab : u.nat) - (lab2 ? lab : nat);
+      const quedan = totalVac(p, anio) - (lab2 ? u.lab : u.nat) - (lab2 ? lab : nat);
       resto = ` · le quedarían <b style="color:${quedan < 0 ? 'var(--rojo)' : 'inherit'}">${quedan}</b> días ${lab2 ? 'laborables' : 'naturales'} en ${anio}`; }
     $('#vaced-dias').innerHTML = `<b>${nat} días naturales</b> (${lab} laborables${fes ? `, sin contar ${fes} festivo${fes > 1 ? 's' : ''}` : ''})${resto}`;
   };
@@ -6505,7 +6509,8 @@ function quedanVac(anio, extra = null) {
   const suma = (desde, hasta) => { for (const d = new Date(desde + 'T12:00'); d <= new Date(hasta + 'T12:00'); d.setDate(d.getDate() + 1)) if (d.getFullYear() === anio && (!lab || esLabVac(d))) usados++; };
   (S.vacaciones || []).filter((v) => v.estado === 'aprobada').forEach((v) => suma(v.desde, v.hasta));
   if (extra) suma(extra.desde, extra.hasta);
-  const total = p.vac_dias ?? 23;
+  const sab = lab ? [...(S.festivos || new Map()).keys()].filter((k) => k.startsWith(anio + '-') && new Date(k + 'T12:00').getDay() === 6).length : 0; // festivos en sábado: +1 día cada uno
+  const total = (p.vac_dias ?? 23) + sab;
   return { quedan: total - usados, total, tipo: lab ? 'laborables' : 'naturales' };
 }
 async function pintarVacaciones(avisar) {
