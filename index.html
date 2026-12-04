@@ -3155,9 +3155,7 @@ async function verVacaciones() {
     const ok = e.target.closest('[data-vac-ok]'), no = e.target.closest('[data-vac-no]'), bo = e.target.closest('[data-vac-borrar]');
     try {
       if (ok) {
-        const resp = prompt('Mensaje para el trabajador (opcional):', '¡Disfruta de las vacaciones!');
-        if (resp === null) return;
-        const { error } = await sb.from('vacaciones').update({ estado: 'aprobada', respuesta: resp.trim() || null }).eq('id', ok.dataset.vacOk);
+        const { error } = await sb.from('vacaciones').update({ estado: 'aprobada', respuesta: null }).eq('id', ok.dataset.vacOk);
         if (error) throw error; toast('Vacaciones aprobadas: el trabajador lo verá en su app'); verVacaciones();
       }
       if (no) {
