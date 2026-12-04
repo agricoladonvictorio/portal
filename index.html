@@ -309,9 +309,6 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
   header.barra :is(button,a,select,input,label,summary,[data-empresa]){-webkit-app-region:no-drag;app-region:no-drag}
 }
 /* Fechas en DD/MM/AAAA (el texto lo pinta comun.js; el del navegador se oculta) */
-input.fecha-dm{color:transparent!important;-webkit-text-fill-color:transparent}
-input.fecha-dm::-webkit-datetime-edit{color:transparent}
-input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus::-webkit-datetime-edit-month-field:focus,input.fecha-dm:focus::-webkit-datetime-edit-year-field:focus{background:rgba(0,113,227,.12);color:transparent}
 /* Fichaje: foto automática al detectar la cara */
 .camara .marco{transition:border-color .2s,box-shadow .2s}
 .camara .marco.cara-ok{border-color:#30d158;box-shadow:0 0 0 4px rgba(48,209,88,.35)}
@@ -352,6 +349,15 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
 @keyframes desIzq{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes desDer{from{transform:translateX(-40px);opacity:.4}to{transform:none;opacity:1}}
 #f-vac .grid2>*{min-width:0}#f-vac input[type=date]{min-width:0;width:100%;max-width:100%}
+
+/* Fechas DD/MM/AAAA escribibles */
+.fecha-caja{position:relative;display:block}
+.fecha-caja .fecha-txt{padding-right:2.4rem!important;width:100%}
+.fecha-caja .fecha-cal{position:absolute;right:.3rem;top:50%;transform:translateY(-50%);border:0;background:none;color:#8e8e93;width:2rem;height:2rem;border-radius:8px;cursor:pointer;display:grid;place-items:center;padding:0}
+.fecha-caja .fecha-cal:hover{background:rgba(0,0,0,.06);color:#3a3a3c}
+.fecha-caja input.fecha-nativa{position:absolute!important;right:.3rem;bottom:0;width:2rem!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
+/* Foco en gris (más cómodo que el azul) */
+input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shadow:0 0 0 4px rgba(60,60,67,.1)!important}
 
 
   /* Panel de administración · estilo macOS */
@@ -663,6 +669,22 @@ input.fecha-dm:focus::-webkit-datetime-edit-day-field:focus,input.fecha-dm:focus
   .cnt .barra i.mas{background:#e5484d}
   .cal-ley{display:flex;gap:1rem;align-items:center;font-size:.8rem;color:var(--suave,#777);margin-top:.6rem;flex-wrap:wrap}
   .cal-ley i{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-right:.3rem}
+
+  /* ---- Tono gris: barra superior, pestañas seleccionadas y campos con el foco ---- */
+  .adm-cab{background:rgba(236,236,240,.88)!important;-webkit-backdrop-filter:saturate(60%) blur(24px)!important;backdrop-filter:saturate(60%) blur(24px)!important;border-bottom:1px solid rgba(0,0,0,.08)}
+  .filtros .fecha-caja{width:10.5rem}
+  .adm-cab nav button.activo{background:rgba(60,60,67,.12)!important;color:var(--texto)!important;box-shadow:none!important}
+  .adm-cab nav button.activo .ic{color:var(--texto)!important}
+  .adm-cab nav button.nav-buzon{background:rgba(255,255,255,.55)}
+  .adm-cab nav button.nav-buzon.activo{background:rgba(60,60,67,.16)!important;color:var(--texto)!important;border-color:rgba(0,0,0,.08)!important}
+  .adm-cab nav button.nav-buzon.activo .insignia{background:#e5484d;color:#fff}
+  .md-item.activo,.md-fila.activo{background:rgba(60,60,67,.1)}.md-item.activo b,.md-fila.activo,.md-item.activo .md-ico,.md-fila.activo .ic{color:var(--texto)}
+  .md-item:hover,.md-fila:hover,.md-item:focus-visible,.md-fila:focus-visible{background:rgba(60,60,67,.06)}
+  .subpestanas button.activo .ic{color:var(--texto)}
+  .bz-car.activo{background:rgba(60,60,67,.1);color:var(--texto)}
+  .bz-car .n{background:#e5484d}
+  .tc .v input:focus,.tc .v select:focus{border-color:#a1a1a6}
+  :is(#adm,#m-gen) :is(input,select,textarea):focus{border-color:#a1a1a6!important;box-shadow:0 0 0 4px rgba(60,60,67,.1)!important;outline:none}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -1436,29 +1458,56 @@ async function sellarAlbaran(bytes, d) {
 }
 
 // ---------------------------------------------------------------------
-//  Campos de fecha siempre en DD/MM/AAAA
-//  Cada navegador muestra <input type="date"> a su manera (p. ej. «1 dic 2026»
-//  en Safari). Se mantiene el control nativo (calendario y valor ISO para el
-//  código) pero el texto visible se pinta en DD/MM/AAAA.
+//  Campos de fecha siempre en DD/MM/AAAA, que se pueden ESCRIBIR con el teclado
+//  Cada <input type="date"> se acompaña de un campo de texto visible (DD/MM/AAAA,
+//  las barras se ponen solas) y un botón de calendario. El control nativo queda
+//  oculto pero sigue siendo el que tiene el valor ISO (AAAA-MM-DD) para el código,
+//  y recibe los eventos input/change como siempre.
 // ---------------------------------------------------------------------
 const _DESC_VALOR = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-function _pintarFechaDM(el) {
-  const v = _DESC_VALOR.get.call(el), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
-  const txt = m ? `${m[3]}/${m[2]}/${m[1]}` : 'dd/mm/aaaa';
-  const cs = getComputedStyle(el), col = m ? (el.disabled ? '#8e8e93' : cs.getPropertyValue('--texto-fecha') || '#1d1d1f') : '#a1a1a6';
-  const fs = parseFloat(cs.fontSize) || 15, pl = parseFloat(cs.paddingLeft) || 10, h = Math.round(fs * 1.6);
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='${h}'><text x='0' y='${h / 2}' dominant-baseline='central' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif' font-size='${fs}' fill='${col.trim()}'>${txt}</text></svg>`;
-  el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-  el.style.backgroundRepeat = 'no-repeat';
-  el.style.backgroundPosition = `${pl}px center`;
+const _isoATexto = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+function _textoAIso(t) {
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t.trim()); if (!m) return null;
+  let [, d, mo, a] = m; if (a.length === 2) a = '20' + a;
+  const f = new Date(Number(a), Number(mo) - 1, Number(d));
+  if (f.getFullYear() !== Number(a) || f.getMonth() !== Number(mo) - 1 || f.getDate() !== Number(d)) return null;
+  return `${a}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 function _prepararFechaDM(el) {
-  if (el.dataset.fechaDm) return;
+  if (el.dataset.fechaDm || el.closest('[data-fecha-nativa]')) return;
   el.dataset.fechaDm = '1';
-  el.classList.add('fecha-dm');
-  Object.defineProperty(el, 'value', { configurable: true, get() { return _DESC_VALOR.get.call(this); }, set(v) { _DESC_VALOR.set.call(this, v); _pintarFechaDM(this); } });
-  ['input', 'change', 'blur'].forEach((ev) => el.addEventListener(ev, () => _pintarFechaDM(el)));
-  requestAnimationFrame(() => _pintarFechaDM(el));
+  const caja = document.createElement('span'); caja.className = 'fecha-caja';
+  const txt = document.createElement('input');
+  txt.type = 'text'; txt.className = 'fecha-txt ' + el.className; txt.placeholder = 'dd/mm/aaaa'; txt.inputMode = 'numeric'; txt.maxLength = 10; txt.autocomplete = 'off';
+  if (el.style.cssText) { txt.style.cssText = el.style.cssText; if (el.style.width || el.style.maxWidth) { caja.style.width = el.style.width; caja.style.maxWidth = el.style.maxWidth; caja.style.display = 'inline-block'; } }
+  if (el.title) txt.title = el.title;
+  txt.disabled = el.disabled; txt.required = el.required; el.required = false;
+  const bot = document.createElement('button');
+  bot.type = 'button'; bot.className = 'fecha-cal'; bot.tabIndex = -1; bot.title = 'Elegir en el calendario'; bot.setAttribute('aria-label', 'Abrir calendario');
+  bot.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  el.parentNode.insertBefore(caja, el); caja.append(txt, bot, el);
+  el.classList.add('fecha-nativa'); el.tabIndex = -1; el.setAttribute('aria-hidden', 'true');
+  const pinta = () => { if (document.activeElement !== txt || !txt.value) txt.value = _isoATexto(_DESC_VALOR.get.call(el)); txt.disabled = el.disabled; };
+  Object.defineProperty(el, 'value', { configurable: true, get() { return _DESC_VALOR.get.call(this); }, set(v) { _DESC_VALOR.set.call(this, v); if (document.activeElement !== txt) txt.value = _isoATexto(v); } });
+  const emitir = () => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+  txt.addEventListener('input', (e) => {
+    // barras automáticas: 0112 → 01/12, 01122026 → 01/12/2026
+    if (e.inputType && !e.inputType.startsWith('delete')) {
+      const dig = txt.value.replace(/\D/g, '').slice(0, 8);
+      if (/^\d+$/.test(txt.value.replace(/\//g, ''))) txt.value = [dig.slice(0, 2), dig.slice(2, 4), dig.slice(4)].filter(Boolean).join('/') + (dig.length === 2 || dig.length === 4 ? '/' : '');
+    }
+    const iso = _textoAIso(txt.value);
+    txt.setCustomValidity(txt.value && !iso ? 'Escribe la fecha como DD/MM/AAAA' : '');
+    if (iso && iso !== _DESC_VALOR.get.call(el)) { _DESC_VALOR.set.call(el, iso); emitir(); }
+    if (!txt.value && _DESC_VALOR.get.call(el)) { _DESC_VALOR.set.call(el, ''); emitir(); }
+  });
+  txt.addEventListener('blur', () => { const iso = _textoAIso(txt.value); if (iso) txt.value = _isoATexto(iso); });
+  txt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !_textoAIso(txt.value) && txt.value) e.preventDefault(); });
+  // calendario: el selector nativo del navegador
+  bot.addEventListener('click', () => { if (el.disabled) return; try { el.showPicker(); } catch { el.focus(); el.click(); } });
+  ['input', 'change'].forEach((ev) => el.addEventListener(ev, (e) => { if (e.isTrusted || document.activeElement !== txt) txt.value = _isoATexto(_DESC_VALOR.get.call(el)); }));
+  new MutationObserver(pinta).observe(el, { attributes: true, attributeFilter: ['disabled'] });
+  pinta();
 }
 function _revisarFechas(raiz) { (raiz.querySelectorAll ? raiz : document).querySelectorAll('input[type=date]').forEach(_prepararFechaDM); if (raiz.matches?.('input[type=date]')) _prepararFechaDM(raiz); }
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
