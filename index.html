@@ -897,7 +897,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   <main class="vista oculto" id="v-buzon">
     <div class="fila" style="justify-content:space-between;align-items:center;margin-bottom:.7rem">
       <h2 style="margin:0">Buzón</h2>
-      <div class="fila" style="gap:.4rem"><button type="button" class="btn mini sec" id="tbz-vac">🏖 Vacaciones</button><button type="button" class="btn mini" id="tbz-nuevo">+ Documento</button></div>
+      <div class="fila" style="gap:.4rem"><button type="button" class="btn mini sec" id="tbz-vac">Vacaciones</button><button type="button" class="btn mini" id="tbz-nuevo">+ Documento</button></div>
     </div>
     <div class="tbz-seg" id="tbz-seg"><button type="button" data-bz="recibidos" class="activo">Recibidos <span class="tbz-n oculto" id="tbz-n"></span></button><button type="button" data-bz="enviados">Enviados</button></div>
     <div id="tbz-recibidos"><div id="mis-archivos"></div></div>
@@ -6606,7 +6606,7 @@ async function pintarVacaciones(avisar) {
   const nuevas = data.filter((v) => v.revisado_en && !vistas.includes(v.id + v.estado));
   if (avisar && nuevas.length) {
     const v = nuevas[0];
-    notificar(`🏖 Tus vacaciones del ${fmtFecha(v.desde + 'T12:00')} al ${fmtFecha(v.hasta + 'T12:00')} han sido <b>${v.estado === 'aprobada' ? 'aprobadas' : 'rechazadas'}</b>${nuevas.length > 1 ? ` (y ${nuevas.length - 1} más)` : ''}. Míralo en el Buzón.`);
+    notificar(`Tus vacaciones del ${fmtFecha(v.desde + 'T12:00')} al ${fmtFecha(v.hasta + 'T12:00')} han sido <b>${v.estado === 'aprobada' ? 'aprobadas' : 'rechazadas'}</b>${nuevas.length > 1 ? ` (y ${nuevas.length - 1} más)` : ''}. Míralo en el Buzón.`);
   }
   if (!avisar && S.vista === 'buzon' && S.bzTab === 'enviados' && nuevas.length) { // ya las ha visto
     try { localStorage.setItem(clave, JSON.stringify([...vistas, ...nuevas.map((v) => v.id + v.estado)].slice(-200))); } catch { /* */ }
