@@ -376,6 +376,10 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
 .cv-ley i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:.3rem}
 .cv-ley i.aprobada{background:#30a46c}.cv-ley i.pendiente{background:repeating-linear-gradient(45deg,#f5a524 0 3px,#f8c46b 3px 6px)}
 .cv-ley i.rechazada{box-shadow:inset 0 0 0 1.5px #e5484d}.cv-ley i.fest{background:rgba(229,72,77,.2)}
+.cv-d.fl{background:rgba(142,78,198,.18);color:#6e3aa8;cursor:pointer}
+.cv-d.eleg{cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(142,78,198,.45)}
+.cv-d.fl.eleg{background:rgba(142,78,198,.35)}
+.cv-ley i.fl{background:rgba(142,78,198,.25)}
 
 
   /* Panel de administración · estilo macOS */
@@ -676,6 +680,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   table.cal td.d{height:30px;cursor:crosshair;position:relative}
   table.cal td.fin{background:rgba(0,0,0,.035)}
   table.cal td.fest{background:rgba(229,72,77,.13)}
+  table.cal td.fl{background:rgba(142,78,198,.16)}
   table.cal thead th.fest{color:#c5303a}
   table.cal thead th.dia:hover{background:#eef0f4}
   table.cal td.hoy{box-shadow:inset 2px 0 0 var(--acento),inset -2px 0 0 var(--acento)}
@@ -692,7 +697,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   .cal-ley i{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-right:.3rem}
 
   /* ---- Tono gris: barra superior, pestañas seleccionadas y campos con el foco ---- */
-  .adm-cab{background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:saturate(60%) blur(24px)!important;backdrop-filter:saturate(60%) blur(24px)!important;border-bottom:1px solid rgba(0,0,0,.08)}
+  .adm-cab{background:#fff!important;-webkit-backdrop-filter:saturate(60%) blur(24px)!important;backdrop-filter:saturate(60%) blur(24px)!important;border-bottom:1px solid rgba(0,0,0,.08)}
   .filtros .fecha-caja{width:10.5rem}
   .adm-cab nav button.activo{background:rgba(60,60,67,.12)!important;color:var(--texto)!important;box-shadow:none!important}
   .adm-cab nav button.activo .ic{color:var(--texto)!important}
@@ -706,6 +711,8 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   .bz-car .n{background:#e5484d}
   .tc .v input:focus,.tc .v select:focus{border-color:#a1a1a6}
   :is(#adm,#m-gen) :is(input,select,textarea):focus{border-color:#a1a1a6!important;box-shadow:0 0 0 4px rgba(60,60,67,.1)!important;outline:none}
+  /* Barra de título (app instalada): blanca, igual que la zona de los botones de la ventana */
+  @media (display-mode: window-controls-overlay){ .barra-titulo{background:#fff;width:100%!important;margin-left:0!important;padding-left:calc(env(titlebar-area-x,0px) + .9rem)} }
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -2875,11 +2882,17 @@ const fechaBuzon = (iso) => { const d = new Date(iso), hoy = new Date();
 
 // ================= CALENDARIO DE VACACIONES =================
 // Festivos (Calendario): no cuentan como días laborables de vacaciones
-A.festivos = new Map();
-const esLaborable = (d) => d.getDay() % 6 !== 0 && !A.festivos.has(isoDia(d));
+A.festivos = new Map(); A.festTipo = new Map(); A.festLoc = new Map();
+const festLocDe = (uid) => A.festLoc.get(uid) || new Map();
+const esLaborable = (d, uid) => d.getDay() % 6 !== 0 && !A.festivos.has(isoDia(d)) && !(uid && festLocDe(uid).has(isoDia(d)));
 async function cargarFestivos() {
-  const { data, error } = await sb.from('festivos').select('fecha,nombre').order('fecha');
+  let { data, error } = await sb.from('festivos').select('fecha,nombre,tipo').order('fecha');
+  if (error) ({ data, error } = await sb.from('festivos').select('fecha,nombre').order('fecha'));
   A.festivos = new Map(error ? [] : (data || []).map((f) => [f.fecha, f.nombre]));
+  A.festTipo = new Map(error ? [] : (data || []).map((f) => [f.fecha, f.tipo || 'regional']));
+  const { data: loc, error: el } = await sb.from('festivos_locales').select('usuario_id,fecha,nombre');
+  A.festLoc = new Map();
+  if (!el) (loc || []).forEach((x) => { if (!A.festLoc.has(x.usuario_id)) A.festLoc.set(x.usuario_id, new Map()); A.festLoc.get(x.usuario_id).set(x.fecha, x.nombre); });
 }
 const isoDia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Días de vacaciones (aprobadas) de un trabajador dentro de un año, en naturales y laborables
@@ -2887,7 +2900,7 @@ function usadosVac(vacs, uid, anio, estados = ['aprobada']) {
   let nat = 0, lab = 0;
   vacs.filter((v) => v.usuario_id === uid && estados.includes(v.estado)).forEach((v) => {
     const a = new Date(Math.max(new Date(v.desde + 'T12:00'), new Date(anio, 0, 1, 12))), b = new Date(Math.min(new Date(v.hasta + 'T12:00'), new Date(anio, 11, 31, 12)));
-    for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) { nat++; if (esLaborable(d)) lab++; }
+    for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) { nat++; if (esLaborable(d, uid)) lab++; }
   });
   return { nat, lab };
 }
@@ -2899,14 +2912,17 @@ async function verCalendario() {
   if (error) { $('#sec').innerHTML = `<div class="aviso rojo">${/vacaciones|vac_/.test(error.message || '') ? 'Falta ejecutar las actualizaciones de la base de datos del 04-12-2026 (vacaciones).' : esc(msgError(error))}</div>`; return; }
   A.vacsCal = vacs;
   await cargarFestivos();
-  const trabs = trabajadoresTodos().filter((p) => p.activo !== false && (f.todas || empresasDe(p.id).includes(A.empresaId)));
+  const iniK = isoDia(ini), finK = isoDia(fin);
+  const conVac = new Set(vacs.filter((v) => v.desde <= finK && v.hasta >= iniK).map((v) => v.usuario_id));
+  const trabs = trabajadoresTodos().filter((p) => p.activo !== false && (f.todas || empresasDe(p.id).includes(A.empresaId)) && (f.verTodos || conVac.has(p.id)));
   const hoy = isoDia(new Date());
   const dias = Array.from({ length: nd }, (_, i) => new Date(f.anio, f.mes, i + 1));
   const LET = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
   const celdas = (p) => dias.map((d) => {
     const k = isoDia(d), v = vacs.find((x) => x.usuario_id === p.id && x.desde <= k && x.hasta >= k);
-    const cls = ['d', d.getDay() % 6 ? '' : 'fin', A.festivos.has(k) ? 'fest' : '', k === hoy ? 'hoy' : '', v ? 'v' : '', v?.estado === 'pendiente' ? 'p' : '', v && v.desde === k ? 'ini' : '', v && v.hasta === k ? 'fin2' : ''].filter(Boolean).join(' ');
-    return `<td class="${cls}" data-u="${p.id}" data-k="${k}"${v ? ` data-v="${v.id}" title="${esc(fmtFecha(v.desde + 'T12:00'))} – ${esc(fmtFecha(v.hasta + 'T12:00'))}${v.estado === 'pendiente' ? ' (por confirmar)' : ''}${v.comentario ? ' · ' + esc(v.comentario) : ''}"` : ''}></td>`;
+    const fl = festLocDe(p.id).get(k);
+    const cls = ['d', d.getDay() % 6 ? '' : 'fin', A.festivos.has(k) ? 'fest' : '', fl ? 'fl' : '', k === hoy ? 'hoy' : '', v ? 'v' : '', v?.estado === 'pendiente' ? 'p' : '', v && v.desde === k ? 'ini' : '', v && v.hasta === k ? 'fin2' : ''].filter(Boolean).join(' ');
+    return `<td class="${cls}" data-u="${p.id}" data-k="${k}"${fl && !v ? ` title="Festivo local: ${esc(fl)}"` : ''}${v ? ` data-v="${v.id}" title="${esc(fmtFecha(v.desde + 'T12:00'))} – ${esc(fmtFecha(v.hasta + 'T12:00'))}${v.estado === 'pendiente' ? ' (por confirmar)' : ''}${v.comentario ? ' · ' + esc(v.comentario) : ''}"` : ''}></td>`;
   }).join('');
   const contador = (p) => {
     const u = usadosVac(vacs, p.id, f.anio), pe = usadosVac(vacs, p.id, f.anio, ['pendiente']);
@@ -2921,18 +2937,20 @@ async function verCalendario() {
       <button class="btn mini borde" data-mes="hoy">Hoy</button>
       <input id="cal-buscar" placeholder="Buscar trabajador…" value="${esc(f.buscar)}" style="max-width:220px;min-height:34px">
       <label class="peq fila" style="gap:.3rem"><input type="checkbox" id="cal-todas" ${f.todas ? 'checked' : ''} style="width:auto;min-height:0"> Todas las empresas</label>
+      <label class="peq fila" style="gap:.3rem" title="Por defecto solo salen los trabajadores con vacaciones este mes"><input type="checkbox" id="cal-vertodos" ${f.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver todos los trabajadores</label>
       <span class="crecer"></span>
       <button class="btn mini borde" id="cal-festivos">★ Festivos</button>
       <button class="btn mini" id="cal-nueva">${ic('mas')} Anotar vacaciones</button>
     </div>
     <div class="cal-wrap"><table class="cal"><thead><tr><th class="nom">Trabajador</th>${dias.map((d) => { const k = isoDia(d), fe = A.festivos.get(k); return `<th class="dia ${k === hoy ? 'hoy' : ''} ${fe ? 'fest' : ''}" data-dia="${k}" title="${fe ? esc(fe) + ' · pulsa para quitar el festivo' : 'Pulsa para marcar festivo'}">${d.getDate()}<small>${fe ? '★' : LET[d.getDay()]}</small></th>`; }).join('')}<th class="cnt">Quedan ${f.anio}</th></tr></thead>
-      <tbody>${trabs.map((p) => `<tr data-q="${esc(norm((p.nombre || '') + ' ' + (p.dni || '')))}"><td class="nom" title="${esc(p.nombre)}"><b>${esc(p.nombre)}</b>${p.dni ? ` <span class="suave">${esc(p.dni)}</span>` : ''}</td>${celdas(p)}${contador(p)}</tr>`).join('')}</tbody></table></div>
-    <div class="cal-ley"><span><i style="background:#30a46c"></i>Vacaciones aprobadas</span><span><i style="background:repeating-linear-gradient(45deg,#f5a524 0 4px,#f8c46b 4px 8px)"></i>Pedidas, por confirmar</span><span><i style="background:rgba(229,72,77,.18)"></i>Festivo (no cuenta como día de vacaciones)</span>
+      <tbody>${trabs.length ? '' : `<tr><td class="nom" style="color:var(--suave)">Nadie tiene vacaciones este mes</td><td colspan="${nd + 1}" style="text-align:left;padding:.6rem;color:var(--suave)">Pulsa «Anotar vacaciones» o marca «Ver todos los trabajadores» para anotarlas arrastrando.</td></tr>`}${trabs.map((p) => `<tr data-q="${esc(norm((p.nombre || '') + ' ' + (p.dni || '')))}"><td class="nom" title="${esc(p.nombre)}"><b>${esc(p.nombre)}</b>${p.dni ? ` <span class="suave">${esc(p.dni)}</span>` : ''}</td>${celdas(p)}${contador(p)}</tr>`).join('')}</tbody></table></div>
+    <div class="cal-ley"><span><i style="background:#30a46c"></i>Vacaciones aprobadas</span><span><i style="background:repeating-linear-gradient(45deg,#f5a524 0 4px,#f8c46b 4px 8px)"></i>Pedidas, por confirmar</span><span><i style="background:rgba(229,72,77,.18)"></i>Festivo nacional o regional</span><span><i style="background:rgba(142,78,198,.2)"></i>Festivo local elegido por el trabajador</span>
       <span>Arrastra sobre los días de un trabajador para anotarle vacaciones · pulsa unas vacaciones para cambiarlas · pulsa un día de la cabecera para marcarlo festivo · pulsa el contador para cambiar sus días al año</span></div>`;
   const filtrar = () => { const q = norm(f.buscar); $$('table.cal tbody tr').forEach((tr) => { tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'; }); };
   filtrar();
   $('#cal-buscar').oninput = (e) => { f.buscar = e.target.value; filtrar(); };
   $('#cal-todas').onchange = (e) => { f.todas = e.target.checked; verCalendario(); };
+  $('#cal-vertodos').onchange = (e) => { f.verTodos = e.target.checked; verCalendario(); };
   $$('[data-mes]').forEach((b) => { b.onclick = () => { if (b.dataset.mes === 'hoy') { f.anio = new Date().getFullYear(); f.mes = new Date().getMonth(); } else { const d = new Date(f.anio, f.mes + Number(b.dataset.mes), 1); f.anio = d.getFullYear(); f.mes = d.getMonth(); } verCalendario(); }; });
   $('#cal-nueva').onclick = () => editarVacaciones({});
   $('#cal-festivos').onclick = () => verFestivos();
@@ -2963,8 +2981,8 @@ async function marcarFestivo(k) {
     if (!confirm(`¿Quitar el festivo «${fe}» del ${fmtFecha(k + 'T12:00')}?`)) return;
     const { error } = await sb.from('festivos').delete().eq('fecha', k); if (error) return toast(msgError(error), 'error');
   } else {
-    const n = prompt(`Festivo del ${fmtFecha(k + 'T12:00')}. Nombre:`, 'Fiesta local'); if (n === null) return;
-    const { error } = await sb.from('festivos').insert({ fecha: k, nombre: n.trim() || 'Festivo local' }); if (error) return toast(msgError(error), 'error');
+    const n = prompt(`Festivo regional del ${fmtFecha(k + 'T12:00')} (para todos los trabajadores). Nombre:`, 'Festivo regional'); if (n === null) return;
+    const { error } = await sb.from('festivos').insert({ fecha: k, nombre: n.trim() || 'Festivo regional', tipo: 'regional' }); if (error) return toast(msgError(error), 'error');
   }
   toast(fe ? 'Festivo quitado' : 'Festivo añadido: no contará como día de vacaciones'); A.sec === 'calendario' ? verCalendario() : verFestivos();
 }
@@ -2973,16 +2991,17 @@ async function verFestivos() {
   const anio = A.filtCal?.anio || new Date().getFullYear();
   const lista = [...A.festivos].filter(([k]) => k.startsWith(String(anio)));
   modal(`${cabModal('Festivos ' + anio)}
-    <p class="suave peq" style="margin-top:0">Se ven en el calendario y no cuentan como días laborables al calcular las vacaciones.</p>
-    <form id="f-fest" class="fila" style="gap:.5rem;align-items:flex-end;margin-bottom:.8rem">
+    <p class="suave peq" style="margin-top:0">Festivos <b>nacionales y regionales</b> del calendario laboral de la Región de Murcia, para todos los trabajadores. Los <b>locales</b> los elige cada trabajador en su app (2 al año) o se los puedes poner tú pulsando su contador en el calendario. Ninguno cuenta como día de vacaciones.</p>
+    <form id="f-fest" class="fila" style="gap:.5rem;align-items:flex-end;margin-bottom:.8rem;flex-wrap:wrap">
       <label class="campo" style="margin:0;flex:0 0 11rem"><span>Fecha</span><input type="date" name="fecha" required></label>
-      <label class="campo" style="margin:0;flex:1"><span>Nombre</span><input name="nombre" placeholder="Ej.: San Bartolomé (Cieza)" maxlength="80"></label>
+      <label class="campo" style="margin:0;flex:1;min-width:10rem"><span>Nombre</span><input name="nombre" placeholder="Ej.: Día de la Región" maxlength="80"></label>
+      <label class="campo" style="margin:0;flex:0 0 8rem"><span>Tipo</span><select name="tipo"><option value="nacional">Nacional</option><option value="regional" selected>Regional</option></select></label>
       <button class="btn">Añadir</button></form>
-    ${lista.length ? `<div class="tc"><table class="t"><tbody>${lista.map(([k, n]) => `<tr><td style="white-space:nowrap">${new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short' })} ${fmtFecha(k + 'T12:00')}</td><td><b>${esc(n)}</b></td>
+    ${lista.length ? `<div class="tc"><table class="t"><tbody>${lista.map(([k, n]) => `<tr><td style="white-space:nowrap">${new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short' })} ${fmtFecha(k + 'T12:00')}</td><td><b>${esc(n)}</b></td><td><span class="chip ${A.festTipo.get(k) === 'nacional' ? 'rojo' : 'ambar'}">${A.festTipo.get(k) === 'nacional' ? 'Nacional' : 'Regional'}</span></td>
       <td style="text-align:right"><button type="button" class="btn mini borde" data-fest-del="${k}">${ic('papelera')}</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">No hay festivos en ' + anio + '.</div>'}`);
   $('#f-fest').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target;
-    const { error } = await sb.from('festivos').upsert({ fecha: f.fecha.value, nombre: f.nombre.value.trim() || 'Festivo local' });
+    const { error } = await sb.from('festivos').upsert({ fecha: f.fecha.value, nombre: f.nombre.value.trim() || 'Festivo', tipo: f.tipo.value });
     if (error) return toast(msgError(error), 'error');
     toast('Festivo añadido'); await verFestivos(); if (A.sec === 'calendario') verCalendario();
   };
@@ -3001,7 +3020,22 @@ function diasVacTrabajador(uid) {
     <div class="grid2"><label class="campo"><span>Días de vacaciones al año</span><input type="number" name="dias" min="0" max="366" value="${p.vac_dias ?? 23}" required></label>
       <label class="campo"><span>Se cuentan en</span><select name="tipo"><option value="naturales" ${p.vac_tipo !== 'laborables' ? 'selected' : ''}>Días naturales</option><option value="laborables" ${p.vac_tipo !== 'naturales' ? 'selected' : ''}>Días laborables (lunes a viernes)</option></select></label></div>
     <label class="peq fila" style="gap:.4rem;margin:.2rem 0 .8rem"><input type="checkbox" name="todos" style="width:auto;min-height:0"> Aplicar a todos los trabajadores${A.filtCal?.todas ? '' : ' de esta empresa'}</label>
-    <button class="btn bloque">Guardar</button></form>`);
+    <button class="btn bloque">Guardar</button></form>
+    <h3 class="bloque-tit" style="margin-top:1.2rem">Festivos locales ${anio} <span class="peq suave">(2 al año; normalmente los elige él en su app)</span></h3>
+    <div id="fl-lista">${[...festLocDe(uid)].filter(([k]) => k.startsWith(String(anio))).map(([k, n]) => `<div class="fila" style="justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--borde)"><span>${fmtFecha(k + 'T12:00')} · ${esc(n)}</span><button type="button" class="btn mini borde" data-fl-del="${k}">${ic('papelera')}</button></div>`).join('') || '<div class="peq suave">Aún no ha elegido ninguno.</div>'}</div>
+    <form id="f-fl" class="fila" style="gap:.5rem;align-items:flex-end;margin-top:.6rem"><label class="campo" style="margin:0;flex:0 0 11rem"><span>Fecha</span><input type="date" name="fecha" required></label>
+      <label class="campo" style="margin:0;flex:1"><span>Nombre</span><input name="nombre" placeholder="Ej.: Fiestas de Cieza" maxlength="80"></label><button class="btn borde">Añadir</button></form>`);
+  $('#f-fl').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target;
+    const { error } = await sb.from('festivos_locales').insert({ usuario_id: uid, fecha: f.fecha.value, nombre: f.nombre.value.trim() || 'Festivo local' });
+    if (error) return toast(msgError(error), 'error');
+    await cargarFestivos(); toast('Festivo local añadido'); diasVacTrabajador(uid); verCalendario();
+  };
+  $$('[data-fl-del]').forEach((b) => { b.onclick = async () => {
+    const { error } = await sb.from('festivos_locales').delete().eq('usuario_id', uid).eq('fecha', b.dataset.flDel);
+    if (error) return toast(msgError(error), 'error');
+    await cargarFestivos(); diasVacTrabajador(uid); verCalendario();
+  }; });
   $('#f-vacdias').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target, val = { vac_dias: Number(f.dias.value), vac_tipo: f.tipo.value };
     const ids = f.todos.checked ? trabajadoresTodos().filter((x) => A.filtCal?.todas || empresasDe(x.id).includes(A.empresaId)).map((x) => x.id) : [uid];
@@ -3030,8 +3064,8 @@ function editarVacaciones(v) {
   const cuenta = () => {
     if (f.desde.value && (!f.hasta.value || f.hasta.value < f.desde.value)) f.hasta.value = f.desde.value;
     if (!f.desde.value) { $('#vaced-dias').textContent = ''; return; }
-    let nat = 0, lab = 0, fes = 0; for (const d = new Date(f.desde.value + 'T12:00'); d <= new Date(f.hasta.value + 'T12:00'); d.setDate(d.getDate() + 1)) { nat++; if (esLaborable(d)) lab++; else if (d.getDay() % 6) fes++; }
     const uid = f.usuario_id.value, p = A.perfiles.find((x) => x.id === uid);
+    let nat = 0, lab = 0, fes = 0; for (const d = new Date(f.desde.value + 'T12:00'); d <= new Date(f.hasta.value + 'T12:00'); d.setDate(d.getDate() + 1)) { nat++; if (esLaborable(d, uid)) lab++; else if (d.getDay() % 6) fes++; }
     let resto = '';
     if (p) { const anio = Number(f.desde.value.slice(0, 4)), u = usadosVac((A.vacsCal || []).filter((x) => x.id !== v.id), uid, anio), lab2 = p.vac_tipo !== 'naturales';
       const quedan = (p.vac_dias ?? 23) - (lab2 ? u.lab : u.nat) - (lab2 ? lab : nat);
@@ -6451,16 +6485,18 @@ function verBuzon() {
 // ---------- Vacaciones ----------
 const CHIP_VAC = { pendiente: ['ambar', 'Pendiente'], aprobada: ['verde', 'Aprobada ✓'], rechazada: ['rojo', 'Rechazada'], anulada: ['', 'Anulada'] };
 const diaVac = (d) => new Date(d + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-const esLabVac = (d) => d.getDay() % 6 !== 0 && !(S.festivos || new Map()).has(diaLocal(d));
+const esLabVac = (d) => d.getDay() % 6 !== 0 && !(S.festivos || new Map()).has(diaLocal(d)) && !(S.festLoc || new Map()).has(diaLocal(d));
 function contarDiasVac(desde, hasta) {
   const a = new Date(desde + 'T12:00'), b = new Date(hasta + 'T12:00'); if (isNaN(a) || isNaN(b) || b < a) return null;
   let nat = 0, lab = 0, fes = 0; for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) { nat++; if (esLabVac(d)) lab++; else if (d.getDay() % 6) fes++; }
   return { nat, lab, fes };
 }
-async function cargarFestivosApp() {
-  if (S.festivos) return;
-  const { data, error } = await sb.from('festivos').select('fecha,nombre');
-  S.festivos = new Map(error ? [] : (data || []).map((f) => [f.fecha, f.nombre]));
+async function cargarFestivosApp(forzar) {
+  if (S.festivos && !forzar) return;
+  const [r, l] = await Promise.all([sb.from('festivos').select('fecha,nombre'), sb.from('festivos_locales').select('fecha,nombre').eq('usuario_id', S.user.id)]);
+  S.festivos = new Map(r.error ? [] : (r.data || []).map((f) => [f.fecha, f.nombre]));
+  S.festLoc = new Map(l.error ? [] : (l.data || []).map((f) => [f.fecha, f.nombre]));
+  S.festLocOk = !l.error;
 }
 // Días de vacaciones que le quedan en un año (aprobadas), según lo que tenga puesto la oficina
 function quedanVac(anio, extra = null) {
@@ -6502,22 +6538,40 @@ function pintarCalVac(q = quedanVac(new Date().getFullYear())) {
   const celdas = [];
   for (let i = 0; i < hueco; i++) celdas.push('<span></span>');
   for (let d = 1; d <= nd; d++) {
-    const f = new Date(a, m, d), k = diaLocal(f), v = deDia(k), fe = (S.festivos || new Map()).get(k);
-    const cls = ['cv-d', f.getDay() % 6 ? '' : 'fin', fe ? 'fest' : '', k === diaLocal(hoy) ? 'hoy' : '', v ? 'v ' + v.estado : ''].filter(Boolean).join(' ');
-    celdas.push(`<button type="button" class="${cls}" ${v ? `data-vac="${v.id}"` : fe ? `data-fest="${esc(fe)}"` : 'disabled'}>${d}</button>`);
+    const f = new Date(a, m, d), k = diaLocal(f), v = deDia(k), fe = (S.festivos || new Map()).get(k), fl = (S.festLoc || new Map()).get(k);
+    const elegible = S.modoFL && !v && !fe && f.getDay() % 6;
+    const cls = ['cv-d', f.getDay() % 6 ? '' : 'fin', fe ? 'fest' : '', fl ? 'fl' : '', k === diaLocal(hoy) ? 'hoy' : '', v ? 'v ' + v.estado : '', elegible ? 'eleg' : ''].filter(Boolean).join(' ');
+    const attr = S.modoFL ? (elegible ? `data-fl="${k}"` : 'disabled') : v ? `data-vac="${v.id}"` : fe ? `data-fest="${esc(fe)}"` : fl ? `data-festl="${esc(fl)}"` : 'disabled';
+    celdas.push(`<button type="button" class="${cls}" ${attr}>${d}</button>`);
   }
   const pend = data.filter((v) => v.estado === 'pendiente').length;
   c.innerHTML = `<div class="card" style="padding:.9rem">
     <div class="fila" style="justify-content:space-between;align-items:baseline;gap:.5rem;margin-bottom:.4rem"><h3 style="margin:0;white-space:nowrap">Mis vacaciones</h3>${q ? `<span class="peq" style="text-align:right">Te quedan <b>${q.quedan}</b> de ${q.total} días ${q.tipo === 'laborables' ? 'lab.' : 'nat.'}</span>` : ''}</div>
     <div class="cv-cab"><button type="button" class="cv-nav" data-cv="-1" aria-label="Mes anterior">‹</button><b>${MESES[m]} ${a}</b><button type="button" class="cv-nav" data-cv="1" aria-label="Mes siguiente">›</button></div>
     <div class="cv-grid">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<span class="cv-sem">${x}</span>`).join('')}${celdas.join('')}</div>
-    <div class="cv-ley"><span><i class="aprobada"></i>Aprobadas</span><span><i class="pendiente"></i>Pendientes${pend ? ` (${pend})` : ''}</span><span><i class="rechazada"></i>Rechazadas</span><span><i class="fest"></i>Festivo</span></div>
+    <div class="cv-ley"><span><i class="aprobada"></i>Aprobadas</span><span><i class="pendiente"></i>Pendientes${pend ? ` (${pend})` : ''}</span><span><i class="rechazada"></i>Rechazadas</span><span><i class="fest"></i>Festivo nacional/regional</span><span><i class="fl"></i>Mis festivos locales</span></div>
+    ${S.festLocOk ? (S.modoFL ? `<div class="aviso" style="margin-top:.6rem">Toca 2 días de ${a} (de lunes a viernes) para elegir tus festivos locales. Tocando uno elegido lo quitas.<button type="button" class="btn mini" style="margin-top:.5rem;width:100%" data-modofl>Hecho</button></div>`
+      : `<button type="button" class="btn mini sec" style="margin-top:.6rem;width:100%" data-modofl>Elegir mis festivos locales (${[...(S.festLoc || new Map()).keys()].filter((k) => k.startsWith(String(a))).length}/2 en ${a})</button>`) : ''}
     <div id="cv-det" class="peq" style="margin-top:.5rem"></div></div>`;
 }
 $('#mis-vacaciones').addEventListener('click', (e) => {
   const n = e.target.closest('[data-cv]');
   if (n) { const d = new Date(S.calVac.a, S.calVac.m + Number(n.dataset.cv), 1); S.calVac = { a: d.getFullYear(), m: d.getMonth() }; pintarCalVac(); return; }
+  if (e.target.closest('[data-modofl]')) { S.modoFL = !S.modoFL; pintarCalVac(); return; }
   const fe = e.target.closest('[data-fest]'); if (fe) { $('#cv-det').innerHTML = `★ <b>${fe.dataset.fest}</b> · festivo, no cuenta como día de vacaciones`; return; }
+  const fl0 = e.target.closest('[data-festl]'); if (fl0) { $('#cv-det').innerHTML = `★ <b>${fl0.dataset.festl}</b> · tu festivo local, no cuenta como día de vacaciones`; return; }
+  const fl = e.target.closest('[data-fl]');
+  if (fl) {
+    const k = fl.dataset.fl, ya = (S.festLoc || new Map()).has(k);
+    fl.disabled = true;
+    (async () => {
+      const { error } = ya ? await sb.from('festivos_locales').delete().eq('usuario_id', S.user.id).eq('fecha', k)
+        : await sb.from('festivos_locales').insert({ fecha: k, nombre: 'Festivo local' });
+      if (error) toast(msgError(error), 'error', 5000); else toast(ya ? 'Festivo local quitado' : 'Festivo local elegido');
+      await cargarFestivosApp(true); pintarCalVac();
+    })();
+    return;
+  }
   const b = e.target.closest('[data-vac]'); if (!b) return;
   const v = (S.vacaciones || []).find((x) => x.id === b.dataset.vac); if (!v) return;
   $('#cv-det').innerHTML = `<div class="item" style="align-items:flex-start;margin:0"><div class="txt"><b>${v.desde === v.hasta ? diaVac(v.desde) : `${diaVac(v.desde)} – ${diaVac(v.hasta)}`}</b>
