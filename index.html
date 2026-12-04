@@ -2295,9 +2295,9 @@ async function verFichajes() {
   const h05 = (ms) => Math.round(ms / 1800000) / 2, fmtH = (h) => h.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const total = filas.reduce((s, r) => s + h05(r.ms), 0), totalBruto = filas.reduce((s, r) => s + h05(r.bruto), 0);
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
-      <th>Fecha</th><th>NIF</th><th>Trabajador</th><th>Hora inicio</th><th>Hora fin</th><th class="num">Horas totales</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
+      <th>Fecha</th><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Hora inicio</th><th>Hora fin</th><th class="num">Horas totales</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
       <th class="centro">Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th><th></th></tr></thead><tbody>
-      ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td class="peq" style="white-space:nowrap">${esc(nifTrab(r.uid))}</td><td>${esc(nomTrab(r.uid))}</td>
+      ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td class="peq">${esc(A.perfiles.find((x) => x.id === r.uid)?.ref || '')}</td><td>${esc(nomTrab(r.uid))}</td><td class="peq" style="white-space:nowrap">${esc(nifTrab(r.uid))}</td>
         ${(() => { const ent = r.l.find((x) => x.tipo === 'entrada'), sal = [...r.l].reverse().find((x) => x.tipo === 'salida'), tr = r.l.filter((x) => x.tipo === 'entrada').length;
           const chipF = (x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}" title="Ver foto, ubicación y detalles">${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado || x.manual ? ' ✎' : ''}</button>`;
           return `<td style="white-space:nowrap">${ent ? chipF(ent) : '—'}${tr > 1 ? ` <span class="peq suave" title="La jornada tiene ${tr} tramos (sale y vuelve a entrar)">${tr} tramos</span>` : ''}</td>
@@ -2308,7 +2308,7 @@ async function verFichajes() {
         <td class="centro"><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
           <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td>
         <td style="text-align:right">${accionesIc(`data-ed-jornada="${r.k}"`, `data-del-jornada="${r.k}"`)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td colspan="5">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num">${fmtH(totalBruto)}</td><td></td><td class="num">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
+      </tbody><tfoot><tr><td colspan="6">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num">${fmtH(totalBruto)}</td><td></td><td class="num">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
 
   $('#ff-res').onclick = (e) => {
