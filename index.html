@@ -714,6 +714,32 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   /* Barra de título (app instalada): blanca, igual que la zona de los botones de la ventana */
   @media (display-mode: window-controls-overlay){ .barra-titulo{background:#fff;width:100%!important;margin-left:0!important;padding-left:calc(env(titlebar-area-x,0px) + .9rem)} }
 
+  /* ---- Calendario mensual de vacaciones ---- */
+  .mc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:rgba(0,0,0,.08);border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.06);user-select:none}
+  .mc-sem{background:#fafafc;padding:.45rem;font-size:.78rem;font-weight:600;color:var(--suave,#777);text-align:center}
+  .mc-d{background:rgba(255,255,255,.95);min-height:104px;padding:.3rem .35rem .4rem;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+  .mc-d.vacio{background:rgba(250,250,252,.8);cursor:default}
+  .mc-d.fin{background:#f6f6f8}
+  .mc-d.fest{background:#fdf0f0}
+  .mc-d.sel{background:#e9ecf2}
+  .mc-d:not(.vacio):hover{background:#f1f3f7}
+  .mc-n{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.82rem;font-weight:600;color:#3a3a3c;min-height:1.3rem}
+  .mc-d.fin .mc-n>span:first-child{color:#8e8e93}
+  .mc-d.hoy .mc-n>span:first-child{background:#1d1d1f;color:#fff;border-radius:999px;min-width:1.5rem;height:1.5rem;display:grid;place-items:center;padding:0 .3rem}
+  .mc-fest{font-size:.66rem;font-weight:600;color:#c5303a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mc-v{border:0;border-radius:6px;background:var(--c);color:#fff;font:inherit;font-size:.72rem;font-weight:600;text-align:left;padding:.15rem .4rem;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mc-v.p{background:repeating-linear-gradient(45deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 55%,#fff) 5px 10px);text-shadow:0 0 3px rgba(0,0,0,.55)}
+  .mc-v:hover{filter:brightness(1.08)}
+  .mc-loc{font-size:.68rem;color:#6e3aa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mc-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.45rem;vertical-align:0}
+  .mc-barra{height:6px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden}.mc-barra i{display:block;height:100%}
+
+  /* Eliminar: círculo rojo con guion blanco (estilo iOS) */
+  .btn-menos{border:0;background:none;padding:.15rem;cursor:pointer;border-radius:50%;display:inline-grid;place-items:center;line-height:0;vertical-align:middle}
+  .btn-menos .ic{width:22px;height:22px;vertical-align:0}
+  .btn-menos:hover{transform:scale(1.08)}.btn-menos:active{transform:scale(.94)}
+  .btn.peligro{--menos:#fff;--menos-l:#e5484d}
+
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
 .demo-caja .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem}
@@ -1193,7 +1219,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
 
 
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:var(--menos,#ff3b30);stroke:none"/><path d="M7.2 12h9.6" style="stroke:var(--menos-l,#fff);stroke-width:2.6;stroke-linecap:round;fill:none"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
@@ -1803,7 +1829,7 @@ const cargando = () => '<div class="vacio"><span class="cargando"></span></div>'
 const err = (e) => `<div class="aviso rojo">${esc(msgError(e))}</div>`;
 const quienAdmin = (id) => { const p = A.perfiles.find((x) => x.id === id); return p ? (p.rol === 'admin' ? (p.email || 'ADMIN') : p.nombre) : '¿?'; };
 const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#a-${n}"/></svg>`;
-const botonIc = (icono, attrs, titulo, peligro = false) => `<button type="button" class="btn mini borde${peligro ? ' ic-peligro' : ''}" ${attrs} title="${titulo}" aria-label="${titulo}">${ic(icono)}</button>`;
+const botonIc = (icono, attrs, titulo, peligro = false) => `<button type="button" class="${icono === 'papelera' ? 'btn-menos' : 'btn mini borde' + (peligro ? ' ic-peligro' : '')}" ${attrs} title="${titulo}" aria-label="${titulo}">${ic(icono)}</button>`;
 const accionesIc = (editar, eliminar) => `<span class="acc-ic">${editar ? botonIc('lapiz', editar, 'Editar') : ''}${eliminar ? botonIc('papelera', eliminar, 'Eliminar', true) : ''}</span>`;
 // Grupo: los que trabajan solos tienen como grupo «*SU NOMBRE» y se muestran sin grupo
 const esIndividual = (p) => !p.grupo || (String(p.grupo).startsWith('*') && norm(p.grupo) === norm(p.nombre));
@@ -2473,7 +2499,7 @@ async function verPartes() {
       <td><span class="chip ${chip[p.estado]}">${{ enviado: 'no validado', validado: 'validado', rechazado: 'rechazado' }[p.estado] || p.estado}</span>${valPor(p)}</td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
-        <button class="btn mini borde" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
+        <button class="btn-menos" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="6">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
     <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
@@ -2907,70 +2933,72 @@ function usadosVac(vacs, uid, anio, estados = ['aprobada']) {
   });
   return { nat, lab };
 }
+// Color fijo para cada trabajador
+const COLORES_VAC = ['#3e63dd', '#30a46c', '#e5484d', '#f76b15', '#8e4ec6', '#12a594', '#d6409f', '#ad7f58', '#0090ff', '#46a758', '#e54666', '#6e56cf', '#29a383', '#ffb224', '#5b5bd6', '#cb1d63'];
+const colorTrab = (uid) => { let h = 0; for (const c of uid || '') h = (h * 31 + c.charCodeAt(0)) % 9973; return COLORES_VAC[h % COLORES_VAC.length]; };
+const nomCorto = (uid) => { const n = nomTrab(uid) || ''; if (!n.includes(',')) return n; const [ap, no] = n.split(','); return `${no.trim().split(' ')[0]} ${ap.trim().split(' ')[0]}`.toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()); };
 async function verCalendario() {
-  const f = A.filtCal ||= { anio: new Date().getFullYear(), mes: new Date().getMonth(), todas: false, buscar: '' };
-  const ini = new Date(f.anio, f.mes, 1), fin = new Date(f.anio, f.mes + 1, 0), nd = fin.getDate();
+  const f = A.filtCal ||= { anio: new Date().getFullYear(), mes: new Date().getMonth(), todas: false };
   const { data: vacs, error } = await sb.from('vacaciones').select('*').in('estado', ['aprobada', 'pendiente'])
     .lte('desde', `${f.anio}-12-31`).gte('hasta', `${f.anio}-01-01`);
   if (error) { $('#sec').innerHTML = `<div class="aviso rojo">${/vacaciones|vac_/.test(error.message || '') ? 'Falta ejecutar las actualizaciones de la base de datos del 04-12-2026 (vacaciones).' : esc(msgError(error))}</div>`; return; }
   A.vacsCal = vacs;
   await cargarFestivos();
-  const iniK = isoDia(ini), finK = isoDia(fin);
-  const conVac = new Set(vacs.filter((v) => v.desde <= finK && v.hasta >= iniK).map((v) => v.usuario_id));
-  const trabs = trabajadoresTodos().filter((p) => p.activo !== false && (f.todas || empresasDe(p.id).includes(A.empresaId)) && (f.verTodos || conVac.has(p.id)));
-  const hoy = isoDia(new Date());
-  const dias = Array.from({ length: nd }, (_, i) => new Date(f.anio, f.mes, i + 1));
-  const LET = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
-  const celdas = (p) => dias.map((d) => {
-    const k = isoDia(d), v = vacs.find((x) => x.usuario_id === p.id && x.desde <= k && x.hasta >= k);
-    const fl = festLocDe(p.id).get(k);
-    const cls = ['d', d.getDay() % 6 ? '' : 'fin', A.festivos.has(k) ? 'fest' : '', fl ? 'fl' : '', k === hoy ? 'hoy' : '', v ? 'v' : '', v?.estado === 'pendiente' ? 'p' : '', v && v.desde === k ? 'ini' : '', v && v.hasta === k ? 'fin2' : ''].filter(Boolean).join(' ');
-    return `<td class="${cls}" data-u="${p.id}" data-k="${k}"${fl && !v ? ` title="Festivo local: ${esc(fl)}"` : ''}${v ? ` data-v="${v.id}" title="${esc(fmtFecha(v.desde + 'T12:00'))} – ${esc(fmtFecha(v.hasta + 'T12:00'))}${v.estado === 'pendiente' ? ' (por confirmar)' : ''}${v.comentario ? ' · ' + esc(v.comentario) : ''}"` : ''}></td>`;
-  }).join('');
-  const contador = (p) => {
-    const u = usadosVac(vacs, p.id, f.anio), pe = usadosVac(vacs, p.id, f.anio, ['pendiente']);
-    const tot = totalVac(p, f.anio), lab = p.vac_tipo !== 'naturales', usados = lab ? u.lab : u.nat, resto = tot - usados;
-    return `<td class="cnt" data-cnt="${p.id}" title="${lab && festSabado(f.anio).length ? `${p.vac_dias ?? 23} + ${festSabado(f.anio).length} por festivo en sábado. ` : ''}Pulsa para cambiar los días de vacaciones de este trabajador">
-      <b style="color:${resto < 0 ? 'var(--rojo)' : resto === 0 ? 'var(--suave)' : 'var(--verde-osc,#1f7a4d)'}">${resto}</b> <span class="suave">de ${tot} ${lab ? 'lab.' : 'nat.'}</span>${(lab ? pe.lab : pe.nat) ? ` <span class="chip ambar" style="font-size:.66rem;padding:0 .3rem">+${lab ? pe.lab : pe.nat}</span>` : ''}
-      <div class="barra"><i class="${usados > tot ? 'mas' : ''}" style="width:${tot ? Math.min(100, (usados / tot) * 100) : 0}%"></i></div></td>`;
+  const deEmpresa = (uid) => f.todas || empresasDe(uid).includes(A.empresaId);
+  const vis = vacs.filter((v) => deEmpresa(v.usuario_id));
+  const hoy = isoDia(new Date()), primero = new Date(f.anio, f.mes, 1), nd = new Date(f.anio, f.mes + 1, 0).getDate(), hueco = (primero.getDay() + 6) % 7;
+  const celdas = [];
+  for (let i = 0; i < hueco; i++) celdas.push('<div class="mc-d vacio"></div>');
+  for (let d = 1; d <= nd; d++) {
+    const fd = new Date(f.anio, f.mes, d), k = isoDia(fd), fe = A.festivos.get(k);
+    const del = vis.filter((v) => v.desde <= k && v.hasta >= k).sort((a, b) => alfa(nomTrab(a.usuario_id), nomTrab(b.usuario_id)));
+    const locales = [...A.festLoc].filter(([u, m]) => m.has(k) && deEmpresa(u)).map(([u]) => u);
+    celdas.push(`<div class="mc-d ${fd.getDay() % 6 ? '' : 'fin'} ${fe ? 'fest' : ''} ${k === hoy ? 'hoy' : ''}" data-dia="${k}">
+      <div class="mc-n"><span>${d}</span>${fe ? `<span class="mc-fest" title="${esc(fe)}">★ ${esc(fe)}</span>` : ''}</div>
+      ${del.map((v) => `<button type="button" class="mc-v ${v.estado === 'pendiente' ? 'p' : ''} ${v.desde === k || d === 1 ? 'ini' : ''}" data-v="${v.id}" style="--c:${colorTrab(v.usuario_id)}" title="${esc(nomTrab(v.usuario_id))} · ${fmtFecha(v.desde + 'T12:00')} – ${fmtFecha(v.hasta + 'T12:00')}${v.estado === 'pendiente' ? ' (por confirmar)' : ''}">${esc(nomCorto(v.usuario_id))}</button>`).join('')}
+      ${locales.map((u) => `<div class="mc-loc" title="Festivo local de ${esc(nomTrab(u))}">★ ${esc(nomCorto(u))}</div>`).join('')}</div>`);
+  }
+  while (celdas.length % 7) celdas.push('<div class="mc-d vacio"></div>');
+  // resumen del año: trabajadores con al menos un día
+  const conDias = [...new Set(vacs.map((v) => v.usuario_id))].filter(deEmpresa).map((u) => A.perfiles.find((p) => p.id === u)).filter(Boolean).sort((a, b) => alfa(a.nombre, b.nombre));
+  const filaRes = (p) => {
+    const lab = p.vac_tipo !== 'naturales', u = usadosVac(vacs, p.id, f.anio), pe = usadosVac(vacs, p.id, f.anio, ['pendiente']);
+    const tot = totalVac(p, f.anio), usados = lab ? u.lab : u.nat, pend = lab ? pe.lab : pe.nat, resto = tot - usados;
+    return `<tr data-cnt="${p.id}" style="cursor:pointer" title="Pulsa para ver o cambiar sus días de vacaciones y festivos locales">
+      <td><span class="mc-dot" style="background:${colorTrab(p.id)}"></span><b>${esc(p.nombre)}</b> <span class="suave">${esc(p.dni || '')}</span></td>
+      <td style="text-align:right">${tot} <span class="suave">${lab ? 'lab.' : 'nat.'}</span></td>
+      <td style="text-align:right">${usados}</td><td style="text-align:right">${pend ? `<span class="chip ambar">${pend}</span>` : '—'}</td>
+      <td style="text-align:right"><b style="color:${resto < 0 ? 'var(--rojo)' : 'var(--verde-osc,#1f7a4d)'}">${resto}</b></td>
+      <td style="width:22%"><div class="mc-barra"><i style="width:${tot ? Math.min(100, (usados / tot) * 100) : 0}%;background:${colorTrab(p.id)}"></i></div></td></tr>`;
   };
   $('#sec').innerHTML = `
     <div class="cal-cab">
       <button class="cal-nav" data-mes="-1" title="Mes anterior">‹</button><h2>${MESES[f.mes]} ${f.anio}</h2><button class="cal-nav" data-mes="1" title="Mes siguiente">›</button>
       <button class="btn mini borde" data-mes="hoy">Hoy</button>
-      <input id="cal-buscar" placeholder="Buscar trabajador…" value="${esc(f.buscar)}" style="max-width:220px;min-height:34px">
       <label class="peq fila" style="gap:.3rem"><input type="checkbox" id="cal-todas" ${f.todas ? 'checked' : ''} style="width:auto;min-height:0"> Todas las empresas</label>
-      <label class="peq fila" style="gap:.3rem" title="Por defecto solo salen los trabajadores con vacaciones este mes"><input type="checkbox" id="cal-vertodos" ${f.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver todos los trabajadores</label>
       <span class="crecer"></span>
       <button class="btn mini borde" id="cal-festivos">★ Festivos</button>
       <button class="btn mini" id="cal-nueva">${ic('mas')} Anotar vacaciones</button>
     </div>
-    <div class="cal-wrap"><table class="cal"><thead><tr><th class="nom">Trabajador</th>${dias.map((d) => { const k = isoDia(d), fe = A.festivos.get(k); return `<th class="dia ${k === hoy ? 'hoy' : ''} ${fe ? 'fest' : ''}" data-dia="${k}" title="${fe ? esc(fe) + ' · pulsa para quitar el festivo' : 'Pulsa para marcar festivo'}">${d.getDate()}<small>${fe ? '★' : LET[d.getDay()]}</small></th>`; }).join('')}<th class="cnt">Quedan ${f.anio}</th></tr></thead>
-      <tbody>${trabs.length ? '' : `<tr><td class="nom" style="color:var(--suave)">Nadie tiene vacaciones este mes</td><td colspan="${nd + 1}" style="text-align:left;padding:.6rem;color:var(--suave)">Pulsa «Anotar vacaciones» o marca «Ver todos los trabajadores» para anotarlas arrastrando.</td></tr>`}${trabs.map((p) => `<tr data-q="${esc(norm((p.nombre || '') + ' ' + (p.dni || '')))}"><td class="nom" title="${esc(p.nombre)}"><b>${esc(p.nombre)}</b>${p.dni ? ` <span class="suave">${esc(p.dni)}</span>` : ''}</td>${celdas(p)}${contador(p)}</tr>`).join('')}</tbody></table></div>
-    <div class="cal-ley"><span><i style="background:#30a46c"></i>Vacaciones aprobadas</span><span><i style="background:repeating-linear-gradient(45deg,#f5a524 0 4px,#f8c46b 4px 8px)"></i>Pedidas, por confirmar</span><span><i style="background:rgba(229,72,77,.18)"></i>Festivo nacional o regional</span><span><i style="background:rgba(142,78,198,.2)"></i>Festivo local elegido por el trabajador</span>
-      <span>Arrastra sobre los días de un trabajador para anotarle vacaciones · pulsa unas vacaciones para cambiarlas · pulsa un día de la cabecera para marcarlo festivo · pulsa el contador para cambiar sus días al año</span></div>`;
-  const filtrar = () => { const q = norm(f.buscar); $$('table.cal tbody tr').forEach((tr) => { tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'; }); };
-  filtrar();
-  $('#cal-buscar').oninput = (e) => { f.buscar = e.target.value; filtrar(); };
+    <div class="mc">${['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((x) => `<div class="mc-sem">${x}</div>`).join('')}${celdas.join('')}</div>
+    <div class="cal-ley"><span><i style="background:#3e63dd"></i>Vacaciones aprobadas (un color por trabajador)</span><span><i style="background:repeating-linear-gradient(45deg,#bbb 0 3px,#ddd 3px 6px)"></i>Pedidas, por confirmar</span><span><i style="background:rgba(229,72,77,.18)"></i>Festivo nacional o regional</span><span>★ Festivo local de un trabajador</span>
+      <span>Pulsa un día (o arrastra sobre varios) para anotar vacaciones · pulsa un nombre para cambiarlas</span></div>
+    <div class="card" style="margin-top:1rem"><h3 style="margin-top:0">Resumen ${f.anio} <span class="peq suave">· trabajadores con algún día de vacaciones</span></h3>
+      ${conDias.length ? `<div class="tc"><table class="t"><thead><tr><th>Trabajador</th><th style="text-align:right">Le corresponden</th><th style="text-align:right">Cogidos</th><th style="text-align:right">Pendientes</th><th style="text-align:right">Disponibles</th><th></th></tr></thead>
+        <tbody>${conDias.map(filaRes).join('')}</tbody></table></div>` : '<div class="vacio">Nadie ha cogido vacaciones todavía este año.</div>'}</div>`;
   $('#cal-todas').onchange = (e) => { f.todas = e.target.checked; verCalendario(); };
-  $('#cal-vertodos').onchange = (e) => { f.verTodos = e.target.checked; verCalendario(); };
   $$('[data-mes]').forEach((b) => { b.onclick = () => { if (b.dataset.mes === 'hoy') { f.anio = new Date().getFullYear(); f.mes = new Date().getMonth(); } else { const d = new Date(f.anio, f.mes + Number(b.dataset.mes), 1); f.anio = d.getFullYear(); f.mes = d.getMonth(); } verCalendario(); }; });
   $('#cal-nueva').onclick = () => editarVacaciones({});
   $('#cal-festivos').onclick = () => verFestivos();
-  $$('table.cal thead th.dia').forEach((th) => { th.style.cursor = 'pointer'; th.onclick = () => marcarFestivo(th.dataset.dia); });
-  // arrastrar para seleccionar días
+  $$('tr[data-cnt]').forEach((tr) => { tr.onclick = () => diasVacTrabajador(tr.dataset.cnt); });
+  // pulsar o arrastrar sobre los días para anotar
   let sel = null;
-  const pintaSel = () => $$('table.cal td.d').forEach((td) => td.classList.toggle('sel', !!sel && td.dataset.u === sel.u && td.dataset.k >= (sel.a < sel.b ? sel.a : sel.b) && td.dataset.k <= (sel.a < sel.b ? sel.b : sel.a)));
-  const tabla = $('table.cal');
-  tabla.onmousedown = (e) => { const td = e.target.closest('td.d'); if (!td || td.dataset.v) return; e.preventDefault(); sel = { u: td.dataset.u, a: td.dataset.k, b: td.dataset.k }; pintaSel(); };
-  tabla.onmouseover = (e) => { if (!sel) return; const td = e.target.closest('td.d'); if (td && td.dataset.u === sel.u) { sel.b = td.dataset.k; pintaSel(); } };
-  document.onmouseup = () => { if (!sel) return; const s0 = sel; sel = null; pintaSel(); if (A.sec === 'calendario') editarVacaciones({ usuario_id: s0.u, desde: s0.a < s0.b ? s0.a : s0.b, hasta: s0.a < s0.b ? s0.b : s0.a }); };
-  tabla.onclick = (e) => {
-    const td = e.target.closest('td.v'); if (td) return editarVacaciones(vacs.find((v) => v.id === td.dataset.v));
-    const c = e.target.closest('[data-cnt]'); if (c) diasVacTrabajador(c.dataset.cnt);
-  };
-  // al abrir, ir hasta hoy
-  const th = $('table.cal thead th.hoy'); if (th) $('.cal-wrap').scrollLeft = Math.max(0, th.offsetLeft - 320);
+  const mc = $('.mc');
+  const pintaSel = () => $$('.mc-d[data-dia]').forEach((c) => c.classList.toggle('sel', !!sel && c.dataset.dia >= (sel.a < sel.b ? sel.a : sel.b) && c.dataset.dia <= (sel.a < sel.b ? sel.b : sel.a)));
+  mc.onmousedown = (e) => { if (e.target.closest('.mc-v')) return; const c = e.target.closest('.mc-d[data-dia]'); if (!c) return; e.preventDefault(); sel = { a: c.dataset.dia, b: c.dataset.dia }; pintaSel(); };
+  mc.onmouseover = (e) => { if (!sel) return; const c = e.target.closest('.mc-d[data-dia]'); if (c) { sel.b = c.dataset.dia; pintaSel(); } };
+  document.onmouseup = () => { if (!sel) return; const s0 = sel; sel = null; pintaSel(); if (A.sec === 'calendario') editarVacaciones({ desde: s0.a < s0.b ? s0.a : s0.b, hasta: s0.a < s0.b ? s0.b : s0.a }); };
+  mc.onclick = (e) => { const b = e.target.closest('.mc-v'); if (b) editarVacaciones(vacs.find((v) => v.id === b.dataset.v)); };
   contarCal();
 }
 async function contarCal() {
@@ -3001,7 +3029,7 @@ async function verFestivos() {
       <label class="campo" style="margin:0;flex:0 0 8rem"><span>Tipo</span><select name="tipo"><option value="nacional">Nacional</option><option value="regional" selected>Regional</option></select></label>
       <button class="btn">Añadir</button></form>
     ${lista.length ? `<div class="tc"><table class="t"><tbody>${lista.map(([k, n]) => `<tr><td style="white-space:nowrap">${new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short' })} ${fmtFecha(k + 'T12:00')}</td><td><b>${esc(n)}</b></td><td><span class="chip ${A.festTipo.get(k) === 'nacional' ? 'rojo' : 'ambar'}">${A.festTipo.get(k) === 'nacional' ? 'Nacional' : 'Regional'}</span></td>
-      <td style="text-align:right"><button type="button" class="btn mini borde" data-fest-del="${k}">${ic('papelera')}</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">No hay festivos en ' + anio + '.</div>'}`);
+      <td style="text-align:right"><button type="button" class="btn-menos" data-fest-del="${k}">${ic('papelera')}</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">No hay festivos en ' + anio + '.</div>'}`);
   $('#f-fest').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target;
     const { error } = await sb.from('festivos').upsert({ fecha: f.fecha.value, nombre: f.nombre.value.trim() || 'Festivo', tipo: f.tipo.value });
@@ -3026,7 +3054,7 @@ function diasVacTrabajador(uid) {
     <label class="peq fila" style="gap:.4rem;margin:.2rem 0 .8rem"><input type="checkbox" name="todos" style="width:auto;min-height:0"> Aplicar a todos los trabajadores${A.filtCal?.todas ? '' : ' de esta empresa'}</label>
     <button class="btn bloque">Guardar</button></form>
     <h3 class="bloque-tit" style="margin-top:1.2rem">Festivos locales ${anio} <span class="peq suave">(2 al año; normalmente los elige él en su app)</span></h3>
-    <div id="fl-lista">${[...festLocDe(uid)].filter(([k]) => k.startsWith(String(anio))).map(([k, n]) => `<div class="fila" style="justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--borde)"><span>${fmtFecha(k + 'T12:00')} · ${esc(n)}</span><button type="button" class="btn mini borde" data-fl-del="${k}">${ic('papelera')}</button></div>`).join('') || '<div class="peq suave">Aún no ha elegido ninguno.</div>'}</div>
+    <div id="fl-lista">${[...festLocDe(uid)].filter(([k]) => k.startsWith(String(anio))).map(([k, n]) => `<div class="fila" style="justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--borde)"><span>${fmtFecha(k + 'T12:00')} · ${esc(n)}</span><button type="button" class="btn-menos" data-fl-del="${k}">${ic('papelera')}</button></div>`).join('') || '<div class="peq suave">Aún no ha elegido ninguno.</div>'}</div>
     <form id="f-fl" class="fila" style="gap:.5rem;align-items:flex-end;margin-top:.6rem"><label class="campo" style="margin:0;flex:0 0 11rem"><span>Fecha</span><input type="date" name="fecha" required></label>
       <label class="campo" style="margin:0;flex:1"><span>Nombre</span><input name="nombre" placeholder="Ej.: Fiestas de Cieza" maxlength="80"></label><button class="btn borde">Añadir</button></form>`);
   $('#f-fl').onsubmit = async (e) => {
@@ -3052,10 +3080,11 @@ function diasVacTrabajador(uid) {
 // Anotar o cambiar unas vacaciones desde el calendario
 function editarVacaciones(v) {
   const nueva = !v.id;
-  const opts = trabajadoresTodos().filter((p) => p.activo !== false).map((p) => `<option value="${p.id}" ${p.id === v.usuario_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
+  const opts = trabajadoresTodos().filter((p) => p.activo !== false && (p.usa_vacaciones !== false || p.id === v.usuario_id)).map((p) => `<option value="${p.id}" ${p.id === v.usuario_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
   modal(`${cabModal(nueva ? 'Anotar vacaciones' : 'Vacaciones de ' + esc(nomTrab(v.usuario_id)))}<form id="f-vaced">
     ${!nueva && v.estado === 'pendiente' ? '<div class="aviso" style="margin-bottom:.6rem">Pedidas por el trabajador desde su app, <b>por confirmar</b>.</div>' : ''}
     <label class="campo"><span>Trabajador</span><select name="usuario_id" required ${nueva ? '' : 'disabled'}><option value="">Elige…</option>${opts}</select></label>
+    ${nueva ? '<p class="peq suave" style="margin:-.3rem 0 .6rem">Solo salen los trabajadores con las vacaciones activadas en su ficha (Configuración › Trabajadores).</p>' : ''}
     <div class="grid2"><label class="campo"><span>Desde</span><input type="date" name="desde" value="${v.desde || ''}" required></label>
       <label class="campo"><span>Hasta</span><input type="date" name="hasta" value="${v.hasta || ''}" required></label></div>
     <div id="vaced-dias" class="peq" style="margin:-.2rem 0 .6rem"></div>
@@ -3136,7 +3165,7 @@ async function verVacaciones() {
       <div class="fila" style="gap:.4rem">
         ${v.estado === 'anulada' ? '' : `${v.estado !== 'aprobada' ? `<button class="btn mini" data-vac-ok="${v.id}">✓ Aprobar</button>` : ''}
         ${v.estado !== 'rechazada' ? `<button class="btn mini peligro" data-vac-no="${v.id}">✗ ${v.estado === 'aprobada' ? 'Anular aprobación' : 'Rechazar'}</button>` : ''}`}
-        <span class="crecer"></span><button class="btn mini borde" data-vac-borrar="${v.id}" title="Borrar la solicitud">${ic('papelera')}</button></div></div>`; };
+        <span class="crecer"></span><button class="btn-menos" data-vac-borrar="${v.id}" title="Borrar la solicitud">${ic('papelera')}</button></div></div>`; };
   $('#fv-res').innerHTML = data.length ? `<div class="bz-lista">${data.map((v) => `<div class="bz-msg ${v.estado === 'pendiente' ? 'nuevo' : ''}" data-msg="${v.id}">
       <span>${v.estado === 'pendiente' ? '<span class="pto"></span>' : ''}</span>${avatar(v.usuario_id)}
       <div style="min-width:0"><div class="de"><b>${esc(nomTrab(v.usuario_id))}</b><span class="peq suave">${esc(nifTrab(v.usuario_id) || '')}</span></div>
@@ -3414,7 +3443,7 @@ async function pintarDocsTrabajador(uid) {
       <td><span class="chip verde">RGPD</span> <b>${esc(act.titulo || 'Protección de datos')}</b>${ultCons ? ` <span class="suave">· v${ultCons.version}${ultCons.acepta_biometria ? ' · acepta reconocimiento facial' : ' · sin reconocimiento facial'}</span>` : ''}</td>
       <td class="suave" style="white-space:nowrap">${ultCons?.recogido_por && ultCons.recogido_por !== uid ? 'Recogida por ' + esc(nomTrab(ultCons.recogido_por)) : ''}</td>
       <td style="white-space:nowrap">${ultCons ? `<span class="suave">Firmado el ${fmtFechaCorta(ultCons.firmado)}</span>${alDia ? '' : ` <span class="chip ambar">falta firmar la v${act.version}</span>`}` : '<span class="chip rojo">Pendiente de firmar</span>'}</td>
-      <td style="text-align:right;white-space:nowrap">${ultCons ? `<button type="button" class="btn mini borde" data-ftcons="${ultCons.id}">${ic('ojo')} Ver</button> <button type="button" class="btn mini borde" data-ftcons-del="${ultCons.id}" title="Eliminar la firma (tendrá que volver a firmarlo al abrir la app)">${ic('papelera')}</button>` : ''}</td></tr>`;
+      <td style="text-align:right;white-space:nowrap">${ultCons ? `<button type="button" class="btn mini borde" data-ftcons="${ultCons.id}">${ic('ojo')} Ver</button> <button type="button" class="btn-menos" data-ftcons-del="${ultCons.id}" title="Eliminar la firma (tendrá que volver a firmarlo al abrir la app)">${ic('papelera')}</button>` : ''}</td></tr>`;
   if (!data.length && !filaRgpd) { c.textContent = 'Todavía no ha firmado ningún documento.'; return; }
   c.classList.remove('suave');
   c.innerHTML = `<div class="tc"><table class="t" style="margin:0"><tbody>${filaRgpd}${data.map((d) => `<tr>
@@ -3423,7 +3452,7 @@ async function pintarDocsTrabajador(uid) {
       <td class="suave" style="white-space:nowrap">${d.firmado_en ? 'Firmado el ' + fmtFechaCorta(d.firmado_en) + (d.firmado_en_app ? ' (app)' : '') : 'Firmado'}</td>
       <td style="text-align:right;white-space:nowrap">${d.ruta_firmado ? `<button type="button" class="btn mini borde" data-ftdoc="${esc(d.ruta_firmado)}">${ic('ojo')} Ver</button>` : '<span class="suave">generando PDF…</span>'}
         ${['epis', 'modelo145'].includes(d.tipo) && d.firmado_en_app ? `<button type="button" class="btn mini borde" data-ftdoc-rehacer="${d.id}" title="Volver a generar el PDF firmado (con el logotipo, la firma y el sello actuales de la empresa)">${ic('recargar')}</button>` : ''}
-        <button type="button" class="btn mini borde" data-ftdoc-del="${d.id}" title="Eliminar el documento firmado">${ic('papelera')}</button></td></tr>`).join('')}
+        <button type="button" class="btn-menos" data-ftdoc-del="${d.id}" title="Eliminar el documento firmado">${ic('papelera')}</button></td></tr>`).join('')}
     </tbody></table></div>`;
   c.onclick = async (e) => {
     const b = e.target.closest('[data-ftdoc]'); if (b) abrirArchivo('documentos_firma', b.dataset.ftdoc);
@@ -3494,7 +3523,7 @@ async function verTrabajadores() {
       <td class="peq">${empresasDe(p) || '<span class="chip rojo">ninguna</span>'}</td>
       <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && ic('tractor') + ' Conductor/Tractorista', p.puede_peon && ic('brote') + ' Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
       <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
-        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">' + ic('gasoil') + '</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>' + ic('camara') + ' Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">' + ic('camara') + '</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
+        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">' + ic('gasoil') + '</span>' : ''}${p.usa_vacaciones ? ' <span class="chip" title="Usa las vacaciones">' + ic('calendario') + '</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>' + ic('camara') + ' Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">' + ic('camara') + '</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
       <td style="text-align:right">${accionesIc('data-ed-trab', `data-eliminar-trab="${p.id}"`)}</td></tr>`).join('') || '<tr><td colspan="11" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
     </tbody></table></div>
     <p class="suave peq">Si un trabajador se registra por su cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
@@ -3645,6 +3674,7 @@ function fichaTrabajador(p) {
         <div id="ft-ref-estado" class="peq suave" style="margin-top:.4rem">Foto de frente, con buena luz, sin gafas de sol ni gorra. Se usa para comprobar la cara al fichar.</div>
         <label class="interruptor">Puede fichar <input type="checkbox" name="activo" ${p?.activo !== false ? 'checked' : ''}></label>
         <label class="interruptor"><span>${ic('gasoil')}Usa el apartado de gasoil</span> <input type="checkbox" name="usa_gasoil" ${p?.usa_gasoil ? 'checked' : ''}></label>
+        <label class="interruptor"><span>${ic('calendario')}Usa las vacaciones (pedirlas en la app)</span> <input type="checkbox" name="usa_vacaciones" ${p?.usa_vacaciones ? 'checked' : ''}></label>
         ${p ? '<button type="button" class="btn bloque peligro" id="ft-eliminar" style="margin-top:1.4rem">' + ic('papelera') + ' Eliminar trabajador</button>' : ''}
       </div>
       <div>
@@ -3775,7 +3805,7 @@ function fichaTrabajador(p) {
       }
       const { error } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto, ref: f.ref.value.trim() || null,
         dni: nif || null, telefono: f.telefono.value.trim() || null,
-        usa_gasoil: f.usa_gasoil.checked, puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked,
+        usa_gasoil: f.usa_gasoil.checked, ...('usa_vacaciones' in (A.perfiles[0] || {}) ? { usa_vacaciones: f.usa_vacaciones.checked } : {}), puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked,
         activo: f.activo.checked, acceso: credSi, rol: 'trabajador', grupo, rol_cuadrilla: rolC, encargado: rolC === 'encargado' }).eq('id', uid);
       if (error) throw error;
       // trabajadores a su cargo (encargado que valida partes)
@@ -4573,7 +4603,7 @@ function pintarDocFirma() {
         ${d.tipo === 'archivo' ? '' : '<button type="button" class="btn mini wa" data-doc-wa title="Enviar al trabajador por WhatsApp para que lo firme">WhatsApp</button>'}`}
         ${d.ruta_firmado ? '<button type="button" class="btn mini sec" data-doc-verfirm title="Ver el documento firmado">' + ic('firma') + '</button>' : ''}
         ${d.ruta_firmado || d.tipo === 'archivo' ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el documento firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-doc-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
-        <button type="button" class="btn mini borde" data-doc-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`).join('')}
+        <button type="button" class="btn-menos" data-doc-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`).join('')}
     </tbody></table></div>`
     : '<div class="vacio">No hay documentos pendientes con estos filtros. Los firmados están en la ficha de cada trabajador (Configuración › Trabajadores).</div>';
   const tab = $('#fd-tabla'); if (!tab) return;
@@ -5061,13 +5091,13 @@ function pintarAlbaranes() {
       <td class="peq">${a.enviado ? fmtFechaHora(a.enviado) : '<span class="suave">—</span>'}</td>
       <td class="peq" style="max-width:210px;word-break:break-word">${celdaCorreo(a, clientes)}</td>
       <td style="white-space:nowrap">${a.estado === 'nuevo' ? `<button type="button" class="btn mini" data-alb-revisar>${ic('lapiz')} Revisar</button>
-        <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>` : `
+        <button type="button" class="btn-menos" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>` : `
         ${a.parte_id ? `<button type="button" class="btn mini borde" data-alb-revisar title="Revisar o corregir y volver a generar">${ic('lapiz')}</button>` : ''}
         <button type="button" class="btn mini borde" data-alb-ver title="Ver el albarán">${ic('ojo')}</button>
         <button type="button" class="btn mini wa" data-alb-wa title="Enviar al cliente por WhatsApp para que lo firme">WhatsApp</button>
         ${a.ruta_firmado ? '<button type="button" class="btn mini sec" data-alb-verfirm title="Ver el albarán firmado">' + ic('firma') + '</button>' : ''}
         ${a.ruta_firmado ? '' : '<label class="btn mini borde" style="cursor:pointer" title="Subir el albarán firmado en papel (PDF o foto)">' + ic('subir') + ' Firmado<input type="file" data-alb-subir accept="application/pdf,.pdf,image/*" style="display:none"></label>'}
-        <button type="button" class="btn mini borde" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`}`).join('')}
+        <button type="button" class="btn-menos" data-alb-borrar title="Eliminar">${ic('papelera')}</button></td></tr>`}`).join('')}
     </tbody></table></div>`
     : '<div class="vacio">No hay albaranes con estos filtros. Se crean al validar los partes de los trabajadores; también puedes importar albaranes en PDF.</div>';
   const tab = $('#fa-tabla'); if (!tab) return;
@@ -6481,6 +6511,7 @@ function bzPestana(t) {
   if (t === 'enviados' && S.vista === 'buzon') pintarVacaciones();
 }
 function verBuzon() {
+  $('#tbz-vac').classList.toggle('oculto', !S.perfil?.usa_vacaciones);
   bzPestana(S.bzTab || 'recibidos');
   pintarArchivosOficina(); pintarEnvios(); pintarVacaciones();
 }
@@ -6513,6 +6544,7 @@ function quedanVac(anio, extra = null) {
 }
 async function pintarVacaciones(avisar) {
   const c = $('#mis-vacaciones'); if (!c || !S.user) return;
+  if (!S.perfil?.usa_vacaciones) { c.innerHTML = ''; return; }
   await cargarFestivosApp();
   const { data, error } = await sb.from('vacaciones').select('*').eq('usuario_id', S.user.id).neq('estado', 'anulada').order('desde', { ascending: false }).limit(30);
   if (error) { c.innerHTML = ''; return; }
