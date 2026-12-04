@@ -3550,13 +3550,15 @@ async function verTrabajadores() {
   subnav('config', 'trabajadores');
   await recargarBase();
   const trab = A.perfiles.filter((p) => p.rol !== 'admin');
-  const soloEmp = A.verTodos ? trab : trab.filter((p) => A.empleos.some((e) => e.usuario_id === p.id && e.empresa_id === A.empresaId) || !A.empleos.some((e) => e.usuario_id === p.id));
+  // por defecto, los de todas las empresas; se puede filtrar por una
+  A.filtEmpTrab ??= '';
+  const soloEmp = !A.filtEmpTrab ? trab : trab.filter((p) => A.empleos.some((e) => e.usuario_id === p.id && e.empresa_id === A.filtEmpTrab) || !A.empleos.some((e) => e.usuario_id === p.id));
   const grupos = [...new Set(soloEmp.map(grupoVisible).filter(Boolean))].sort();
   if (A.filtGrupo && !grupos.includes(A.filtGrupo)) A.filtGrupo = '';
   // filtro por rol: 'propio' = en blanco (ficha él mismo)
   const lista = soloEmp.filter((p) => (!A.filtGrupo || p.grupo === A.filtGrupo) && (!A.filtRol || (p.rol_cuadrilla || 'propio') === A.filtRol))
     .sort((a, b) => alfa(a.nombre || a.email, b.nombre || b.email));
-  const empresasDe = (p) => A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(A.empresas.find((x) => x.id === e.empresa_id)?.nombre)).join(', ');
+  const empresasDe = (p) => A.empleos.filter((e) => e.usuario_id === p.id).map((e) => esc(nomEmpCorto(e.empresa_id))).join('<br>');
   $('#sec').innerHTML = `
     ${trab.some((p) => p.foto_pendiente_ruta) ? `<div class="aviso fila" style="justify-content:space-between">${ic('camara')} Hay ${trab.filter((p) => p.foto_pendiente_ruta).length} foto(s) de ficha enviadas por trabajadores pendientes de validar.
       <button class="btn mini ambar" data-validar-fotos>Revisar fotos</button></div>` : ''}
@@ -3564,22 +3566,19 @@ async function verTrabajadores() {
       <div class="fila" style="gap:.6rem;flex-wrap:wrap"><input id="ft-buscar" placeholder="Buscar por nombre, NIF, ref…" style="width:260px;min-height:38px">
       <select id="ft-grupo" style="width:auto;min-height:38px"><option value="">Todos los grupos</option>${grupos.map((g) => `<option ${g === A.filtGrupo ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="ft-rol" style="width:auto;min-height:38px">${[['', 'Todos los roles'], ['supervisor', 'Encargado'], ['encargado', 'Jefe de cuadrilla'], ['sin_rol', 'Sin rol'], ['propio', 'En blanco (ficha él mismo)']].map(([v, t]) => `<option value="${v}" ${v === (A.filtRol || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      <label class="fila peq" style="gap:.3rem"><input type="checkbox" id="ft-todos" ${A.verTodos ? 'checked' : ''} style="width:auto;min-height:0"> Ver de todas las empresas</label>
+      <select id="ft-emp" style="width:auto;min-height:38px"><option value="">Todas las empresas</option>${A.empresas.map((e) => `<option value="${e.id}" ${e.id === A.filtEmpTrab ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
       <button class="btn mini" id="ft-alta">+ Alta de trabajador</button></div></div>
-    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Correo de acceso</th><th>Grupo</th><th>Rol</th><th>Empresa</th><th>Puesto</th><th>Estado</th><th></th></tr></thead><tbody>
-    ${lista.map((p) => `<tr data-q="${esc(norm([p.ref, p.nombre, p.email, p.dni, p.telefono, grupoVisible(p)].join(' ')))}" data-editar="${p.id}" style="cursor:pointer">
-      <td>${esc(p.ref || '')}</td><td><b>${esc(p.nombre || '—')}</b></td><td>${esc(p.dni || '')}</td><td style="white-space:nowrap">${esc(p.telefono || '')}</td><td>${p.email ? esc(p.email) + (p.acceso === false ? ' <span class="chip rojo">acceso desactivado</span>' : '') : '<span class="chip">sin acceso</span>'}</td>
-      <td class="peq" style="white-space:nowrap">${esc(grupoVisible(p))}</td>
-      <td class="peq">${chipRol(p)}</td>
+    <div class="scroll"><table class="t" id="ft-tabla"><thead><tr><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Teléfono</th><th>Empresa</th><th></th></tr></thead><tbody>
+    ${lista.map((p) => `<tr data-q="${esc(norm([p.ref, p.nombre, p.email, p.dni, p.telefono, grupoVisible(p)].join(' ')))}" data-editar="${p.id}" style="cursor:pointer${p.activo ? '' : ';opacity:.55'}" title="${p.activo ? '' : 'Inactivo'}">
+      <td>${esc(p.ref || '')}</td>
+      <td><b>${esc(p.nombre || '—')}</b>${p.activo ? '' : ' <span class="chip rojo">Inactivo</span>'}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>' + ic('camara') + ' Foto por validar</button>' : ''}</td>
+      <td>${esc(p.dni || '')}</td><td style="white-space:nowrap">${esc(p.telefono || '')}</td>
       <td class="peq">${empresasDe(p) || '<span class="chip rojo">ninguna</span>'}</td>
-      <td class="peq" style="white-space:nowrap">${[p.puede_tractorista && ic('tractor') + ' Conductor/Tractorista', p.puede_peon && ic('brote') + ' Peón'].filter(Boolean).join('<br>') || '<span class="chip ambar">sin puesto</span>'}</td>
-      <td>${p.activo ? '<span class="chip verde">Activo</span>' : '<span class="chip rojo">Inactivo</span>'}
-        ${p.usa_gasoil ? ' <span class="chip" title="Usa el apartado de gasoil">' + ic('gasoil') + '</span>' : ''}${p.usa_vacaciones ? ' <span class="chip" title="Usa las vacaciones">' + ic('calendario') + '</span>' : ''}${p.foto_pendiente_ruta ? ' <button class="chip ambar chipbtn" data-validar-fotos>' + ic('camara') + ' Por validar</button>' : (p.descriptor_facial ? ' <span class="chip azul" title="Tiene foto de referencia">' + ic('camara') + '</span>' : ' <span class="chip ambar">Sin foto</span>')}</td>
-      <td style="text-align:right">${accionesIc('data-ed-trab', `data-eliminar-trab="${p.id}"`)}</td></tr>`).join('') || '<tr><td colspan="11" class="suave">No hay trabajadores en esta empresa.</td></tr>'}
+      <td style="text-align:right">${accionesIc('data-ed-trab', `data-eliminar-trab="${p.id}"`)}</td></tr>`).join('') || '<tr><td colspan="6" class="suave">No hay trabajadores con estos filtros.</td></tr>'}
     </tbody></table></div>
     <p class="suave peq">Si un trabajador se registra por su cuenta, aparece aquí como <b>Inactivo</b> hasta que lo actives y le asignes empresa.</p>`;
   $('#ft-buscar').oninput = (e) => { const q = norm(e.target.value); $$('#ft-tabla tbody tr[data-q]').forEach((tr) => { tr.style.display = tr.dataset.q.includes(q) ? '' : 'none'; }); };
-  $('#ft-todos').onchange = (e) => { A.verTodos = e.target.checked; verTrabajadores(); };
+  $('#ft-emp').onchange = (e) => { A.filtEmpTrab = e.target.value; verTrabajadores(); };
   $('#ft-grupo').onchange = (e) => { A.filtGrupo = e.target.value; verTrabajadores(); };
   $('#ft-rol').onchange = (e) => { A.filtRol = e.target.value; verTrabajadores(); };
   $('#ft-alta').onclick = () => fichaTrabajador(null);
