@@ -2879,8 +2879,10 @@ async function verNominas() {
   $('#sec').innerHTML = `
     <div class="grid2" style="align-items:start">
       <div class="card"><h3>Actualizar nóminas</h3>
-        <p class="suave peq">Lee la carpeta <b>TRABAJADORES</b> de la unidad V: (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO › <b>Nomina_AAAA-MM.pdf</b>)
-          y publica a cada trabajador, de todas las empresas, las nóminas que le falten o que se hayan modificado. Las que ya están publicadas y sin cambios no se tocan.</p>
+        <p class="suave peq">1. Busca el PDF de nóminas <b>firmado</b> (…_signed.pdf) de cada mes en EMPRESA › DTO. LABORAL › NOMINAS › AÑO › MES y guarda la nómina de cada trabajador en su carpeta
+          (TRABAJADORES › APELLIDOS, NOMBRE › EMPRESA › NOMINAS › AÑO › <b>Nomina_AAAA-MM.pdf</b>).<br>
+          2. Publica a cada trabajador, de todas las empresas, las nóminas que le falten o que se hayan modificado. Lo que ya está repartido y publicado no se toca.<br>
+          La primera vez pide la carpeta <b>Empresa - NAS</b> de la unidad V:.</p>
         <button class="btn bloque" id="fn-actualizar">${ic('importar')} Actualizar nóminas</button>
         <div id="fn-reparto" style="margin-top:.8rem"></div></div>
       <div class="card"><h3>Subir un contrato</h3>
@@ -2892,7 +2894,6 @@ async function verNominas() {
         <label class="campo"><span>PDF</span><input type="file" accept="application/pdf" id="fn-suelta"></label>
         <button class="btn mini" id="fn-subir">Enviar contrato a firmar</button></div>
     </div>
-    <p class="aviso verde peq">El servidor también publica solo, cada hora, lo que haya en las carpetas de los trabajadores. «Actualizar nóminas» lo hace al momento desde este ordenador.</p>
 `;
   $('#fn-actualizar').onclick = () => actualizarNominas();
   $('#fn-subir').onclick = async () => {
@@ -3344,29 +3345,36 @@ async function cargarPdfjs() {
 // carpeta = «APELLIDOS, NOMBRE» del trabajador · subcarpeta = empresa · NOMINAS/**/Nomina_AAAA-MM.pdf (13 y 14 = pagas extra)
 const RE_NOMINA = /^nomina[ _-](\d{4})[ _-](\d{1,2})\.pdf$/i;
 const normEmpresa = (s) => norm(s).split(' ').filter((w) => !['S', 'L', 'SL', 'SLU', 'SA', 'U', 'A', 'SAT', 'CB'].includes(w)).map((w) => (['AGRICOLA', 'AGRIC'].includes(w) ? 'AGR' : w)).join(' ');
-function idbCarpeta(op, valor) {
+function idbCarpeta(op, valor, clave = 'carpeta_trabajadores') {
   return new Promise((ok) => {
     try {
       const q = indexedDB.open('portal_admin', 1);
       q.onupgradeneeded = () => q.result.createObjectStore('kv');
       q.onsuccess = () => { try { const tx = q.result.transaction('kv', op ? 'readwrite' : 'readonly'), st = tx.objectStore('kv');
-        const r = op ? st.put(valor, 'carpeta_trabajadores') : st.get('carpeta_trabajadores'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } };
+        const r = op ? st.put(valor, clave) : st.get(clave); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } };
       q.onerror = () => ok(null);
     } catch { ok(null); }
   });
 }
-async function carpetaTrabajadores(elegirOtra) {
-  let h = elegirOtra ? null : await idbCarpeta();
+// La carpeta «Empresa - NAS» se pide una vez (lectura y escritura) y se recuerda en este ordenador
+async function carpetaNas(elegirOtra) {
+  let h = elegirOtra ? null : await idbCarpeta(false, undefined, 'carpeta_nas');
   if (h) {
-    try { if ((await h.queryPermission({ mode: 'read' })) !== 'granted' && (await h.requestPermission({ mode: 'read' })) !== 'granted') h = null; } catch { h = null; }
+    try { if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') h = null; } catch { h = null; }
   }
   if (!h) {
-    h = await window.showDirectoryPicker({ id: 'trabajadores', mode: 'read' });
-    // si eligen la carpeta de arriba, se baja a TRABAJADORES
-    for await (const [n, x] of h.entries()) if (x.kind === 'directory' && norm(n) === 'TRABAJADORES') { h = x; break; }
-    await idbCarpeta(true, h);
+    h = await window.showDirectoryPicker({ id: 'nas', mode: 'readwrite' });
+    if (!(await dirHijo(h, 'TRABAJADORES'))) {
+      throw new Error(norm(h.name) === 'TRABAJADORES' ? 'Elige la carpeta de arriba, «Empresa - NAS» (la que contiene TRABAJADORES y las carpetas de las empresas).'
+        : `La carpeta «${h.name}» no contiene TRABAJADORES. Elige «Empresa - NAS».`);
+    }
+    await idbCarpeta(true, h, 'carpeta_nas');
   }
   return h;
+}
+async function dirHijo(dir, nombre) {
+  for await (const [n, x] of dir.entries()) if (x.kind === 'directory' && norm(n) === norm(nombre)) return x;
+  return null;
 }
 async function* pdfsNominas(dir, ruta) {
   for await (const [n, x] of dir.entries()) {
@@ -3374,24 +3382,119 @@ async function* pdfsNominas(dir, ruta) {
     else yield { nombre: n, ruta: ruta + n, h: x };
   }
 }
+
+// ---------- Reparto del PDF firmado del mes (mismas reglas que repartir_nominas.py) ----------
+// EMPRESA\DTO. LABORAL\NOMINAS\AÑO\MM MES\*signed*.pdf  →  TRABAJADORES\APELLIDOS, NOMBRE\EMPRESA\NOMINAS\AÑO\Nomina_AAAA-MM.pdf
+const REPARTO_EMPRESAS = [
+  { nombre: 'AGR DON VICTORIO, SL', carpeta: '5011 AGRICOLA DON VICTORIO, S.L' },
+  { nombre: 'AGRITRAMEC, SL', carpeta: '5015 AGRITRAMEC, S.L' },
+];
+const nzR = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
+const juntoR = (s) => nzR(s).split(/\s+/).filter(Boolean).join(' ');
+const tokensR = (s) => nzR(s).split(/\s+/).filter((t) => t.length > 2);
+// a qué carpeta de trabajador va una página: todas las palabras del nombre (de más de 2 letras) deben estar en la página
+function trabajadorDePagina(textos, trabajadores) {
+  const palabras = new Set(), juntos = textos.map((t) => ` ${juntoR(t)} `);
+  textos.forEach((t) => nzR(t).split(/\s+/).forEach((w) => w && palabras.add(w)));
+  let c = trabajadores.filter((x) => x.tk.length && x.tk.every((t) => palabras.has(t)));
+  if (!c.length) c = trabajadores.filter((x) => x.junto.length > 24 && juntos.some((j) => j.includes(x.junto.slice(0, 24)))); // nombre cortado en la nómina
+  if (c.length > 1) { // varios: el nombre completo más largo que aparezca tal cual
+    const ex = c.filter((x) => juntos.some((j) => j.includes(` ${x.junto} `)));
+    if (ex.length) { const max = Math.max(...ex.map((x) => x.junto.length)); c = ex.filter((x) => x.junto.length === max); }
+  }
+  return c;
+}
+async function analizarReparto(base, dirTrab, aviso) {
+  const trabajadores = [];
+  for await (const [n, x] of dirTrab.entries()) if (x.kind === 'directory') trabajadores.push({ carpeta: n, tk: tokensR(n), junto: juntoR(n), h: x });
+  const hechos = (await idbCarpeta(false, undefined, 'repartidos')) || {};
+  const res = { repartos: [], sinAsignar: [], existentes: 0, fuentes: [], hechos };
+  let pdfjs = null;
+  for (const emp of REPARTO_EMPRESAS) {
+    let dEmp = null;
+    for await (const [n, x] of base.entries()) if (x.kind === 'directory' && (n === emp.carpeta || normEmpresa(n.replace(/^\d+\s+/, '')) === normEmpresa(emp.nombre))) { dEmp = x; break; }
+    const dNom = dEmp && await dirHijo(dEmp, 'DTO. LABORAL').then((d) => d && dirHijo(d, 'NOMINAS'));
+    if (!dNom) continue;
+    for await (const [anio, dA] of dNom.entries()) {
+      if (dA.kind !== 'directory' || !/^\d{4}$/.test(anio)) continue;
+      for await (const [mesN, dM] of dA.entries()) {
+        const mm = /^(\d{2})\b/.exec(mesN);
+        if (dM.kind !== 'directory' || !mm) continue;
+        for await (const [fn, fh] of dM.entries()) {
+          if (fh.kind !== 'file' || !/\.pdf$/i.test(fn) || !/signed/i.test(fn)) continue;
+          const file = await fh.getFile(), clave = `${emp.nombre}|${anio}|${mm[1]}|${fn}|${file.size}|${file.lastModified}`;
+          if (hechos[clave]) continue; // ya repartido y sin cambios desde entonces
+          aviso(`Leyendo ${emp.nombre} · ${mesN} ${anio}…`);
+          pdfjs ||= await cargarPdfjs();
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
+          const grupos = new Map(), fuente = { clave, bytes, emp: emp.nombre, anio, mes: mm[1], nombre: `${emp.nombre} · ${mesN} ${anio} · ${fn}`, completo: true };
+          for (let i = 1; i <= doc.numPages; i++) {
+            const tc = await (await doc.getPage(i)).getTextContent();
+            const textos = [tc.items.map((x) => x.str + (x.hasEOL ? '\n' : '')).join(' '), tc.items.map((x) => x.str + (x.hasEOL ? ' ' : '')).join('')];
+            const c = trabajadorDePagina(textos, trabajadores);
+            if (c.length === 1) { if (!grupos.has(c[0])) grupos.set(c[0], []); grupos.get(c[0]).push(i - 1); }
+            else {
+              fuente.completo = false;
+              res.sinAsignar.push(`${fuente.nombre}, página ${i}: ${c.length ? 'podría ser de ' + c.map((x) => x.carpeta).join(' o ') : 'no coincide con ninguna carpeta de TRABAJADORES · ' + textos[0].replace(/\s+/g, ' ').trim().slice(0, 110)}`);
+            }
+          }
+          doc.destroy?.();
+          for (const [t, paginas] of grupos) {
+            const ruta = [emp.nombre, 'NOMINAS', anio], archivo = `Nomina_${anio}-${mm[1]}.pdf`;
+            let existe = false;
+            try { let d = t.h; for (const r of ruta) d = await d.getDirectoryHandle(r); await d.getFileHandle(archivo); existe = true; } catch { /* no existe */ }
+            if (existe) { res.existentes++; continue; }
+            res.repartos.push({ carpeta: t.carpeta, h: t.h, ruta, archivo, paginas, fuente, anio: Number(anio), mes: Number(mm[1]), empNombre: emp.nombre });
+          }
+          res.fuentes.push(fuente);
+        }
+      }
+    }
+  }
+  return res;
+}
+async function escribirReparto(r, PDFLib) {
+  r.fuente.pdf ||= await PDFLib.PDFDocument.load(r.fuente.bytes, { ignoreEncryption: true });
+  const nuevo = await PDFLib.PDFDocument.create();
+  (await nuevo.copyPages(r.fuente.pdf, r.paginas)).forEach((p) => nuevo.addPage(p));
+  const blob = new Blob([await nuevo.save()], { type: 'application/pdf' });
+  let d = r.h; for (const x of r.ruta) d = await d.getDirectoryHandle(x, { create: true });
+  try { await d.getFileHandle(r.archivo); return null; } catch { /* no existe: se crea */ }
+  const fh = await d.getFileHandle(r.archivo, { create: true }), w = await fh.createWritable();
+  await w.write(blob); await w.close();
+  return blob;
+}
+
 async function actualizarNominas(elegirOtra = false) {
   const cont = $('#fn-reparto'), b = $('#fn-actualizar');
   if (!window.showDirectoryPicker) {
     cont.innerHTML = '<div class="aviso rojo">Este navegador no puede leer carpetas. Abre el panel con <b>Chrome o Edge</b> en un ordenador que tenga la unidad V:.</div>'; return;
   }
-  let raiz;
-  try { raiz = await carpetaTrabajadores(elegirOtra); } catch (e) { if (e?.name !== 'AbortError') toast(msgError(e), 'error'); return; }
-  b.disabled = true; cont.innerHTML = `<span class="cargando"></span> Leyendo la carpeta <b>${esc(raiz.name)}</b>…`;
+  let base, raiz;
+  try { base = await carpetaNas(elegirOtra); raiz = await dirHijo(base, 'TRABAJADORES'); }
+  catch (e) { if (e?.name !== 'AbortError') cont.innerHTML = `<div class="aviso rojo">${esc(msgError(e))}</div>`; return; }
+  b.disabled = true; cont.innerHTML = `<span class="cargando"></span> Buscando PDF firmados de nóminas…`;
+  const aviso = (t) => { cont.innerHTML = `<span class="cargando"></span> ${esc(t)}`; };
   try {
+    const rep = await analizarReparto(base, raiz, aviso);
+    aviso(`Leyendo la carpeta ${raiz.name}…`);
     const trab = A.perfiles.filter((p) => p.rol !== 'admin'), porNombre = {};
     trab.forEach((p) => new Set([norm(p.nombre), norm(p.nombre_nomina)].filter(Boolean)).forEach((n) => (porNombre[n] ||= new Set()).add(p.id)));
     const empPorNombre = {}; A.empresas.forEach((e) => (empPorNombre[normEmpresa(e.nombre)] ||= []).push(e));
     const empleos = new Set(A.empleos.map((x) => x.usuario_id + '|' + x.empresa_id));
     const ya = {}; (await todo(() => sb.from('nominas').select('usuario_id,empresa_id,anio,mes,subido'))).forEach((n) => { ya[`${n.usuario_id}|${n.empresa_id}|${n.anio}|${n.mes}`] = n; });
-    const plan = [], avisos = [], sinAlta = []; let carpetas = 0, alDia = 0;
+    const plan = [], avisos = [], sinAlta = [], soloCarpeta = []; let carpetas = 0, alDia = 0;
+    // lo que sale del PDF firmado: se guarda en la carpeta y, si el trabajador está en el portal, se publica
+    for (const r of rep.repartos) {
+      const ids = porNombre[norm(r.carpeta)] || new Set(), emps = empPorNombre[normEmpresa(r.empNombre)] || [];
+      const uid = ids.size === 1 ? [...ids][0] : null, emp = emps.length === 1 ? emps[0] : null;
+      if (uid && emp && empleos.has(uid + '|' + emp.id)) { r.pub = { uid, emp, anio: r.anio, mes: r.mes, ruta: `${r.carpeta}\\${r.ruta.join('\\')}\\${r.archivo}`, nueva: !ya[`${uid}|${emp.id}|${r.anio}|${r.mes}`], rep: r }; plan.push(r.pub); }
+      else soloCarpeta.push(`${r.carpeta}${!uid ? (ids.size ? ' (varios trabajadores con ese nombre)' : ' (no está en el portal)') : ` (no está dado de alta en ${r.empNombre} en el portal)`}`);
+    }
     for await (const [carpeta, dt] of raiz.entries()) {
       if (dt.kind !== 'directory' || /^[.~$]/.test(carpeta)) continue;
-      carpetas++; if (carpetas % 20 === 0) cont.innerHTML = `<span class="cargando"></span> Leyendo… ${carpetas} carpetas`;
+      carpetas++; if (carpetas % 20 === 0) aviso(`Leyendo… ${carpetas} carpetas`);
       const ids = porNombre[norm(carpeta)] || new Set();
       if (ids.size !== 1) { if (ids.size) avisos.push(`«${carpeta}»: hay varios trabajadores con ese nombre en el portal`); else sinAlta.push(carpeta); continue; }
       const uid = [...ids][0];
@@ -3414,25 +3517,47 @@ async function actualizarNominas(elegirOtra = false) {
         }
       }
     }
-    const nuevas = plan.filter((x) => x.nueva).length, trabs = new Set(plan.map((x) => x.uid)).size;
-    const resumen = `<div class="peq suave" style="margin:.5rem 0">${carpetas} carpetas leídas · ${alDia} nóminas ya publicadas y sin cambios
+    const nuevas = plan.filter((x) => x.nueva).length, trabs = new Set(plan.map((x) => x.uid)).size, nRep = rep.repartos.length;
+    const resumen = `<div class="peq suave" style="margin:.5rem 0">${carpetas} carpetas leídas · ${alDia} nóminas ya publicadas y sin cambios${rep.existentes ? ` · ${rep.existentes} nómina${rep.existentes === 1 ? '' : 's'} del PDF firmado ya estaba${rep.existentes === 1 ? '' : 'n'} en su carpeta` : ''}
       · <button class="enlace peq" id="fn-otra">elegir otra carpeta</button></div>
       ${sinAlta.length ? `<details class="peq" style="margin:.4rem 0"><summary>${sinAlta.length} carpetas sin trabajador en el portal (antiguos o con otro nombre)</summary><div class="suave" style="margin-top:.3rem">${sinAlta.sort(alfa).map(esc).join(' · ')}</div></details>` : ''}
-      ${avisos.length ? `<details class="peq" style="margin:.4rem 0" open><summary style="color:var(--ambar)">${avisos.length} avisos</summary><div style="margin-top:.3rem">${avisos.map(esc).join('<br>')}</div></details>` : ''}`;
-    if (!plan.length) { cont.innerHTML = `<div class="aviso verde">Todas las nóminas están al día. No hay nada nuevo que publicar.</div>${resumen}`; return; }
+      ${avisos.length ? `<details class="peq" style="margin:.4rem 0"><summary style="color:var(--ambar)">${avisos.length} avisos de las carpetas</summary><div style="margin-top:.3rem">${avisos.map(esc).join('<br>')}</div></details>` : ''}`;
+    const bloqueRep = (rep.fuentes.length || rep.sinAsignar.length) ? `
+      ${rep.sinAsignar.length ? `<div class="aviso rojo" style="margin-bottom:.5rem"><b>${rep.sinAsignar.length} página${rep.sinAsignar.length === 1 ? '' : 's'} del PDF firmado sin asignar</b> (no se guardan en ninguna carpeta; revisa el nombre de la carpeta del trabajador):
+        <div class="peq" style="margin-top:.3rem">${rep.sinAsignar.map(esc).join('<br>')}</div></div>` : ''}
+      ${soloCarpeta.length ? `<details class="peq" style="margin:.4rem 0"><summary>${soloCarpeta.length} se guardan en su carpeta pero no se publican</summary><div class="suave" style="margin-top:.3rem">${soloCarpeta.map(esc).join('<br>')}</div></details>` : ''}` : '';
+    if (!plan.length && !nRep) {
+      cont.innerHTML = `${bloqueRep}<div class="aviso verde">Todas las nóminas están repartidas y publicadas. No hay nada nuevo.</div>${resumen}`;
+      rep.fuentes.filter((f) => f.completo).forEach((f) => { rep.hechos[f.clave] = Date.now(); });
+      await idbCarpeta(true, rep.hechos, 'repartidos');
+      $('#fn-otra').onclick = () => actualizarNominas(true); return;
+    }
     plan.sort((x, y) => alfa(nomTrab(x.uid), nomTrab(y.uid)) || x.anio - y.anio || x.mes - y.mes);
     const mesTxt = (x) => (x.mes > 12 ? `Paga extra ${x.mes - 12}` : MESES[x.mes - 1]) + ' ' + x.anio;
-    cont.innerHTML = `<div class="aviso">Hay <b>${plan.length}</b> nóminas para publicar (${nuevas} nuevas${plan.length - nuevas ? `, ${plan.length - nuevas} modificadas` : ''}) de <b>${trabs}</b> trabajador${trabs === 1 ? '' : 'es'}.</div>
+    const accion = nRep && plan.length ? 'Repartir y publicar' : nRep ? 'Repartir' : 'Publicar';
+    cont.innerHTML = `${nRep ? `<div class="aviso">Del PDF firmado: <b>${nRep}</b> nómina${nRep === 1 ? '' : 's'} para guardar en las carpetas de los trabajadores (${[...new Set(rep.repartos.map((r) => r.fuente.nombre.split(' · ').slice(0, 2).join(' · ')))].join(', ')}).</div>` : ''}
+      ${bloqueRep}
+      ${plan.length ? `<div class="aviso">Hay <b>${plan.length}</b> nóminas para publicar en el portal (${nuevas} nuevas${plan.length - nuevas ? `, ${plan.length - nuevas} modificadas` : ''}) de <b>${trabs}</b> trabajador${trabs === 1 ? '' : 'es'}.</div>
       <div style="max-height:260px;overflow:auto"><table class="t"><thead><tr><th>Trabajador</th><th>Empresa</th><th>Nómina</th><th></th></tr></thead><tbody>
       ${plan.map((x) => `<tr><td>${celTrab(x.uid)}</td><td class="peq">${esc(nomEmpCorto(x.emp.id))}</td><td>${mesTxt(x)}</td><td>${x.nueva ? '<span class="chip verde">nueva</span>' : '<span class="chip ambar">modificada</span>'}</td></tr>`).join('')}
-      </tbody></table></div>
-      <button class="btn bloque" id="fn-publicar" style="margin-top:.8rem">Publicar ${plan.length} nómina${plan.length === 1 ? '' : 's'}</button>
+      </tbody></table></div>` : ''}
+      <button class="btn bloque" id="fn-publicar" style="margin-top:.8rem">${accion} ${nRep && plan.length ? '' : `${nRep || plan.length} nómina${(nRep || plan.length) === 1 ? '' : 's'}`}</button>
       <div class="prog oculto" id="fn-prog" style="margin-top:.6rem"><i></i></div>${resumen}`;
     $('#fn-publicar').onclick = async () => {
-      $('#fn-publicar').disabled = true; $('#fn-prog').classList.remove('oculto');
-      let hechos = 0; const fallos = [];
+      const bp = $('#fn-publicar'); bp.disabled = true; $('#fn-prog').classList.remove('oculto');
+      const total = nRep + plan.length; let hechos = 0; const fallos = [], fuentesMal = new Set();
+      const paso = (t) => { hechos++; $('#fn-prog i').style.width = `${(hechos / total) * 100}%`; bp.textContent = t; };
+      if (nRep) {
+        const PDFLib = window.PDFLib || await cargarPdfLib();
+        for (const r of rep.repartos) {
+          try { const blob = await escribirReparto(r, PDFLib); if (r.pub) { if (blob) r.pub.archivo = blob; else r.pub.omitir = true; } }
+          catch (e) { fallos.push(`${r.carpeta}\\${r.ruta.join('\\')}\\${r.archivo}: no se pudo guardar · ${msgError(e)}`); fuentesMal.add(r.fuente); if (r.pub) r.pub.omitir = true; }
+          paso(`Repartiendo ${hechos} de ${nRep}…`);
+        }
+      }
+      let publicadas = 0;
       for (const x of plan) {
-        try {
+        if (!x.omitir) try {
           const cab = new Uint8Array(await x.archivo.slice(0, 5).arrayBuffer());
           if (String.fromCharCode(...cab) !== '%PDF-') throw new Error('el archivo no es un PDF válido');
           const ruta = `${x.uid}/${x.emp.id}/${x.anio}-${String(x.mes).padStart(2, '0')}.pdf`;
@@ -3440,11 +3565,17 @@ async function actualizarNominas(elegirOtra = false) {
           const { error } = await sb.from('nominas').upsert({ usuario_id: x.uid, empresa_id: x.emp.id, anio: x.anio, mes: x.mes, ruta, subido: new Date().toISOString(), visto: null },
             { onConflict: 'usuario_id,empresa_id,anio,mes' });
           if (error) throw error;
+          publicadas++;
         } catch (e) { fallos.push(`${x.ruta}: ${msgError(e)}`); }
-        hechos++; $('#fn-prog i').style.width = `${(hechos / plan.length) * 100}%`; $('#fn-publicar').textContent = `Publicando ${hechos} de ${plan.length}…`;
+        paso(`Publicando ${hechos - nRep} de ${plan.length}…`);
       }
-      toast(`${plan.length - fallos.length} nóminas publicadas${fallos.length ? `, ${fallos.length} con error` : ''}`, fallos.length ? 'error' : 'ok', 6000);
-      cont.innerHTML = (fallos.length ? `<div class="aviso rojo">${fallos.map(esc).join('<br>')}</div>` : `<div class="aviso verde">Hecho: ${plan.length} nóminas publicadas.</div>`) + resumen;
+      // los PDF firmados repartidos enteros no se vuelven a leer mientras no cambien
+      rep.fuentes.filter((f) => f.completo && !fuentesMal.has(f)).forEach((f) => { rep.hechos[f.clave] = Date.now(); });
+      await idbCarpeta(true, rep.hechos, 'repartidos');
+      const txt = [nRep ? `${nRep - fallos.filter((f) => f.includes('no se pudo guardar')).length} nóminas repartidas en las carpetas` : '', plan.length ? `${publicadas} publicadas en el portal` : ''].filter(Boolean).join(' y ');
+      toast(txt + (fallos.length ? `, ${fallos.length} con error` : ''), fallos.length ? 'error' : 'ok', 7000);
+      cont.innerHTML = (fallos.length ? `<div class="aviso rojo">${fallos.map(esc).join('<br>')}</div>` : `<div class="aviso verde">Hecho: ${txt}.</div>`)
+        + (rep.sinAsignar.length ? `<div class="aviso rojo peq">Quedan ${rep.sinAsignar.length} páginas del PDF firmado sin asignar: ${rep.sinAsignar.map(esc).join('<br>')}</div>` : '') + resumen;
       $('#fn-otra').onclick = () => actualizarNominas(true);
     };
     $('#fn-otra').onclick = () => actualizarNominas(true);
