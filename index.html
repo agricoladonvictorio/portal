@@ -356,6 +356,7 @@ input[type=file]::file-selector-button:hover{background:rgba(0,113,227,.16)}
 .fecha-caja .fecha-cal{position:absolute;right:.3rem;top:50%;transform:translateY(-50%);border:0;background:none;color:#8e8e93;width:2rem;height:2rem;border-radius:8px;cursor:pointer;display:grid;place-items:center;padding:0}
 .fecha-caja .fecha-cal:hover{background:rgba(0,0,0,.06);color:#3a3a3c}
 .fecha-caja input.fecha-nativa{position:absolute!important;right:.3rem;bottom:0;width:2rem!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none}
+.fecha-caja.fecha-ios input.fecha-nativa{top:50%;bottom:auto;transform:translateY(-50%);height:2rem!important;pointer-events:auto;z-index:2;font-size:16px;-webkit-appearance:none;appearance:none;background:transparent;color:transparent;cursor:pointer}
 /* Foco en gris (más cómodo que el azul) */
 input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shadow:0 0 0 4px rgba(60,60,67,.1)!important}
 
@@ -1526,6 +1527,7 @@ function _textoAIso(t) {
   if (f.getFullYear() !== Number(a) || f.getMonth() !== Number(mo) - 1 || f.getDate() !== Number(d)) return null;
   return `${a}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
+const _ES_IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 function _prepararFechaDM(el) {
   if (el.dataset.fechaDm || el.closest('[data-fecha-nativa]')) return;
   el.dataset.fechaDm = '1';
@@ -1540,6 +1542,8 @@ function _prepararFechaDM(el) {
   bot.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   el.parentNode.insertBefore(caja, el); caja.append(txt, bot, el);
   el.classList.add('fecha-nativa'); el.tabIndex = -1; el.setAttribute('aria-hidden', 'true');
+  // iPhone/iPad: Safari no abre el calendario con showPicker(); el selector nativo (transparente) se pone encima del icono y es él quien recibe el toque
+  if (_ES_IOS) caja.classList.add('fecha-ios');
   const pinta = () => { if (document.activeElement !== txt || !txt.value) txt.value = _isoATexto(_DESC_VALOR.get.call(el)); txt.disabled = el.disabled; };
   Object.defineProperty(el, 'value', { configurable: true, get() { return _DESC_VALOR.get.call(this); }, set(v) { _DESC_VALOR.set.call(this, v); if (document.activeElement !== txt) txt.value = _isoATexto(v); } });
   const emitir = () => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
