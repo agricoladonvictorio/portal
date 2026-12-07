@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<script>/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&document.documentElement.classList.add('apple')</script>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Portal del Trabajador</title>
@@ -78,7 +79,10 @@ window.PORTAL_CONFIG = {
 </script>
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffffff'/><stop offset='1' stop-color='%23f3f4f1'/></linearGradient></defs><rect x='20' y='20' width='472' height='472' rx='106' fill='url(%23g)' stroke='%23dcdde0' stroke-width='4'/><g transform='translate(99.2 126.7) scale(2.05)'><path d='M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z' fill='%231e8c46'/><path d='M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z' fill='%238dc63f'/><path d='M75 86 C76 62 86 40 102 26' fill='none' stroke='%235b3a1a' stroke-width='3.5' stroke-linecap='round'/><path d='M16 94 Q75 82 134 94' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M28 105 Q75 95 122 105' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/><path d='M42 115 Q75 108 108 115' fill='none' stroke='%235b3a1a' stroke-width='6' stroke-linecap='round'/></g></svg>">
-<style>/* =====================================================================
+<style>/* Fuente: en iPhone, iPad y Mac se usa San Francisco (SF Pro, la de apple.com), que ya viene en el sistema.
+   En Windows y Android, donde no existe, se usa Inter (licencia libre SIL OFL), la más parecida. */
+@font-face{font-family:"Inter Portal";src:url('icons/inter-latin.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* =====================================================================
    Portal del Trabajador · estilo claro inspirado en macOS / iOS
    Para cambiar el color principal basta con tocar --acento.
    ===================================================================== */
@@ -91,11 +95,12 @@ window.PORTAL_CONFIG = {
   --borde:#d2d2d7; --linea:rgba(0,0,0,.08); --gris:rgba(118,118,128,.12); --gris2:rgba(118,118,128,.2);
   --radio:18px; --sombra:0 1px 2px rgba(0,0,0,.04),0 2px 12px rgba(0,0,0,.05);
   --cristal:rgba(255,255,255,.72);
-  --fuente:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Inter,Roboto,Arial,sans-serif;
+  --fuente:"Inter Portal",Inter,"Segoe UI",Roboto,Arial,sans-serif;
   --safe-b:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+:root.apple{--fuente:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",sans-serif}
 body{font:17px/1.47 var(--fuente);letter-spacing:-.01em;background:var(--fondo);color:var(--texto);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 h1,h2,h3{margin:0 0 .5rem;line-height:1.15;letter-spacing:-.022em;font-weight:700}
@@ -743,6 +748,11 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   .h-vivo{color:#248a3d;font-variant-numeric:tabular-nums;white-space:nowrap}
   .h-vivo::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#34c759;margin-right:.35rem;vertical-align:middle;animation:hvivo 2s ease-in-out infinite}
   @keyframes hvivo{50%{opacity:.25}}
+  .adm-refrescar{flex:none;width:2.1rem;height:2.1rem;border-radius:50%;border:0;background:rgba(255,255,255,.55);color:var(--texto);display:grid;place-items:center;cursor:pointer;padding:0;margin-right:.4rem}
+  .adm-refrescar:hover{background:var(--gris2)}
+  .adm-refrescar.girando svg{animation:girarRef .8s linear infinite}
+  @keyframes girarRef{to{transform:rotate(360deg)}}
+  @media(max-width:600px){.adm-refrescar{width:1.9rem;height:1.9rem;margin-right:.1rem}#adm .adm-emp select{max-width:118px}}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -1243,6 +1253,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
     <div class="fila1">
       <div class="marca"><i style="background:#fff"><svg width="26" height="21" viewBox="0 0 150 120" aria-hidden="true"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></svg></i>PérezDíaz · Admin</div>
       <label class="adm-emp" title="Empresa con la que estás trabajando"><svg class="ic"><use href="#a-empresa"/></svg><select id="adm-empresa" aria-label="Empresa"></select></label>
+      <button type="button" id="adm-refrescar" class="adm-refrescar" title="Refrescar: vuelve a cargar los datos de esta pantalla" aria-label="Refrescar"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <details class="adm-usuario"><summary><svg class="ic"><use href="#a-usuario"/></svg> <span id="adm-usuario"></span> <span class="chev" aria-hidden="true"></span></summary>
         <div class="pie"><button class="enlace" style="padding:0" id="adm-salir">Cerrar sesión</button></div>
       </details>
@@ -2182,8 +2193,16 @@ function ir(sec) {
   }
   contarRecibidos(); contarAlbaranes(); contarCal().catch(() => {});
   $('#sec').innerHTML = cargando();
-  SECCIONES[sec][1]().catch((e) => { $('#sec').innerHTML = err(e); });
+  return SECCIONES[sec][1]().catch((e) => { $('#sec').innerHTML = err(e); });
 }
+// Refrescar: vuelve a leer empresas y trabajadores y repinta la pantalla actual con los mismos filtros
+$('#adm-refrescar').onclick = async () => {
+  const b = $('#adm-refrescar'); if (b.classList.contains('girando')) return;
+  b.classList.add('girando');
+  try { await recargarBase(); await ir(seccionVisible(A.sec) ? A.sec : 'fichajes'); }
+  catch (e) { toast(msgError(e), 'error'); }
+  finally { setTimeout(() => b.classList.remove('girando'), 300); }
+};
 
 // WhatsApp: abre conversación con el trabajador con un mensaje ya escrito
 function telefonoWA(t) {
@@ -2308,8 +2327,6 @@ async function verFichajes() {
   const fmtVivo = (ms) => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
   // horas totales en h:mm exactas; horas netas redondeadas a la media hora
   const celVivo = (r, campo) => `<span class="h-vivo" data-vivo="${r.k}" data-campo="${campo}" title="En curso: horas hasta ahora. Se actualiza cada minuto">${campo === 'bruto' ? fmtVivo(vivo(r).bruto) : fmtH(h05(vivo(r).ms))}</span>`;
-  const totales = () => filas.reduce((t, r) => { const v = r.enCurso ? vivo(r) : r; t.bruto += v.bruto; t.ms += h05(v.ms); return t; }, { bruto: 0, ms: 0 });
-  const { ms: total, bruto: totalBruto } = totales();
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
       <th>Fecha</th><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Hora inicio</th><th>Hora fin</th><th>Horas : Minutos totales</th><th>Descansos</th><th>Horas netas</th><th>Incidencias</th>
       <th>Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th><th></th></tr></thead><tbody>
@@ -2324,7 +2341,7 @@ async function verFichajes() {
         <td><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
           <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td>
         <td>${accionesIc(`data-ed-jornada="${r.k}"`, `data-del-jornada="${r.k}"`)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td colspan="6">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td id="ff-tot-b">${fmtVivo(totalBruto)}</td><td></td><td id="ff-tot">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
+      </tbody></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
   clearInterval(A.relojFich);
   if (filas.some((r) => r.enCurso)) {
@@ -2332,7 +2349,6 @@ async function verFichajes() {
     A.relojFich = setInterval(() => {
       if (!document.body.contains(tabla)) return clearInterval(A.relojFich); // se ha cambiado de pantalla o de filtro
       $$('[data-vivo]', tabla).forEach((el) => { const r = filas.find((x) => x.k === el.dataset.vivo); if (r) el.textContent = el.dataset.campo === 'bruto' ? fmtVivo(vivo(r).bruto) : fmtH(h05(vivo(r).ms)); });
-      const t = totales(); $('#ff-tot-b').textContent = fmtVivo(t.bruto); $('#ff-tot').textContent = fmtH(t.ms);
     }, 30000);
   }
 
@@ -2368,7 +2384,7 @@ async function verFichajes() {
   $('#ff-res').onchange = async (e) => {
     const c = e.target.closest('[data-rev]'); if (!c) return;
     const r = filas.find((x) => x.k === c.dataset.rev); c.disabled = true;
-    if (await marcarRevisado([r], c.checked)) { r.rev = c.checked ? { revisado: new Date().toISOString(), revisado_por: A.yo } : null; toast(c.checked ? 'Jornada revisada' : 'Marca de revisado quitada'); $('#ff-nrev').textContent = filas.filter((x) => x.rev).length; }
+    if (await marcarRevisado([r], c.checked)) { r.rev = c.checked ? { revisado: new Date().toISOString(), revisado_por: A.yo } : null; toast(c.checked ? 'Jornada revisada' : 'Marca de revisado quitada'); }
     else c.checked = !c.checked;
     c.disabled = false;
   };
