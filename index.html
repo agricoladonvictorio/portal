@@ -740,6 +740,9 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   .btn-menos .ic{width:22px;height:22px;vertical-align:0}
   .btn-menos:hover{transform:scale(1.08)}.btn-menos:active{transform:scale(.94)}
   .btn.peligro{--menos:#fff;--menos-l:#e5484d}
+  .h-vivo{color:#248a3d;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .h-vivo::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#34c759;margin-right:.35rem;vertical-align:middle;animation:hvivo 2s ease-in-out infinite}
+  @keyframes hvivo{50%{opacity:.25}}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -2294,13 +2297,18 @@ async function verFichajes() {
     if (l.some((x) => x.verificacion === 'sin_referencia')) incid.push('<span class="chip">Sin foto en ficha</span>');
     if (l.some((x) => x.verificacion === 'sin_consentimiento')) incid.push('<span class="chip">Sin facial (no aceptado)</span>');
     const ds = desc[k] || [], minDesc = ds.reduce((t, d) => t + Number(d.minutos), 0);
-    return { k, uid, dia, l, abierta, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid, rev: rev[k] || null };
+    return { k, uid, dia, l, abierta, enCurso: !!enCurso, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid, rev: rev[k] || null };
   }).filter((r) => !f.revisado || (f.revisado === 'si' ? r.rev : !r.rev)).sort((a, b) => (b.dia.localeCompare(a.dia)) || alfa(nomTrab(a.uid), nomTrab(b.uid)));
   A.fichajesCache = datos;
 
   // horas en número con un decimal, redondeadas a la media hora (7,5 · 8,0)
   const h05 = (ms) => Math.round(ms / 1800000) / 2, fmtH = (h) => h.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const total = filas.reduce((s, r) => s + h05(r.ms), 0), totalBruto = filas.reduce((s, r) => s + h05(r.bruto), 0);
+  // jornadas en curso: las horas se cuentan hasta ahora mismo y se actualizan solas cada minuto
+  const vivo = (r) => { const b = r.bruto + Math.max(0, Date.now() - new Date(r.abierta.momento)); return { bruto: b, ms: Math.max(0, b - r.minDesc * 60000) }; };
+  const fmtVivo = (ms) => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+  const celVivo = (r, campo) => `<span class="h-vivo" data-vivo="${r.k}" data-campo="${campo}" title="En curso: horas hasta ahora (h:mm). Se actualiza cada minuto">${fmtVivo(vivo(r)[campo])}</span>`;
+  const totales = () => filas.reduce((t, r) => { const v = r.enCurso ? vivo(r) : r; t.bruto += h05(v.bruto); t.ms += h05(v.ms); return t; }, { bruto: 0, ms: 0 });
+  const { ms: total, bruto: totalBruto } = totales();
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
       <th>Fecha</th><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Hora inicio</th><th>Hora fin</th><th class="num">Horas totales</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
       <th class="centro">Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th><th></th></tr></thead><tbody>
@@ -2308,15 +2316,24 @@ async function verFichajes() {
         ${(() => { const ent = r.l.find((x) => x.tipo === 'entrada'), sal = [...r.l].reverse().find((x) => x.tipo === 'salida'), tr = r.l.filter((x) => x.tipo === 'entrada').length;
           const chipF = (x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}" title="Ver foto, ubicación y detalles">${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado || x.manual ? ' ✎' : ''}</button>`;
           return `<td style="white-space:nowrap">${ent ? chipF(ent) : '—'}${tr > 1 ? ` <span class="peq suave" title="La jornada tiene ${tr} tramos (sale y vuelve a entrar)">${tr} tramos</span>` : ''}</td>
-            <td style="white-space:nowrap">${r.abierta ? `<button type="button" class="btn mini ambar" data-cerrar-jornada="${r.k}" title="Añadir la salida que falta">Sin salida · cerrar</button>` : sal ? chipF(sal) : '—'}</td>`; })()}
-        <td class="num">${fmtH(h05(r.bruto))}</td>
+            <td style="white-space:nowrap">${r.enCurso ? '<span class="chip verde" title="Todavía no ha fichado la salida">en curso</span>' : r.abierta ? `<button type="button" class="btn mini ambar" data-cerrar-jornada="${r.k}" title="Añadir la salida que falta">Sin salida · cerrar</button>` : sal ? chipF(sal) : '—'}</td>`; })()}
+        <td class="num">${r.enCurso ? celVivo(r, 'bruto') : fmtH(h05(r.bruto))}</td>
         <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${horasDec(d.minutos)} h`).join('<br>')}</td>
-        <td class="num"><b>${fmtH(h05(r.ms))}</b></td><td>${r.incid.join(' ')}</td>
+        <td class="num"><b>${r.enCurso ? celVivo(r, 'ms') : fmtH(h05(r.ms))}</b></td><td>${r.incid.join(' ')}</td>
         <td class="centro"><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
           <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td>
         <td style="text-align:right">${accionesIc(`data-ed-jornada="${r.k}"`, `data-del-jornada="${r.k}"`)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td colspan="6">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num">${fmtH(totalBruto)}</td><td></td><td class="num">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
+      </tbody><tfoot><tr><td colspan="6">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num" id="ff-tot-b">${fmtH(totalBruto)}</td><td></td><td class="num" id="ff-tot">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
+  clearInterval(A.relojFich);
+  if (filas.some((r) => r.enCurso)) {
+    const tabla = $('#ff-res table');
+    A.relojFich = setInterval(() => {
+      if (!document.body.contains(tabla)) return clearInterval(A.relojFich); // se ha cambiado de pantalla o de filtro
+      $$('[data-vivo]', tabla).forEach((el) => { const r = filas.find((x) => x.k === el.dataset.vivo); if (r) el.textContent = fmtVivo(vivo(r)[el.dataset.campo]); });
+      const t = totales(); $('#ff-tot-b').textContent = fmtH(t.bruto); $('#ff-tot').textContent = fmtH(t.ms);
+    }, 30000);
+  }
 
   $('#ff-res').onclick = (e) => {
     const c = e.target.closest('[data-cerrar-jornada]');
