@@ -2306,32 +2306,33 @@ async function verFichajes() {
   // jornadas en curso: las horas se cuentan hasta ahora mismo y se actualizan solas cada minuto
   const vivo = (r) => { const b = r.bruto + Math.max(0, Date.now() - new Date(r.abierta.momento)); return { bruto: b, ms: Math.max(0, b - r.minDesc * 60000) }; };
   const fmtVivo = (ms) => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-  const celVivo = (r, campo) => `<span class="h-vivo" data-vivo="${r.k}" data-campo="${campo}" title="En curso: horas hasta ahora (h:mm). Se actualiza cada minuto">${fmtVivo(vivo(r)[campo])}</span>`;
-  const totales = () => filas.reduce((t, r) => { const v = r.enCurso ? vivo(r) : r; t.bruto += h05(v.bruto); t.ms += h05(v.ms); return t; }, { bruto: 0, ms: 0 });
+  // horas totales en h:mm exactas; horas netas redondeadas a la media hora
+  const celVivo = (r, campo) => `<span class="h-vivo" data-vivo="${r.k}" data-campo="${campo}" title="En curso: horas hasta ahora. Se actualiza cada minuto">${campo === 'bruto' ? fmtVivo(vivo(r).bruto) : fmtH(h05(vivo(r).ms))}</span>`;
+  const totales = () => filas.reduce((t, r) => { const v = r.enCurso ? vivo(r) : r; t.bruto += v.bruto; t.ms += h05(v.ms); return t; }, { bruto: 0, ms: 0 });
   const { ms: total, bruto: totalBruto } = totales();
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
-      <th>Fecha</th><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Hora inicio</th><th>Hora fin</th><th class="num">Horas totales</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
+      <th>Fecha</th><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Hora inicio</th><th>Hora fin</th><th class="num">Horas : Minutos totales</th><th>Descansos</th><th class="num">Horas netas</th><th>Incidencias</th>
       <th class="centro">Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th><th></th></tr></thead><tbody>
       ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td class="peq">${esc(A.perfiles.find((x) => x.id === r.uid)?.ref || '')}</td><td>${esc(nomTrab(r.uid))}</td><td class="peq" style="white-space:nowrap">${esc(nifTrab(r.uid))}</td>
         ${(() => { const ent = r.l.find((x) => x.tipo === 'entrada'), sal = [...r.l].reverse().find((x) => x.tipo === 'salida'), tr = r.l.filter((x) => x.tipo === 'entrada').length;
           const chipF = (x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}" title="Ver foto, ubicación y detalles">${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado || x.manual ? ' ✎' : ''}</button>`;
           return `<td style="white-space:nowrap">${ent ? chipF(ent) : '—'}${tr > 1 ? ` <span class="peq suave" title="La jornada tiene ${tr} tramos (sale y vuelve a entrar)">${tr} tramos</span>` : ''}</td>
             <td style="white-space:nowrap">${r.enCurso ? '<span class="chip verde" title="Todavía no ha fichado la salida">en curso</span>' : r.abierta ? `<button type="button" class="btn mini ambar" data-cerrar-jornada="${r.k}" title="Añadir la salida que falta">Sin salida · cerrar</button>` : sal ? chipF(sal) : '—'}</td>`; })()}
-        <td class="num">${r.enCurso ? celVivo(r, 'bruto') : fmtH(h05(r.bruto))}</td>
+        <td class="num">${r.enCurso ? celVivo(r, 'bruto') : fmtVivo(r.bruto)}</td>
         <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${horasDec(d.minutos)} h`).join('<br>')}</td>
         <td class="num"><b>${r.enCurso ? celVivo(r, 'ms') : fmtH(h05(r.ms))}</b></td><td>${r.incid.join(' ')}</td>
         <td class="centro"><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
           <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td>
         <td style="text-align:right">${accionesIc(`data-ed-jornada="${r.k}"`, `data-del-jornada="${r.k}"`)}</td></tr>`).join('')}
-      </tbody><tfoot><tr><td colspan="6">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num" id="ff-tot-b">${fmtH(totalBruto)}</td><td></td><td class="num" id="ff-tot">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
+      </tbody><tfoot><tr><td colspan="6">Total (${filas.length} jornadas · <span id="ff-nrev">${filas.filter((r) => r.rev).length}</span> revisadas)</td><td class="num" id="ff-tot-b">${fmtVivo(totalBruto)}</td><td></td><td class="num" id="ff-tot">${fmtH(total)}</td><td colspan="3"></td></tr></tfoot></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
   clearInterval(A.relojFich);
   if (filas.some((r) => r.enCurso)) {
     const tabla = $('#ff-res table');
     A.relojFich = setInterval(() => {
       if (!document.body.contains(tabla)) return clearInterval(A.relojFich); // se ha cambiado de pantalla o de filtro
-      $$('[data-vivo]', tabla).forEach((el) => { const r = filas.find((x) => x.k === el.dataset.vivo); if (r) el.textContent = fmtVivo(vivo(r)[el.dataset.campo]); });
-      const t = totales(); $('#ff-tot-b').textContent = fmtH(t.bruto); $('#ff-tot').textContent = fmtH(t.ms);
+      $$('[data-vivo]', tabla).forEach((el) => { const r = filas.find((x) => x.k === el.dataset.vivo); if (r) el.textContent = el.dataset.campo === 'bruto' ? fmtVivo(vivo(r).bruto) : fmtH(h05(vivo(r).ms)); });
+      const t = totales(); $('#ff-tot-b').textContent = fmtVivo(t.bruto); $('#ff-tot').textContent = fmtH(t.ms);
     }, 30000);
   }
 
