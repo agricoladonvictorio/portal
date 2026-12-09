@@ -386,6 +386,13 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
 .cv-d.eleg{cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(142,78,198,.45)}
 .cv-d.fl.eleg{background:rgba(142,78,198,.35)}
 .cv-ley i.fl{background:rgba(142,78,198,.25)}
+.tabla-horas{border:1px solid var(--borde);border-radius:12px;overflow:hidden;background:#fff}
+.tabla-horas table{width:100%;border-collapse:collapse;font-size:.95rem}
+.tabla-horas th,.tabla-horas td{padding:.5rem .8rem;text-align:left;border-bottom:1px solid var(--borde)}
+.tabla-horas th{background:var(--gris);font-size:.8rem;font-weight:600;color:var(--suave,#6e6e73)}
+.tabla-horas tbody tr:last-child td{border-bottom:0}
+.tabla-horas tfoot td{font-weight:700;background:var(--gris);border-bottom:0}
+#m-horas .grid2>*{min-width:0}#m-horas input[type=date]{min-width:0;width:100%;max-width:100%}
 
 
   /* Panel de administración · estilo macOS */
@@ -956,7 +963,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   <main class="vista oculto" id="v-partes">
     <div class="fila" style="justify-content:space-between;margin-bottom:.8rem">
       <h2 style="margin:0">Partes de trabajo</h2>
-      <button class="btn mini" id="b-nuevo-parte">+ Nuevo parte</button>
+      <span class="fila" style="gap:.4rem"><button class="btn mini borde" id="b-informe-horas">Informe de horas</button><button class="btn mini" id="b-nuevo-parte">+ Nuevo parte</button></span>
     </div>
     <div id="lista-partes" class="lista"></div>
   </main>
@@ -1141,6 +1148,15 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
 </div>
 
 <!-- MODAL: parte de trabajo -->
+<div class="modal oculto" id="m-horas">
+  <div class="hoja">
+    <div class="cab"><h2>Informe de horas</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
+    <p class="suave peq" style="margin-top:0">Suma por día de las horas de tus partes (incluido el desplazamiento). No cuenta los partes rechazados.</p>
+    <div class="grid2"><label class="campo"><span>Desde</span><input type="date" id="ih-desde"></label><label class="campo"><span>Hasta</span><input type="date" id="ih-hasta"></label></div>
+    <button type="button" class="btn bloque" id="ih-ver">Ver informe</button>
+    <div id="ih-res" style="margin-top:.9rem"></div>
+  </div>
+</div>
 <div class="modal oculto" id="m-parte">
   <form class="hoja" id="f-parte">
     <div class="cab"><h2 id="parte-titulo">Nuevo parte</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
@@ -1827,7 +1843,58 @@ async function generarEntregaEpis(d, t = {}, emp = {}, firmaPng = null) {
   return out;
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, incrustarImagen, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_OBLIG, EPIS_DEF, generarEntregaEpis };
+// =====================================================================
+//  INFORME DE HORAS DE PARTES (lo descarga el trabajador desde su app)
+//  filas: [{ fecha: 'AAAA-MM-DD', horas: número }]
+// =====================================================================
+async function generarInformeHorasPartes({ emp = {}, trab = {}, desde, hasta, filas = [] }) {
+  const { PDFDocument, StandardFonts, rgb } = await cargarPdfLibC();
+  const doc = await PDFDocument.create();
+  const fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const lim = (x) => String(x ?? '').replace(/[^\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, '');
+  const W = 595.28, H = 841.89, M = 56;
+  const fF = (d) => d.split('-').reverse().join('/');
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const num = (h) => Number(h).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const gris = rgb(0.42, 0.42, 0.45), linea = rgb(0.85, 0.85, 0.87);
+  let logo = null; if (emp.logo) { try { logo = await incrustarImagen(doc, emp.logo); } catch { /* sin logo */ } }
+  let pg, y, n = 0;
+  const cab = () => {
+    pg = doc.addPage([W, H]); y = H - 52; n++;
+    if (logo) { const k = Math.min(40 / logo.height, 120 / logo.width); pg.drawImage(logo, { x: W - M - logo.width * k, y: y - logo.height * k + 14, width: logo.width * k, height: logo.height * k }); }
+    pg.drawText('Informe de horas de partes', { x: M, y, size: 17, font: fb }); y -= 22;
+    pg.drawText(lim(emp.nombre || ''), { x: M, y, size: 10.5, font: fn, color: gris }); y -= 26;
+    pg.drawText(lim(`Trabajador: ${trab.nombre || ''}${trab.dni ? '   ·   NIF: ' + trab.dni : ''}`), { x: M, y, size: 11, font: fb }); y -= 16;
+    pg.drawText(lim(`Periodo: del ${fF(desde)} al ${fF(hasta)}`), { x: M, y, size: 11, font: fn }); y -= 28;
+    pg.drawRectangle({ x: M, y: y - 6, width: W - 2 * M, height: 22, color: rgb(0.95, 0.95, 0.96) });
+    pg.drawText('Fecha', { x: M + 10, y, size: 10.5, font: fb });
+    pg.drawText('Horas', { x: W - M - 10 - fb.widthOfTextAtSize('Horas', 10.5), y, size: 10.5, font: fb }); y -= 24;
+  };
+  cab();
+  let total = 0;
+  filas.forEach((f) => {
+    if (y < 90) cab();
+    const d = new Date(f.fecha + 'T12:00'), txt = `${fF(f.fecha)}   ${DIAS[d.getDay()]}`, h = num(f.horas);
+    pg.drawText(lim(txt), { x: M + 10, y, size: 10.5, font: fn });
+    pg.drawText(h, { x: W - M - 10 - fn.widthOfTextAtSize(h, 10.5), y, size: 10.5, font: fn });
+    pg.drawLine({ start: { x: M, y: y - 6 }, end: { x: W - M, y: y - 6 }, thickness: 0.5, color: linea });
+    y -= 20; total += Number(f.horas);
+  });
+  if (!filas.length) { pg.drawText('No hay partes en este periodo.', { x: M + 10, y, size: 10.5, font: fn, color: gris }); y -= 20; }
+  if (y < 90) cab();
+  y -= 4; const t = num(total), dtxt = `Total: ${filas.length} día${filas.length === 1 ? '' : 's'}`;
+  pg.drawText(lim(dtxt), { x: M + 10, y, size: 11, font: fb });
+  pg.drawText(t + ' h', { x: W - M - 10 - fb.widthOfTextAtSize(t + ' h', 11), y, size: 11, font: fb }); y -= 26;
+  pg.drawText(lim('Suma por día de las horas de los partes (incluido el desplazamiento). No incluye partes rechazados.'), { x: M, y, size: 8.5, font: fn, color: gris });
+  const hoy = new Date(), gen = lim(`Generado el ${hoy.toLocaleDateString('es-ES')} a las ${hoy.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`);
+  doc.getPages().forEach((p, i) => {
+    p.drawText(gen, { x: M, y: 30, size: 8, font: fn, color: gris });
+    const pp = `Página ${i + 1} de ${n}`; p.drawText(pp, { x: W - M - fn.widthOfTextAtSize(pp, 8), y: 30, size: 8, font: fn, color: gris });
+  });
+  return doc.save();
+}
+
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, incrustarImagen, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_OBLIG, EPIS_DEF, generarEntregaEpis, generarInformeHorasPartes };
 </script>
 <script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, generarEntregaEpis, EPIS_DEF, EPIS_OBLIG, incrustarImagen, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
@@ -2588,7 +2655,7 @@ async function verPartes() {
       <td><b>${esc(p.clientes?.nombre)}</b><div class="peq suave">${esc(p.fincas?.nombre)}${p.fincas?.municipio ? ' · ' + esc(p.fincas.municipio) : ''}</div></td>
       <td>${esc(p.tareas?.nombre)}</td><td>${esc(p.maquinas?.nombre || '')}</td>
       <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? horasDec(p.desplazamiento_min) + ' h' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
-      <td class="peq">${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}</td>
+      <td class="peq">${p.automatico ? '<span class="chip azul" title="Hecho solo con las horas fichadas">automático</span> ' : ''}${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}</td>
       <td><span class="chip ${chip[p.estado]}">${{ enviado: 'no validado', validado: 'validado', rechazado: 'rechazado' }[p.estado] || p.estado}</span>${valPor(p)}</td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
@@ -3923,6 +3990,21 @@ function fichaTrabajador(p) {
             return `<label class="chipsel" data-q="${esc(norm((x.nombre || '') + ' ' + (x.dni || '')))}"><input type="checkbox" name="acargo" value="${x.id}" ${p && x.encargado_id === p.id ? 'checked' : ''}>${esc(x.nombre || '—')}${x.dni ? ` <span class="suave peq">${esc(x.dni)}</span>` : ''}${otro ? ` <span class="chip peq" title="Ahora lo valida ${esc(otro.nombre)}">${esc(otro.nombre)}</span>` : ''}</label>`; }).join('')}</div>
         </div>
 
+        <h3 class="bloque-tit">Parte automático</h3>
+        <label class="interruptor" style="max-width:560px"><span>${ic('parte')}Hacer el parte solo, cada día, con las horas fichadas</span> <input type="checkbox" name="pa_on" ${p?.parte_auto ? 'checked' : ''}></label>
+        <div id="ft-pa" class="${p?.parte_auto ? '' : 'oculto'}">
+          <div class="tc c3">
+            ${celda('Empresa', `<select name="pa_emp">${A.empresas.map((e) => `<option value="${e.id}" ${(p?.parte_auto?.empresa_id || A.empresaId) === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>`, true)}
+            ${celda('Cliente', '<select name="pa_cli"><option value="">Cargando…</option></select>', true)}
+            ${celda('Finca', '<select name="pa_fin"></select>', true)}
+            ${celda('Tarea', '<select name="pa_tar"></select>', true)}
+            ${celda('Máquina', '<select name="pa_maq"></select>')}
+            ${celda('Crear también los de días ya fichados desde', '<input type="date" name="pa_desde">')}
+          </div>
+          <p class="peq suave" style="margin:.4rem 0 0">Cada día se crea un parte con este cliente, finca y tarea y las <b>horas netas fichadas</b> (jornada menos descansos, redondeadas a la media hora), igual que en Fichajes.
+            Si ese día tiene otros partes, sus horas se descuentan. Se actualiza solo si cambia un fichaje, un descanso u otro parte de ese día. El trabajador lo ve en su app pero no puede cambiarlo; desde Partes la oficina puede corregirlo o validarlo.</p>
+        </div>
+
         ${p ? '<h3 class="bloque-tit">Documentos firmados</h3><div id="ft-docs" class="peq suave">Cargando…</div>' : ''}
 
         <h3 class="bloque-tit">Información personal</h3>
@@ -3957,6 +4039,26 @@ function fichaTrabajador(p) {
   f.cred.onchange = () => { pintarCred(); if (f.cred.value === 'si' && !tieneCuenta && !claveManual) f.password.value = claveDefecto(f.email.value); };
   pintarCred();
   if (p) pintarDocsTrabajador(p.id);
+  // parte automático: catálogos de la empresa elegida
+  const pa = p?.parte_auto || {};
+  const opciones = (l, sel, vacio) => (vacio ? `<option value="">${vacio}</option>` : '') + l.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
+  let catPA = { fincas: [] };
+  const pintarFincasPA = (sel) => { f.pa_fin.innerHTML = opciones(catPA.fincas.filter((x) => x.cliente_id === f.pa_cli.value), sel, '— Elige finca —'); };
+  const cargarPA = async () => {
+    const emp = f.pa_emp.value;
+    const [c, fi, t, m] = await Promise.all([sb.from('clientes').select('id,nombre').eq('empresa_id', emp).order('nombre'),
+      sb.from('fincas').select('id,nombre,cliente_id').eq('empresa_id', emp).order('nombre'),
+      sb.from('tareas').select('id,nombre').eq('empresa_id', emp).order('nombre'),
+      sb.from('maquinas').select('id,nombre,uso').eq('empresa_id', emp).order('nombre')]);
+    catPA = { fincas: fi.data || [] };
+    f.pa_cli.innerHTML = opciones(c.data || [], pa.cliente_id, '— Elige cliente —');
+    pintarFincasPA(pa.finca_id);
+    f.pa_tar.innerHTML = opciones(t.data || [], pa.tarea_id, '— Elige tarea —');
+    f.pa_maq.innerHTML = opciones((m.data || []).filter((x) => x.uso !== 'combustible'), pa.maquina_id, 'Sin máquina');
+  };
+  f.pa_emp.onchange = cargarPA; f.pa_cli.onchange = () => pintarFincasPA();
+  f.pa_on.onchange = () => { $('#ft-pa').classList.toggle('oculto', !f.pa_on.checked); if (f.pa_on.checked && !catPA.cargado) { catPA.cargado = true; cargarPA(); } };
+  if (f.pa_on.checked) { catPA.cargado = true; cargarPA(); }
   const pintarAcargo = () => {
     $('#ft-acargo').classList.toggle('oculto', f.rol_cuadrilla.value !== 'supervisor');
     const n = $$('input[name=acargo]:checked', f).length; $('#ft-acargo-n').textContent = n ? `(${n})` : '';
@@ -4014,6 +4116,14 @@ function fichaTrabajador(p) {
       if (rolC === 'supervisor' && !credSi) throw new Error('Un encargado necesita credenciales activas para validar partes en su app');
       const grupo = (f.grupo.value.trim().replace(/\s+/g, ' ') || '*' + nomCompleto).toUpperCase();
       if (!f.puede_tractorista.checked && !f.puede_peon.checked && rolC !== 'sin_rol' && !confirm('No has marcado ningún puesto de trabajo: en los partes solo verá las tareas sin PT. ¿Guardar igualmente?')) return;
+      // parte automático (undefined = la base de datos aún no tiene la columna: no se toca)
+      let parteAuto = 'parte_auto' in (A.perfiles[0] || {}) ? null : undefined;
+      if (f.pa_on.checked) {
+        if (parteAuto === undefined) return toast('Para el parte automático falta ejecutar la actualización de la base de datos del 09-12-2026', 'error', 7000);
+        if (!f.pa_cli.value || !f.pa_fin.value || !f.pa_tar.value) return toast('Parte automático: elige cliente, finca y tarea', 'error');
+        if (!emps.includes(f.pa_emp.value)) return toast('Parte automático: el trabajador no está dado de alta en esa empresa (márcala en Empresas)', 'error', 6000);
+        parteAuto = { empresa_id: f.pa_emp.value, cliente_id: f.pa_cli.value, finca_id: f.pa_fin.value, tarea_id: f.pa_tar.value, maquina_id: f.pa_maq.value || null };
+      }
       b.disabled = true;
       let uid = p?.id;
       if (!p && !correo) {            // trabajador sin acceso a la app
@@ -4027,8 +4137,13 @@ function fichaTrabajador(p) {
       const { error } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto, ref: f.ref.value.trim() || null,
         dni: nif || null, telefono: f.telefono.value.trim() || null,
         usa_gasoil: f.usa_gasoil.checked, ...('usa_vacaciones' in (A.perfiles[0] || {}) ? { usa_vacaciones: f.usa_vacaciones.checked } : {}), puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked,
-        activo: f.activo.checked, acceso: credSi, rol: 'trabajador', grupo, rol_cuadrilla: rolC, encargado: rolC === 'encargado' }).eq('id', uid);
+        activo: f.activo.checked, acceso: credSi, rol: 'trabajador', grupo, rol_cuadrilla: rolC, encargado: rolC === 'encargado', ...(parteAuto !== undefined ? { parte_auto: parteAuto } : {}) }).eq('id', uid);
       if (error) throw error;
+      if (parteAuto && f.pa_desde.value) {
+        const { data: n, error: eg } = await sb.rpc('generar_partes_auto', { p_usuario: uid, p_desde: f.pa_desde.value, p_hasta: hoyISO() });
+        if (eg) throw eg;
+        toast(`Partes automáticos creados desde el ${fmtFecha(f.pa_desde.value + 'T12:00')}: ${n}`, 'ok', 6000);
+      }
       // trabajadores a su cargo (encargado que valida partes)
       const acargo = rolC === 'supervisor' ? $$('input[name=acargo]:checked', f).map((c) => c.value) : [];
       const antes = A.perfiles.filter((x) => x.encargado_id && (x.encargado_id === p?.id || x.encargado_id === uid)).map((x) => x.id);
@@ -5718,7 +5833,7 @@ function correoAlbaran(a) {
   };
 }
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, generarModelo145, generarEntregaEpis, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, generarModelo145, generarEntregaEpis, generarInformeHorasPartes, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -7437,8 +7552,9 @@ async function verPartes() {
   } catch (e) { if (!pend.length) { cont.innerHTML = `<div class="aviso rojo">${esc(msgError(e))}</div>`; return; } }
   S.partes = data;
   const todos = [...pend, ...data];
-  if (!todos.length) { cont.innerHTML = '<div class="vacio">No tienes partes en los últimos 60 días.<br>Pulsa «+ Nuevo parte» para crear uno.</div>'; return; }
-  cont.innerHTML = todos.map((p) => {
+  const avisoAuto = S.perfil.parte_auto?.empresa_id === S.empresaId ? '<div class="aviso peq" style="margin-bottom:.7rem">Tu parte se hace <b>automáticamente</b> cada día con las horas que fichas. Si un día haces otro trabajo, añade su parte: esas horas se descuentan del automático.</div>' : '';
+  if (!todos.length) { cont.innerHTML = avisoAuto + '<div class="vacio">No tienes partes en los últimos 60 días.<br>Pulsa «+ Nuevo parte» para crear uno.</div>'; return; }
+  cont.innerHTML = avisoAuto + todos.map((p) => {
     const cli = p.clientes?.nombre || nombreDe('clientes', p.cliente_id), fin = p.fincas?.nombre || nombreDe('fincas', p.finca_id);
     const tar = p.tareas?.nombre || nombreDe('tareas', p.tarea_id), uni = p.tareas?.unidad || '';
     return `<div class="item" style="align-items:flex-start">
@@ -7447,11 +7563,52 @@ async function verPartes() {
         <div class="peq suave">${esc(cli)} · <span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>
           ${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.desplazamiento_min ? ` · 🚜 ${fmtNum(p.desplazamiento_min / 60)} h desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
         ${p.estado === 'rechazado' && p.motivo_rechazo ? `<div class="peq" style="color:var(--rojo)">Motivo: ${esc(p.motivo_rechazo)}</div>` : ''}
-        <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : CHIP_ESTADO[p.estado]}
-          ${!p.pendiente && p.estado !== 'validado' ? `<button class="enlace peq" data-editar="${p.id}">${p.estado === 'rechazado' ? 'Corregir' : 'Editar'}</button>` : ''}
-          ${!p.pendiente && p.estado === 'enviado' ? `<button class="enlace peq" style="color:var(--rojo)" data-borrar="${p.id}">Borrar</button>` : ''}</div>
+        <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : CHIP_ESTADO[p.estado]}${p.automatico ? ' <span class="chip">automático</span>' : ''}
+          ${!p.pendiente && !p.automatico && p.estado !== 'validado' ? `<button class="enlace peq" data-editar="${p.id}">${p.estado === 'rechazado' ? 'Corregir' : 'Editar'}</button>` : ''}
+          ${!p.pendiente && !p.automatico && p.estado === 'enviado' ? `<button class="enlace peq" style="color:var(--rojo)" data-borrar="${p.id}">Borrar</button>` : ''}</div>
       </div></div>`;
   }).join('');
+}
+
+// ---------- Informe de horas de partes: fecha y suma de horas por día (en pantalla y en PDF) ----------
+$('#b-informe-horas').addEventListener('click', () => {
+  const hoy = new Date(), ini = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  if (!$('#ih-desde').value) $('#ih-desde').value = diaLocal(ini);
+  if (!$('#ih-hasta').value) $('#ih-hasta').value = diaLocal(hoy);
+  $('#ih-res').innerHTML = ''; abrirModal('m-horas'); verInformeHoras();
+});
+$('#ih-ver').addEventListener('click', () => verInformeHoras());
+async function verInformeHoras() {
+  const desde = $('#ih-desde').value, hasta = $('#ih-hasta').value, res = $('#ih-res');
+  if (!desde || !hasta) return toast('Indica las dos fechas', 'error');
+  if (desde > hasta) return toast('La fecha «desde» es posterior a «hasta»', 'error');
+  res.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
+  const { data, error } = await sb.from('partes').select('fecha,horas,desplazamiento_min,estado')
+    .eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado').order('fecha');
+  if (error) { res.innerHTML = `<div class="aviso rojo">${esc(esErrorRed(error) ? 'Sin conexión: el informe necesita internet.' : msgError(error))}</div>`; return; }
+  const porDia = {};
+  (data || []).forEach((p) => { porDia[p.fecha] = (porDia[p.fecha] || 0) + Number(p.horas || 0) + Number(p.desplazamiento_min || 0) / 60; });
+  const filas = Object.keys(porDia).sort().map((fecha) => ({ fecha, horas: Math.round(porDia[fecha] * 100) / 100 }));
+  const total = filas.reduce((t, f) => t + f.horas, 0);
+  S.informeHoras = { desde, hasta, filas };
+  res.innerHTML = filas.length ? `<div class="tabla-horas"><table><thead><tr><th>Fecha</th><th>Horas</th></tr></thead><tbody>
+      ${filas.map((f) => `<tr><td style="text-transform:capitalize">${fmtFechaCorta(f.fecha + 'T12:00')}</td><td>${fmtNum(f.horas)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Total (${filas.length} día${filas.length === 1 ? '' : 's'})</td><td>${fmtNum(Math.round(total * 100) / 100)}</td></tr></tfoot></table></div>
+      <button type="button" class="btn bloque borde" id="ih-pdf" style="margin-top:.8rem"><svg width="20" height="20"><use href="#i-doc"/></svg> Descargar PDF</button>`
+    : '<div class="vacio">No tienes partes en estas fechas.</div>';
+  $('#ih-pdf')?.addEventListener('click', descargarInformeHoras);
+}
+async function descargarInformeHoras() {
+  const b = $('#ih-pdf'), d = S.informeHoras; if (!d) return;
+  b.disabled = true;
+  try {
+    const emp = S.empresas.find((e) => e.id === S.empresaId) || {};
+    const bytes = await generarInformeHorasPartes({ emp, trab: { nombre: S.perfil.nombre_nomina || S.perfil.nombre, dni: S.perfil.dni }, desde: d.desde, hasta: d.hasta, filas: d.filas });
+    const nombre = `horas-partes-${d.desde}-a-${d.hasta}.pdf`, url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    if (window.__verArchivo) window.__verArchivo(url, nombre);
+    else { const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); }
+  } catch (x) { toast(msgError(x), 'error'); }
+  b.disabled = false;
 }
 
 // =====================================================================
