@@ -760,6 +760,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   .adm-refrescar.girando svg{animation:girarRef .8s linear infinite}
   @keyframes girarRef{to{transform:rotate(360deg)}}
   @media(max-width:600px){.adm-refrescar{width:1.9rem;height:1.9rem;margin-left:.3rem}#adm .adm-emp select{max-width:118px}}
+  .t td.corta{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -2149,7 +2150,10 @@ async function arrancar() {
   $('#pant-adm-login').classList.add('oculto'); $('#adm').classList.remove('oculto');
   $('#adm-usuario').textContent = perfil.email || perfil.nombre;
   await recargarBase();
-  ir('fichajes');
+  // tras actualizar la app desde «Refrescar» se vuelve a la misma pantalla
+  let volver = null; try { volver = JSON.parse(sessionStorage.getItem('adm_volver') || 'null'); } catch { /* nada */ }
+  sessionStorage.removeItem('adm_volver');
+  if (volver && SECCIONES[volver.sec]) { if (volver.sub) (A.sub ||= {})[volver.sec] = volver.sub; ir(volver.sec); } else ir('fichajes');
   setInterval(() => { contarRecibidos(); contarAlbaranes(); }, 60000); // insignias de documentos recibidos y albaranes nuevos
 }
 
@@ -2281,11 +2285,22 @@ function ir(sec) {
   $('#sec').innerHTML = cargando();
   return SECCIONES[sec][1]().catch((e) => { $('#sec').innerHTML = err(e); });
 }
-// Refrescar: vuelve a leer empresas y trabajadores y repinta la pantalla actual con los mismos filtros
+// ¿Hay una versión nueva de la app publicada? Si la hay, se instala y se recarga en la misma pantalla
+async function actualizarSiHayVersion() {
+  if (!('serviceWorker' in navigator)) return false;
+  const reg = await navigator.serviceWorker.getRegistration().catch(() => null); if (!reg) return false;
+  try { await reg.update(); } catch { return false; }
+  if (!reg.installing && !reg.waiting) return false;
+  sessionStorage.setItem('adm_volver', JSON.stringify({ sec: A.sec, sub: A.sub?.[A.sec] || null }));
+  window.__recargando = true; toast('Hay una versión nueva: actualizando…');
+  await new Promise((res) => { navigator.serviceWorker.addEventListener('controllerchange', res, { once: true }); setTimeout(res, 8000); });
+  location.reload(); return true;
+}
+// Refrescar: instala la versión nueva de la app si la hay; si no, vuelve a leer los datos y repinta la pantalla actual con los mismos filtros
 $('#adm-refrescar').onclick = async () => {
   const b = $('#adm-refrescar'); if (b.classList.contains('girando')) return;
   b.classList.add('girando');
-  try { await recargarBase(); await ir(seccionVisible(A.sec) ? A.sec : 'fichajes'); }
+  try { if (await actualizarSiHayVersion()) return; await recargarBase(); await ir(seccionVisible(A.sec) ? A.sec : 'fichajes'); }
   catch (e) { toast(msgError(e), 'error'); }
   finally { setTimeout(() => b.classList.remove('girando'), 300); }
 };
@@ -2667,18 +2682,18 @@ async function verPartes() {
   datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
 
   $('#fp-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" id="fp-todos" style="min-height:0;width:auto"></th>
-    <th>Fecha</th><th>Trabajador</th><th>Cliente / Finca</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num" title="Horas netas fichadas ese día (fichajes menos descansos)">Horas fichadas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th></th></tr></thead><tbody>
+    <th>Fecha</th><th>NIF</th><th>Trabajador</th><th>Cliente</th><th>Finca</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num" title="Horas netas fichadas ese día (fichajes menos descansos)">Horas fichadas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th></th></tr></thead><tbody>
     ${datos.map((p) => `<tr><td>${p.estado !== 'validado' ? `<input type="checkbox" class="fp-sel" value="${p.id}" style="min-height:0;width:auto">` : ''}</td>
-      <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td><td>${celTrab(p.usuario_id)}</td>
-      <td><b>${esc(p.clientes?.nombre)}</b><div class="peq suave">${esc(p.fincas?.nombre)}${p.fincas?.municipio ? ' · ' + esc(p.fincas.municipio) : ''}</div></td>
-      <td>${esc(p.tareas?.nombre)}</td><td>${esc(p.maquinas?.nombre || '')}</td>
-      <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? horasDec(p.desplazamiento_min) + ' h' : ''}</td><td class="num">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
+      <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td><td class="peq" style="white-space:nowrap">${esc(nifTrab(p.usuario_id))}</td><td style="white-space:nowrap">${esc(nomTrab(p.usuario_id))}</td>
+      <td class="corta" title="${esc(p.clientes?.nombre)}">${esc(p.clientes?.nombre)}</td><td class="corta" title="${esc([p.fincas?.nombre, p.fincas?.municipio].filter(Boolean).join(' · '))}">${esc(p.fincas?.nombre)}</td>
+      <td class="corta" title="${esc(p.tareas?.nombre)}">${esc(p.tareas?.nombre)}</td><td class="corta" title="${esc(p.maquinas?.nombre || '')}">${esc(p.maquinas?.nombre || '')}</td>
+      <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? horasDec(p.desplazamiento_min) + ' h' : ''}</td><td class="num" style="white-space:nowrap">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
       <td class="peq">${p.automatico ? '<span class="chip azul" title="Hecho solo con las horas fichadas">automático</span> ' : ''}${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}${valPor(p).replace('>por ', '>Validado por ')}</td>
       <td><div class="acc" style="flex-wrap:nowrap">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
         ${botonIc('lapiz', `data-editar-parte="${p.id}"`, 'Ver y editar el parte')}
         <button class="btn-menos" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
-    </tbody><tfoot><tr><td colspan="6">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="3"></td></tr></tfoot></table></div>
+    </tbody><tfoot><tr><td colspan="8">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="3"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
     <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
     ${Object.entries(res).sort().map(([k, r]) => `<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${fmtNum(r.h)}</td><td class="num">${r.c ? fmtNum(r.c) + ' ' + esc(r.u) : ''}</td></tr>`).join('')}
