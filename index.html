@@ -1163,7 +1163,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
 <div class="modal oculto" id="m-horas">
   <div class="hoja">
     <div class="cab"><h2>Informe de horas</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
-    <p class="suave peq" style="margin-top:0">Suma por día de las horas de tus partes (incluido el desplazamiento). No cuenta los partes rechazados.</p>
+    <p class="suave peq" style="margin-top:0">Horas que has fichado cada día: de la entrada a la salida, menos los descansos, redondeadas a la media hora (igual que las ve la oficina).</p>
     <div class="grid2"><label class="campo"><span>Desde</span><input type="date" id="ih-desde"></label><label class="campo"><span>Hasta</span><input type="date" id="ih-hasta"></label></div>
     <button type="button" class="btn bloque" id="ih-ver">Ver informe</button>
     <div id="ih-res" style="margin-top:.9rem"></div>
@@ -1875,7 +1875,7 @@ async function generarInformeHorasPartes({ emp = {}, trab = {}, desde, hasta, fi
   const cab = () => {
     pg = doc.addPage([W, H]); y = H - 52; n++;
     if (logo) { const k = Math.min(40 / logo.height, 120 / logo.width); pg.drawImage(logo, { x: W - M - logo.width * k, y: y - logo.height * k + 14, width: logo.width * k, height: logo.height * k }); }
-    pg.drawText('Informe de horas de partes', { x: M, y, size: 17, font: fb }); y -= 22;
+    pg.drawText('Informe de horas trabajadas', { x: M, y, size: 17, font: fb }); y -= 22;
     pg.drawText(lim(emp.nombre || ''), { x: M, y, size: 10.5, font: fn, color: gris }); y -= 26;
     pg.drawText(lim(`Trabajador: ${trab.nombre || ''}${trab.dni ? '   ·   NIF: ' + trab.dni : ''}`), { x: M, y, size: 11, font: fb }); y -= 16;
     pg.drawText(lim(`Periodo: del ${fF(desde)} al ${fF(hasta)}`), { x: M, y, size: 11, font: fn }); y -= 28;
@@ -1893,12 +1893,12 @@ async function generarInformeHorasPartes({ emp = {}, trab = {}, desde, hasta, fi
     pg.drawLine({ start: { x: M, y: y - 6 }, end: { x: W - M, y: y - 6 }, thickness: 0.5, color: linea });
     y -= 20; total += Number(f.horas);
   });
-  if (!filas.length) { pg.drawText('No hay partes en este periodo.', { x: M + 10, y, size: 10.5, font: fn, color: gris }); y -= 20; }
+  if (!filas.length) { pg.drawText('No hay jornadas fichadas en este periodo.', { x: M + 10, y, size: 10.5, font: fn, color: gris }); y -= 20; }
   if (y < 90) cab();
   y -= 4; const t = num(total), dtxt = `Total: ${filas.length} día${filas.length === 1 ? '' : 's'}`;
   pg.drawText(lim(dtxt), { x: M + 10, y, size: 11, font: fb });
   pg.drawText(t + ' h', { x: W - M - 10 - fb.widthOfTextAtSize(t + ' h', 11), y, size: 11, font: fb }); y -= 26;
-  pg.drawText(lim('Suma por día de las horas de los partes (incluido el desplazamiento). No incluye partes rechazados.'), { x: M, y, size: 8.5, font: fn, color: gris });
+  pg.drawText(lim('Horas fichadas por día: de la entrada a la salida, menos los descansos, redondeadas a la media hora.'), { x: M, y, size: 8.5, font: fn, color: gris });
   const hoy = new Date(), gen = lim(`Generado el ${hoy.toLocaleDateString('es-ES')} a las ${hoy.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`);
   doc.getPages().forEach((p, i) => {
     p.drawText(gen, { x: M, y: 30, size: 8, font: fn, color: gris });
@@ -7812,19 +7812,28 @@ async function verInformeHoras() {
   if (!desde || !hasta) return toast('Indica las dos fechas', 'error');
   if (desde > hasta) return toast('La fecha «desde» es posterior a «hasta»', 'error');
   res.innerHTML = '<div class="vacio"><span class="cargando"></span></div>';
-  const { data, error } = await sb.from('partes').select('fecha,horas,desplazamiento_min,estado')
-    .eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado').order('fecha');
+  // horas fichadas: por día, de entrada a salida, menos los descansos, redondeadas a la media hora (como en la oficina)
+  const ini = new Date(desde + 'T00:00:00'), fin = new Date(hasta + 'T23:59:59.999');
+  const [rf, rd] = await Promise.all([
+    sb.from('fichajes').select('tipo,momento').eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).gte('momento', ini.toISOString()).lte('momento', fin.toISOString()).order('momento'),
+    sb.from('descansos').select('fecha,minutos').eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id).gte('fecha', desde).lte('fecha', hasta)]);
+  const error = rf.error || rd.error;
   if (error) { res.innerHTML = `<div class="aviso rojo">${esc(esErrorRed(error) ? 'Sin conexión: el informe necesita internet.' : msgError(error))}</div>`; return; }
-  const porDia = {};
-  (data || []).forEach((p) => { porDia[p.fecha] = (porDia[p.fecha] || 0) + Number(p.horas || 0) + Number(p.desplazamiento_min || 0) / 60; });
-  const filas = Object.keys(porDia).sort().map((fecha) => ({ fecha, horas: Math.round(porDia[fecha] * 100) / 100 }));
+  const porDia = {}, abierta = {};
+  (rf.data || []).forEach((x) => {
+    const dia = diaLocal(x.momento);
+    if (x.tipo === 'entrada') abierta[dia] = x.momento;
+    else if (abierta[dia]) { porDia[dia] = (porDia[dia] || 0) + (new Date(x.momento) - new Date(abierta[dia])); abierta[dia] = null; }
+  });
+  (rd.data || []).forEach((d) => { if (d.fecha in porDia) porDia[d.fecha] -= Number(d.minutos) * 60000; });
+  const filas = Object.keys(porDia).sort().map((fecha) => ({ fecha, horas: Math.round(Math.max(0, porDia[fecha]) / 1800000) / 2 })).filter((f) => f.horas > 0);
   const total = filas.reduce((t, f) => t + f.horas, 0);
   S.informeHoras = { desde, hasta, filas };
-  res.innerHTML = filas.length ? `<div class="tabla-horas"><table><thead><tr><th>Fecha</th><th>Horas</th></tr></thead><tbody>
+  res.innerHTML = filas.length ? `<div class="tabla-horas"><table><thead><tr><th>Fecha</th><th>Horas fichadas</th></tr></thead><tbody>
       ${filas.map((f) => `<tr><td style="text-transform:capitalize">${fmtFechaCorta(f.fecha + 'T12:00')}</td><td>${fmtNum(f.horas)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Total (${filas.length} día${filas.length === 1 ? '' : 's'})</td><td>${fmtNum(Math.round(total * 100) / 100)}</td></tr></tfoot></table></div>
       <button type="button" class="btn bloque borde" id="ih-pdf" style="margin-top:.8rem"><svg width="20" height="20"><use href="#i-doc"/></svg> Descargar PDF</button>`
-    : '<div class="vacio">No tienes partes en estas fechas.</div>';
+    : '<div class="vacio">No tienes jornadas fichadas en estas fechas.</div>';
   $('#ih-pdf')?.addEventListener('click', descargarInformeHoras);
 }
 async function descargarInformeHoras() {
@@ -7833,7 +7842,7 @@ async function descargarInformeHoras() {
   try {
     const emp = S.empresas.find((e) => e.id === S.empresaId) || {};
     const bytes = await generarInformeHorasPartes({ emp, trab: { nombre: S.perfil.nombre_nomina || S.perfil.nombre, dni: S.perfil.dni }, desde: d.desde, hasta: d.hasta, filas: d.filas });
-    const nombre = `horas-partes-${d.desde}-a-${d.hasta}.pdf`, url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const nombre = `horas-fichadas-${d.desde}-a-${d.hasta}.pdf`, url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     if (window.__verArchivo) window.__verArchivo(url, nombre);
     else { const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); }
   } catch (x) { toast(msgError(x), 'error'); }
