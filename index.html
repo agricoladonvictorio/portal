@@ -4319,7 +4319,7 @@ const CATS = {
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
-  puestos: { t: 'Puestos de trabajo', global: true, campos: [['nombre', 'Puesto de trabajo', 'req'], ['_uso', 'Trabajadores · tareas', 'npuesto'], ['activo', 'Activo', 'bool']] },
+  puestos: { t: 'Puestos de trabajo', global: true, campos: [['nombre', 'Puesto de trabajo', 'req'], ['_tareas', 'Tareas', 'ptareas'], ['_trab', 'Trabajadores', 'ptrab'], ['activo', 'Activo', 'bool']] },
   maquinas: { t: 'Maquinaria partes', tabla: 'maquinas', uso: 'partes', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
   maqcomb: { t: 'Maquinaria combustible', tabla: 'maquinas', uso: 'combustible', campos: [['nombre', 'Vehículo', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activo', 'bool']] },
 };
@@ -4419,7 +4419,9 @@ async function verCatalogos(cat) {
   if (cat === 'tareas') await cargarPuestos();
   const [{ data, error }, rc, rfi, rtp] = await Promise.all([q, cat === 'fincas' ? sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre') : { data: [] },
     cat === 'clientes' ? sb.from('fincas').select('id,cliente_id,nombre,encargado_telefono').eq('empresa_id', A.empresaId) : { data: [] },
-    cat === 'puestos' ? sb.from('tareas').select('pt') : { data: [] }]);
+    cat === 'puestos' ? sb.from('tareas').select('id,nombre,pt,empresa_id,activo').order('nombre') : { data: [] }]);
+  const tareasPT = rtp.data || [], variasEmp = A.empresas.length > 1;
+  const nomTareaPT = (t) => esc(t.nombre) + (variasEmp ? ` <span class="suave">· ${esc(nomEmpCorto(t.empresa_id))}</span>` : '');
   const fincasDe = (id) => (rfi.data || []).filter((x) => x.cliente_id === id);
   if (error) { $('#fc-tabla').innerHTML = err(error); return; }
   const clientes = rc.data || [];
@@ -4427,7 +4429,8 @@ async function verCatalogos(cat) {
     : tipo === 'logo' ? (r[k] ? `<img src="${r[k]}" alt="" style="height:38px;max-width:150px;object-fit:contain;display:block">` : '<span class="suave peq">sin imagen</span>')
     : tipo === 'nfincas' ? (fincasDe(r.id).length ? `${fincasDe(r.id).length}${fincasDe(r.id).some((x) => !x.encargado_telefono) ? ' <span class="chip ambar" title="Hay fincas sin teléfono del encargado">sin tel.</span>' : ''}` : '<span class="suave">—</span>')
     : tipo === 'pt' ? (nomPT(r[k]) || '<span class="suave">Todos</span>')
-    : tipo === 'npuesto' ? `${A.perfiles.filter((x) => x.rol !== 'admin' && puestosDe(x).includes(r.codigo)).length} · ${(rtp.data || []).filter((x) => x.pt === r.codigo).length}`
+    : tipo === 'ptareas' ? (tareasPT.filter((x) => x.pt === r.codigo).map((x) => `<span class="chip" style="margin:.1rem .15rem .1rem 0${x.activo === false ? ';opacity:.5' : ''}">${nomTareaPT(x)}</span>`).join('') || '<span class="suave peq">Sin tareas</span>')
+    : tipo === 'ptrab' ? String(A.perfiles.filter((x) => x.rol !== 'admin' && puestosDe(x).includes(r.codigo)).length)
     : tipo === 'cliente' ? esc(clientes.find((c) => c.id === r[k])?.nombre || '') : tipo === 'num' ? fmtNum(r[k], 6) : esc(r[k] ?? '');
   $('#fc-tabla').innerHTML = data.length ? `<div class="scroll"><table class="t"><thead><tr>${def.campos.map((c) => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
     ${data.map((r) => `<tr data-q="${esc(norm(def.campos.filter((c) => c[2] !== 'logo').map((c) => c[2] === 'cliente' ? clientes.find((x) => x.id === r[c[0]])?.nombre : r[c[0]]).join(' ')))}">${def.campos.map((c) => `<td>${val(r, c)}</td>`).join('')}
@@ -4445,7 +4448,11 @@ async function verCatalogos(cat) {
           <button type="button" class="enlace peq lg-quitar" style="color:var(--rojo)">Quitar</button></div></div>
           <input type="hidden" name="${k}" value="${esc(r[k] || '')}"><div class="lg-estado peq suave" style="margin-top:.3rem">PNG o JPG. Se recortan solos los márgenes blancos.</div></div>`
       : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos los puestos</option>${puestos().filter((o) => o.activo !== false || o.codigo === r[k]).map((o) => `<option value="${esc(o.codigo)}" ${o.codigo === r[k] ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}</select></label>`
-      : tipo === 'npuesto' ? ''
+      : tipo === 'ptrab' ? ''
+      : tipo === 'ptareas' ? `<div class="campo"><span class="suave peq" style="font-weight:700">Tareas de este puesto</span>
+          <p class="peq suave" style="margin:.2rem 0 .4rem">Marca las tareas que hace este puesto. Una tarea es de un solo puesto: si ya era de otro, pasa a este. Las que no tienen puesto las ven todos.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:.35rem;max-height:260px;overflow:auto">${tareasPT.map((t) => { const otro = t.pt && t.pt !== r.codigo ? puestos().find((x) => x.codigo === t.pt) : null;
+            return `<label class="chipsel"><input type="checkbox" name="pt_tarea" value="${t.id}" ${r.codigo && t.pt === r.codigo ? 'checked' : ''}>${nomTareaPT(t)}${otro ? ` <span class="suave peq">(ahora: ${esc(otro.nombre)})</span>` : ''}</label>`; }).join('') || '<span class="suave peq">Todavía no hay tareas</span>'}</div></div>`
       : tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false || (r[k] == null && k.startsWith('usa_')) ? 'selected' : ''}>No</option></select></label>`
         : tipo === 'cliente' ? `<label class="campo"><span>${l}</span><select name="${k}" required><option value="">Elige…</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === r[k] ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`
           : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
@@ -4461,11 +4468,18 @@ async function verCatalogos(cat) {
     });
     $('#f-cat').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target; const d = {};
-      def.campos.filter(([, , tipo]) => tipo !== 'info' && tipo !== 'npuesto').forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
+      def.campos.filter(([, , tipo]) => !['info', 'ptareas', 'ptrab'].includes(tipo)).forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
       if (!def.global) d.empresa_id = A.empresaId;
       if (def.uso) d.uso = def.uso;
-      const { error: e2 } = r.id ? await sb.from(tabla).update(d).eq('id', r.id) : await sb.from(tabla).insert(d);
+      const { data: guardado, error: e2 } = r.id ? await sb.from(tabla).update(d).eq('id', r.id).select('*').single() : await sb.from(tabla).insert(d).select('*').single();
       if (e2) return toast(msgError(e2), 'error');
+      if (cat === 'puestos') { // tareas de este puesto
+        const cod = guardado?.codigo || r.codigo, marcadas = new Set($$('input[name=pt_tarea]:checked', f).map((c) => c.value));
+        const poner = tareasPT.filter((t) => marcadas.has(t.id) && t.pt !== cod).map((t) => t.id);
+        const quitar = tareasPT.filter((t) => !marcadas.has(t.id) && t.pt === cod).map((t) => t.id);
+        if (poner.length) { const { error: e3 } = await sb.from('tareas').update({ pt: cod }).in('id', poner); if (e3) return toast(msgError(e3), 'error'); }
+        if (quitar.length) { const { error: e4 } = await sb.from('tareas').update({ pt: null }).in('id', quitar); if (e4) return toast(msgError(e4), 'error'); }
+      }
       cerrar(); toast('Guardado'); if (cat === 'empresas') await recargarBase(); if (cat === 'puestos') await cargarPuestos(); verCatalogos(cat);
     };
   };
@@ -4481,7 +4495,7 @@ async function verCatalogos(cat) {
   };
   const pegar = $('#fc-pegar');
   if (pegar) pegar.onclick = () => {
-    const cols = def.campos.filter((c) => !['bool', 'info', 'logo', 'nfincas', 'npuesto'].includes(c[2]));
+    const cols = def.campos.filter((c) => !['bool', 'info', 'logo', 'nfincas', 'ptareas', 'ptrab'].includes(c[2]));
     modal(`${cabModal(`Pegar ${def.t.toLowerCase()} desde Excel`)}
       <p class="suave peq">Copia en Excel las columnas en este orden (sin cabecera) y pégalas aquí:<br><b>${cols.map((c) => c[1]).join(' · ')}</b>
       ${cat === 'fincas' ? '<br>El cliente se busca por su nombre exacto; si no existe, se crea.' : ''}</p>
