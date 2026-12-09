@@ -2372,20 +2372,19 @@ async function horasNetasFichadas(desde, hasta, usuario) {
   return res;
 }
 async function verFichajes() {
-  const f = A.filtFich ||= { desde: hoyISO(), hasta: hoyISO(), usuario: '', revisado: '' };
+  const f = A.filtFich ||= { desde: hoyISO(), hasta: hoyISO(), usuario: '' };
   $('#sec').innerHTML = `
     <div class="filtros">
       <label>Desde<input type="date" id="ff-desde" value="${f.desde}"></label>
       <label>Hasta<input type="date" id="ff-hasta" value="${f.hasta}"></label>
       <label>Trabajador<select id="ff-usu">${optTrab(f.usuario)}</select></label>
-      <label>Revisado<select id="ff-rev"><option value="">Todos</option><option value="no" ${f.revisado === 'no' ? 'selected' : ''}>Sin revisar</option><option value="si" ${f.revisado === 'si' ? 'selected' : ''}>Revisados</option></select></label>
       <button class="btn mini" id="ff-ver">Consultar</button>
       <span class="crecer"></span>
       <button class="btn mini sec" id="ff-manual">+ Añadir fichaje</button>
       <button class="btn mini borde" id="ff-pdf">${ic('doc')} Informe PDF</button>
     </div><div id="ff-res">${cargando()}</div><div id="ff-sinfichar" style="margin-top:1rem"></div>`;
   pintarSinFichar();
-  $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value, revisado: $('#ff-rev').value }); verFichajes(); };
+  $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value }); verFichajes(); };
   $('#ff-manual').onclick = () => fichajeManual({ uid: f.usuario || '' });
 
   const datos = await todo(() => {
@@ -2398,11 +2397,6 @@ async function verFichajes() {
   let qd = sb.from('descansos').select('id,usuario_id,fecha,tipo,minutos,inicio').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
   if (f.usuario) qd = qd.eq('usuario_id', f.usuario);
   const { data: descansos } = await qd;
-  let qr = sb.from('jornadas_revisadas').select('usuario_id,fecha,revisado,revisado_por').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
-  if (f.usuario) qr = qr.eq('usuario_id', f.usuario);
-  const { data: revs } = await qr;
-  const rev = {};
-  (revs || []).forEach((x) => { rev[x.usuario_id + '|' + x.fecha] = x; });
   const desc = {};
   (descansos || []).forEach((d) => { const k = d.usuario_id + '|' + d.fecha; (desc[k] ||= []).push(d); });
   // agrupar por trabajador y día
@@ -2429,8 +2423,8 @@ async function verFichajes() {
     if (l.some((x) => x.verificacion === 'sin_referencia')) incid.push('<span class="chip">Sin foto en ficha</span>');
     if (l.some((x) => x.verificacion === 'sin_consentimiento')) incid.push('<span class="chip">Sin facial (no aceptado)</span>');
     const ds = desc[k] || [], minDesc = ds.reduce((t, d) => t + Number(d.minutos), 0);
-    return { k, uid, dia, l, abierta, enCurso: !!enCurso, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid, rev: rev[k] || null };
-  }).filter((r) => !f.revisado || (f.revisado === 'si' ? r.rev : !r.rev)).sort((a, b) => (b.dia.localeCompare(a.dia)) || alfa(nomTrab(a.uid), nomTrab(b.uid)));
+    return { k, uid, dia, l, abierta, enCurso: !!enCurso, bruto: ms, minDesc, ds, ms: Math.max(0, ms - minDesc * 60000), tramos, incid };
+  }).sort((a, b) => (b.dia.localeCompare(a.dia)) || alfa(nomTrab(a.uid), nomTrab(b.uid)));
   A.fichajesCache = datos;
 
   // horas en número con un decimal, redondeadas a la media hora (7,5 · 8,0)
@@ -2442,7 +2436,7 @@ async function verFichajes() {
   const celVivo = (r, campo) => `<span class="h-vivo" data-vivo="${r.k}" data-campo="${campo}" title="En curso: horas hasta ahora. Se actualiza cada minuto">${campo === 'bruto' ? fmtVivo(vivo(r).bruto) : fmtH(h05(vivo(r).ms))}</span>`;
   $('#ff-res').innerHTML = filas.length ? `<div class="scroll"><table class="t"><thead><tr>
       <th>Fecha</th><th>Ref.</th><th>Apellidos y nombre</th><th>NIF</th><th>Hora inicio</th><th>Hora fin</th><th>Horas : Minutos totales</th><th>Descansos</th><th>Horas netas</th><th>Incidencias</th>
-      <th>Revisado<div><button type="button" class="enlace peq" id="ff-rev-todos" title="Marcar como revisadas todas las jornadas de la lista">✓ todas</button></div></th><th></th></tr></thead><tbody>
+      <th></th></tr></thead><tbody>
       ${filas.map((r) => `<tr><td style="text-transform:capitalize;white-space:nowrap">${fmtFecha(r.dia + 'T12:00')}</td><td class="peq">${esc(A.perfiles.find((x) => x.id === r.uid)?.ref || '')}</td><td>${esc(nomTrab(r.uid))}</td><td class="peq" style="white-space:nowrap">${esc(nifTrab(r.uid))}</td>
         ${(() => { const ent = r.l.find((x) => x.tipo === 'entrada'), sal = [...r.l].reverse().find((x) => x.tipo === 'salida'), tr = r.l.filter((x) => x.tipo === 'entrada').length;
           const chipF = (x) => `<button class="chip chipbtn ${x.verificacion === 'fallida' ? 'rojo' : x.tipo === 'entrada' ? 'verde' : 'ambar'}" data-fich="${x.id}" title="Ver foto, ubicación y detalles">${fmtHora(x.momento)}${x.verificacion === 'ok' ? ' ✓' : x.verificacion === 'fallida' ? ' ✗' : ''}${x.editado || x.manual ? ' ✎' : ''}</button>`;
@@ -2451,8 +2445,6 @@ async function verFichajes() {
         <td>${r.enCurso ? celVivo(r, 'bruto') : fmtVivo(r.bruto)}</td>
         <td class="peq">${r.ds.map((d) => `${d.tipo === 'comida' ? 'Comida' : 'Almuerzo'} ${horasDec(d.minutos)} h`).join('<br>')}</td>
         <td><b>${r.enCurso ? celVivo(r, 'ms') : fmtH(h05(r.ms))}</b></td><td>${r.incid.join(' ')}</td>
-        <td><label class="check-rev" title="${r.rev ? `Revisado por ${esc(quienAdmin(r.rev.revisado_por))} el ${fmtFechaHora(r.rev.revisado)}` : 'Marcar como revisado'}">
-          <input type="checkbox" data-rev="${r.k}" ${r.rev ? 'checked' : ''}></label></td>
         <td>${accionesIc(`data-ed-jornada="${r.k}"`, `data-del-jornada="${r.k}"`)}</td></tr>`).join('')}
       </tbody></table></div>`
     : '<div class="vacio">Sin fichajes en el periodo</div>';
@@ -2484,29 +2476,6 @@ async function verFichajes() {
       })();
     }
   };
-  // Revisado: una marca por trabajador y día
-  const marcarRevisado = async (lista, si) => {
-    const rows = lista.map((r) => ({ usuario_id: r.uid, empresa_id: A.empresaId, fecha: r.dia }));
-    if (!rows.length) return true;
-    let error;
-    if (si) ({ error } = await sb.from('jornadas_revisadas').upsert(rows, { onConflict: 'usuario_id,empresa_id,fecha' }));
-    else for (const x of rows) { ({ error } = await sb.from('jornadas_revisadas').delete().eq('usuario_id', x.usuario_id).eq('empresa_id', x.empresa_id).eq('fecha', x.fecha)); if (error) break; }
-    if (error) { toast(msgError(error), 'error', 6000); return false; }
-    return true;
-  };
-  $('#ff-res').onchange = async (e) => {
-    const c = e.target.closest('[data-rev]'); if (!c) return;
-    const r = filas.find((x) => x.k === c.dataset.rev); c.disabled = true;
-    if (await marcarRevisado([r], c.checked)) { r.rev = c.checked ? { revisado: new Date().toISOString(), revisado_por: A.yo } : null; toast(c.checked ? 'Jornada revisada' : 'Marca de revisado quitada'); }
-    else c.checked = !c.checked;
-    c.disabled = false;
-  };
-  $('#ff-rev-todos')?.addEventListener('click', async () => {
-    const pend = filas.filter((r) => !r.rev);
-    if (!pend.length) return toast('Todas las jornadas de la lista ya están revisadas');
-    if (!confirm(`¿Marcar como revisadas ${pend.length} jornadas?`)) return;
-    if (await marcarRevisado(pend, true)) { toast(`${pend.length} jornadas revisadas`); verFichajes(); }
-  });
   $('#ff-pdf').onclick = async () => {
     if (!filas.length) return toast('No hay fichajes con estos filtros', 'error');
     const b = $('#ff-pdf'); b.disabled = true; b.textContent = 'Generando…';
