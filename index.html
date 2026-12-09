@@ -1980,9 +1980,25 @@ async function procesarLogo(file) {
   return url;
 }
 
-// PT (puesto de trabajo) de las tareas
-const normPT = (v) => { const t = String(v ?? '').trim(); if (!t) return null; if (/^(tract|conduc)/i.test(t)) return 'TRACTORISTA'; if (/^pe[oó]n/i.test(t)) return 'PEON AGRICOLA'; return undefined; };
-const nomPT = (v) => (v === 'TRACTORISTA' ? ic('tractor') + ' Conductor/Tractorista' : v === 'PEON AGRICOLA' ? ic('brote') + ' Peón agrícola' : '');
+// Puestos de trabajo (Configuración › Puestos de trabajo); el código se guarda en tareas.pt y perfiles.puestos
+const PUESTOS_BASE = [{ codigo: 'TRACTORISTA', nombre: 'Conductor/Tractorista', activo: true }, { codigo: 'PEON AGRICOLA', nombre: 'Peón agrícola', activo: true }];
+async function cargarPuestos() {
+  const { data, error } = await sb.from('puestos').select('*').order('nombre');
+  A.puestos = error ? PUESTOS_BASE : data; A.hayPuestos = !error;
+}
+const puestos = () => A.puestos || PUESTOS_BASE;
+const icPT = (c) => ic(c === 'TRACTORISTA' ? 'tractor' : c === 'PEON AGRICOLA' ? 'brote' : 'maletin');
+const nomPT = (v) => { if (!v) return ''; const x = puestos().find((p) => p.codigo === v); return `${icPT(v)} ${esc(x?.nombre || v)}`; };
+// texto de Excel → código de puesto (null = todos; undefined = no existe)
+const normPT = (v) => {
+  const t = String(v ?? '').trim(); if (!t) return null;
+  const x = puestos().find((p) => norm(p.codigo) === norm(t) || norm(p.nombre) === norm(t)); if (x) return x.codigo;
+  if (/^(tract|conduc)/i.test(t)) return 'TRACTORISTA'; if (/^pe[oó]n/i.test(t)) return 'PEON AGRICOLA';
+  return undefined;
+};
+const listaPT = () => puestos().filter((p) => p.activo !== false).map((p) => p.nombre.toUpperCase()).join(', ');
+// puestos de un trabajador (columna nueva o, si aún no existe, las casillas antiguas)
+const puestosDe = (p) => (Array.isArray(p?.puestos) ? p.puestos : [p?.puede_tractorista && 'TRACTORISTA', p?.puede_peon && 'PEON AGRICOLA'].filter(Boolean));
 const finDia = (d) => new Date(d + 'T23:59:59.999');
 const iniDia = (d) => new Date(d + 'T00:00:00');
 async function urlFirmada(bucket, ruta) {
@@ -2144,6 +2160,7 @@ async function recargarBase() {
     sb.from('empleos').select('*'),
   ]);
   A.empresas = re.data || []; A.perfiles = rp.data || []; A.empleos = rm.data || [];
+  await cargarPuestos();
   const g = localStorage.getItem('adm_empresa');
   A.empresaId = A.empresas.some((x) => x.id === g) ? g : (A.empresas[0]?.id || null);
   $('#adm-empresa').innerHTML = A.empresas.length
@@ -2179,7 +2196,8 @@ const SUBS = {
     ['admin', 'candado', 'Administración', 'Configuración · cuentas de administración', () => verAdmins(), 'Cuentas de acceso al panel'],
     ['trabajadores', 'personas', 'Trabajadores', 'Configuración · trabajadores', () => verTrabajadores(), 'Fichas, accesos, cuadrillas y protección de datos'],
     ['clientes', 'maletin', 'Clientes', 'Configuración · clientes y fincas', () => verCatalogos('clientes'), 'Clientes y sus fincas con encargado'],
-    ['tareas', 'tareas', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de conductor/tractorista y peón agrícola'],
+    ['tareas', 'tareas', 'Tareas', 'Configuración · tareas', () => verCatalogos('tareas'), 'Tareas de cada puesto de trabajo'],
+    ['puestos', 'maletin', 'Puestos de trabajo', 'Configuración · puestos de trabajo', () => verCatalogos('puestos'), 'Puestos que se asignan a trabajadores y tareas'],
     ['maquinas', 'tractor', 'Maquinaria', 'Configuración · maquinaria · partes', () => verCatalogos('maquinas'), 'Maquinaria de los partes y vehículos de combustible', null, 'Maquinaria partes'],
     ['maqcomb', 'gasoil', 'Maquinaria combustible', 'Configuración · maquinaria · combustible', () => verCatalogos('maqcomb'), '', 'maquinas'],
     ['importar', 'importar', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
@@ -3969,8 +3987,7 @@ function fichaTrabajador(p) {
         <div class="tc c3">
           ${celda('Nombre y apellido', `<input name="nombre" required placeholder="APELLIDOS, NOMBRE" value="${esc(p?.nombre_nomina || p?.nombre || '')}" style="text-transform:uppercase">`, true)}
           ${celda('Empresas', A.empresas.map((e) => `<label class="chipsel"><input type="checkbox" name="emp" value="${e.id}" ${misEmp.has(e.id) ? 'checked' : ''}>${esc(e.nombre)}</label>`).join(''), true)}
-          ${celda('Puesto de trabajo', `<label class="chipsel"><input type="checkbox" name="puede_tractorista" ${p?.puede_tractorista ? 'checked' : ''}>${ic('tractor')} Conductor/Tractorista</label>
-            <label class="chipsel"><input type="checkbox" name="puede_peon" ${p?.puede_peon ? 'checked' : ''}>${ic('brote')} Peón agrícola</label>`)}
+          ${celda('Puesto de trabajo', puestos().filter((x) => x.activo !== false || puestosDe(p).includes(x.codigo)).map((x) => `<label class="chipsel"><input type="checkbox" name="puesto" value="${esc(x.codigo)}" ${puestosDe(p).includes(x.codigo) ? 'checked' : ''}>${icPT(x.codigo)} ${esc(x.nombre)}</label>`).join(''))}
         </div>
 
         <h3 class="bloque-tit">Permisos o accesos</h3>
@@ -4115,7 +4132,8 @@ function fichaTrabajador(p) {
       if (rolC === 'encargado' && !credSi) throw new Error('Un jefe de cuadrilla necesita credenciales activas para poder fichar a su cuadrilla');
       if (rolC === 'supervisor' && !credSi) throw new Error('Un encargado necesita credenciales activas para validar partes en su app');
       const grupo = (f.grupo.value.trim().replace(/\s+/g, ' ') || '*' + nomCompleto).toUpperCase();
-      if (!f.puede_tractorista.checked && !f.puede_peon.checked && rolC !== 'sin_rol' && !confirm('No has marcado ningún puesto de trabajo: en los partes solo verá las tareas sin PT. ¿Guardar igualmente?')) return;
+      const misPuestos = $$('input[name=puesto]:checked', f).map((c) => c.value);
+      if (!misPuestos.length && rolC !== 'sin_rol' && !confirm('No has marcado ningún puesto de trabajo: en los partes solo verá las tareas sin PT. ¿Guardar igualmente?')) return;
       // parte automático (undefined = la base de datos aún no tiene la columna: no se toca)
       let parteAuto = 'parte_auto' in (A.perfiles[0] || {}) ? null : undefined;
       if (f.pa_on.checked) {
@@ -4136,7 +4154,7 @@ function fichaTrabajador(p) {
       }
       const { error } = await sb.from('perfiles').update({ nombre: nomCompleto, nombre_nomina: nomCompleto, ref: f.ref.value.trim() || null,
         dni: nif || null, telefono: f.telefono.value.trim() || null,
-        usa_gasoil: f.usa_gasoil.checked, ...('usa_vacaciones' in (A.perfiles[0] || {}) ? { usa_vacaciones: f.usa_vacaciones.checked } : {}), puede_tractorista: f.puede_tractorista.checked, puede_peon: f.puede_peon.checked,
+        usa_gasoil: f.usa_gasoil.checked, ...('usa_vacaciones' in (A.perfiles[0] || {}) ? { usa_vacaciones: f.usa_vacaciones.checked } : {}), puede_tractorista: misPuestos.includes('TRACTORISTA'), puede_peon: misPuestos.includes('PEON AGRICOLA'), ...(A.hayPuestos ? { puestos: misPuestos } : {}),
         activo: f.activo.checked, acceso: credSi, rol: 'trabajador', grupo, rol_cuadrilla: rolC, encargado: rolC === 'encargado', ...(parteAuto !== undefined ? { parte_auto: parteAuto } : {}) }).eq('id', uid);
       if (error) throw error;
       if (parteAuto && f.pa_desde.value) {
@@ -4228,6 +4246,7 @@ const CATS = {
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
     ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
+  puestos: { t: 'Puestos de trabajo', global: true, campos: [['nombre', 'Puesto de trabajo', 'req'], ['_uso', 'Trabajadores · tareas', 'npuesto'], ['activo', 'Activo', 'bool']] },
   maquinas: { t: 'Maquinaria partes', tabla: 'maquinas', uso: 'partes', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
   maqcomb: { t: 'Maquinaria combustible', tabla: 'maquinas', uso: 'combustible', campos: [['nombre', 'Vehículo', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activo', 'bool']] },
 };
@@ -4323,8 +4342,11 @@ async function verCatalogos(cat) {
   let q = sb.from(tabla).select('*').order('nombre');
   if (!def.global) q = q.eq('empresa_id', A.empresaId);
   if (def.uso) q = q.eq('uso', def.uso);
-  const [{ data, error }, rc, rfi] = await Promise.all([q, cat === 'fincas' ? sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre') : { data: [] },
-    cat === 'clientes' ? sb.from('fincas').select('id,cliente_id,nombre,encargado_telefono').eq('empresa_id', A.empresaId) : { data: [] }]);
+  if (cat === 'puestos' && !A.hayPuestos) { await cargarPuestos(); if (!A.hayPuestos) { $('#fc-tabla').innerHTML = '<div class="aviso">Para crear puestos de trabajo falta ejecutar la actualización de la base de datos del 09-12-2026 (b).</div>'; return; } }
+  if (cat === 'tareas') await cargarPuestos();
+  const [{ data, error }, rc, rfi, rtp] = await Promise.all([q, cat === 'fincas' ? sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre') : { data: [] },
+    cat === 'clientes' ? sb.from('fincas').select('id,cliente_id,nombre,encargado_telefono').eq('empresa_id', A.empresaId) : { data: [] },
+    cat === 'puestos' ? sb.from('tareas').select('pt') : { data: [] }]);
   const fincasDe = (id) => (rfi.data || []).filter((x) => x.cliente_id === id);
   if (error) { $('#fc-tabla').innerHTML = err(error); return; }
   const clientes = rc.data || [];
@@ -4332,6 +4354,7 @@ async function verCatalogos(cat) {
     : tipo === 'logo' ? (r[k] ? `<img src="${r[k]}" alt="" style="height:38px;max-width:150px;object-fit:contain;display:block">` : '<span class="suave peq">sin imagen</span>')
     : tipo === 'nfincas' ? (fincasDe(r.id).length ? `${fincasDe(r.id).length}${fincasDe(r.id).some((x) => !x.encargado_telefono) ? ' <span class="chip ambar" title="Hay fincas sin teléfono del encargado">sin tel.</span>' : ''}` : '<span class="suave">—</span>')
     : tipo === 'pt' ? (nomPT(r[k]) || '<span class="suave">Todos</span>')
+    : tipo === 'npuesto' ? `${A.perfiles.filter((x) => x.rol !== 'admin' && puestosDe(x).includes(r.codigo)).length} · ${(rtp.data || []).filter((x) => x.pt === r.codigo).length}`
     : tipo === 'cliente' ? esc(clientes.find((c) => c.id === r[k])?.nombre || '') : tipo === 'num' ? fmtNum(r[k], 6) : esc(r[k] ?? '');
   $('#fc-tabla').innerHTML = data.length ? `<div class="scroll"><table class="t"><thead><tr>${def.campos.map((c) => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
     ${data.map((r) => `<tr data-q="${esc(norm(def.campos.filter((c) => c[2] !== 'logo').map((c) => c[2] === 'cliente' ? clientes.find((x) => x.id === r[c[0]])?.nombre : r[c[0]]).join(' ')))}">${def.campos.map((c) => `<td>${val(r, c)}</td>`).join('')}
@@ -4348,7 +4371,8 @@ async function verCatalogos(cat) {
           <div><label class="btn mini borde" style="cursor:pointer">${ic('imagen')} Elegir imagen<input type="file" accept="image/*" class="lg-file" hidden></label>
           <button type="button" class="enlace peq lg-quitar" style="color:var(--rojo)">Quitar</button></div></div>
           <input type="hidden" name="${k}" value="${esc(r[k] || '')}"><div class="lg-estado peq suave" style="margin-top:.3rem">PNG o JPG. Se recortan solos los márgenes blancos.</div></div>`
-      : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos (conductor/tractorista y peón)</option>${['TRACTORISTA', 'PEON AGRICOLA'].map((o) => `<option value="${o}" ${o === r[k] ? 'selected' : ''}>${nomPT(o)}</option>`).join('')}</select></label>`
+      : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos los puestos</option>${puestos().filter((o) => o.activo !== false || o.codigo === r[k]).map((o) => `<option value="${esc(o.codigo)}" ${o.codigo === r[k] ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}</select></label>`
+      : tipo === 'npuesto' ? ''
       : tipo === 'bool' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false || (r[k] == null && k.startsWith('usa_')) ? 'selected' : ''}>No</option></select></label>`
         : tipo === 'cliente' ? `<label class="campo"><span>${l}</span><select name="${k}" required><option value="">Elige…</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === r[k] ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`
           : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
@@ -4364,12 +4388,12 @@ async function verCatalogos(cat) {
     });
     $('#f-cat').onsubmit = async (e) => {
       e.preventDefault(); const f = e.target; const d = {};
-      def.campos.filter(([, , tipo]) => tipo !== 'info').forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
+      def.campos.filter(([, , tipo]) => tipo !== 'info' && tipo !== 'npuesto').forEach(([k, , tipo]) => { const v = f[k].value; d[k] = tipo === 'bool' ? v === 'true' : tipo === 'num' ? (v === '' ? null : Number(v)) : (v.trim() || null); });
       if (!def.global) d.empresa_id = A.empresaId;
       if (def.uso) d.uso = def.uso;
       const { error: e2 } = r.id ? await sb.from(tabla).update(d).eq('id', r.id) : await sb.from(tabla).insert(d);
       if (e2) return toast(msgError(e2), 'error');
-      cerrar(); toast('Guardado'); if (cat === 'empresas') await recargarBase(); verCatalogos(cat);
+      cerrar(); toast('Guardado'); if (cat === 'empresas') await recargarBase(); if (cat === 'puestos') await cargarPuestos(); verCatalogos(cat);
     };
   };
   $('#fc-nuevo').onclick = () => { if (cat === 'clientes') return fichaCliente(null, () => verCatalogos('clientes')); if (cat === 'fincas' && !clientes.length) return toast('Crea antes algún cliente', 'error'); form(); };
@@ -4379,12 +4403,12 @@ async function verCatalogos(cat) {
     if (de && confirm('¿Borrar definitivamente? Si tiene registros asociados no se podrá; en ese caso, desactívalo.')) {
       const { error: e2 } = await sb.from(tabla).delete().eq('id', de.dataset.del);
       if (e2) return toast(/foreign key|violates/i.test(e2.message) ? 'Tiene registros asociados: edítalo y márcalo como inactivo.' : msgError(e2), 'error', 6000);
-      if (cat === 'empresas') await recargarBase(); verCatalogos(cat);
+      if (cat === 'empresas') await recargarBase(); if (cat === 'puestos') await cargarPuestos(); verCatalogos(cat);
     }
   };
   const pegar = $('#fc-pegar');
   if (pegar) pegar.onclick = () => {
-    const cols = def.campos.filter((c) => !['bool', 'info', 'logo', 'nfincas'].includes(c[2]));
+    const cols = def.campos.filter((c) => !['bool', 'info', 'logo', 'nfincas', 'npuesto'].includes(c[2]));
     modal(`${cabModal(`Pegar ${def.t.toLowerCase()} desde Excel`)}
       <p class="suave peq">Copia en Excel las columnas en este orden (sin cabecera) y pégalas aquí:<br><b>${cols.map((c) => c[1]).join(' · ')}</b>
       ${cat === 'fincas' ? '<br>El cliente se busca por su nombre exacto; si no existe, se crea.' : ''}</p>
@@ -4402,7 +4426,7 @@ async function verCatalogos(cat) {
             let id = mapaCli.get(norm(v));
             if (!id && v) { const { data: nc, error: ec } = await sb.from('clientes').insert({ empresa_id: A.empresaId, nombre: v }).select('id').single(); if (ec) return toast(msgError(ec), 'error'); id = nc.id; mapaCli.set(norm(v), id); }
             d[k] = id;
-          } else if (tipo === 'pt') { const pt = normPT(v); if (pt === undefined) return toast(`PT no válido: «${v}». Debe ser CONDUCTOR/TRACTORISTA o PEON AGRICOLA`, 'error', 6000); d[k] = pt; }
+          } else if (tipo === 'pt') { const pt = normPT(v); if (pt === undefined) return toast(`PT no válido: «${v}». Debe ser uno de estos puestos: ${listaPT()}`, 'error', 7000); d[k] = pt; }
           else d[k] = tipo === 'num' ? (v ? Number(v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v) : null) : (v || null);
         }
         if (d.nombre) filas.push(d);
@@ -4550,7 +4574,7 @@ async function analizarExcel(file) {
   catalogo('Clientes', 'clientes', ex.clientes, (r) => ({ ...(txt(r['Teléfono']) ? { telefono: txt(r['Teléfono']).replace(/\.0$/, '') } : {}), ...(txt(r.Correo) ? { email: txt(r.Correo).toLowerCase() } : {}) }));
   catalogo('Tareas', 'tareas', ex.tareas, (r, h) => {
     const pt = normPT(txt(r.PT));
-    if (pt === undefined) { errorEn(h, r._fila, `PT no válido: «${txt(r.PT)}». Debe ser CONDUCTOR/TRACTORISTA o PEON AGRICOLA (o vacío para todos)`); return null; }
+    if (pt === undefined) { errorEn(h, r._fila, `PT no válido: «${txt(r.PT)}». Debe ser uno de estos puestos: ${listaPT()} (o vacío para todos)`); return null; }
     return { pt, unidad: txt(r.Unidad) || null };
   }, 'Tarea');
   const usoMaq = (r) => (/^(combus|gasoil|reposta)/i.test(txt(r['Uso (Partes/Combustible)'] ?? r.Uso)) ? 'combustible' : 'partes');
@@ -7709,10 +7733,11 @@ function etiquetaCantidad() {
   $('#lbl-cantidad').textContent = t && t.unidad ? `Cantidad en ${t.unidad} (opcional)` : 'Cantidad (opcional)';
 }
 
-// Tareas que puede hacer según su puesto (TRACTORISTA / PEON AGRICOLA); las que no tienen PT, todos
+// Tareas que puede hacer según sus puestos de trabajo; las que no tienen puesto (PT), todos
 function tareasPermitidas(incluir) {
   const pf = S.perfil || {};
-  return S.cat.tareas.filter((t) => t.id === incluir || !t.pt || (t.pt === 'TRACTORISTA' && pf.puede_tractorista) || (t.pt === 'PEON AGRICOLA' && pf.puede_peon));
+  const mios = Array.isArray(pf.puestos) ? pf.puestos : [pf.puede_tractorista && 'TRACTORISTA', pf.puede_peon && 'PEON AGRICOLA'].filter(Boolean);
+  return S.cat.tareas.filter((t) => t.id === incluir || !t.pt || mios.includes(t.pt));
 }
 function abrirParte(p = null) {
   if (!S.cat.clientes.length || !S.cat.tareas.length) return toast('La oficina aún no ha dado de alta clientes, fincas o tareas para esta empresa.', 'error', 5000);
