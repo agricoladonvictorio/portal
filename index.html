@@ -2681,10 +2681,12 @@ async function verPartes() {
       <label>Cliente<select id="fp-cli"><option value="">Todos</option>${(clientes || []).map((c) => `<option value="${c.id}" ${c.id === f.cliente ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
       <label>Estado<select id="fp-est">${[['', 'Todos'], ['enviado', 'No validado'], ['validado', 'Validado'], ['rechazado', 'Rechazado']].map(([s, t]) => `<option value="${s}" ${s === f.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <button class="btn mini" id="fp-ver">Consultar</button><span class="crecer"></span>
+      <button class="btn mini sec" id="fp-nuevo">+ Añadir parte</button>
       <button class="btn mini sec" id="fp-validar">✓ Validar seleccionados</button>
       <button class="btn mini borde" id="fp-eliminar">${ic('papelera')} Eliminar seleccionados</button>
       <button class="btn mini borde" id="fp-pdf">${ic('doc')} Informe PDF</button>
     </div><div id="fp-res">${cargando()}</div>`;
+  $('#fp-nuevo').onclick = () => editarParteAdmin(null, () => verPartes());
   $('#fp-ver').onclick = () => { Object.assign(f, { desde: $('#fp-desde').value, hasta: $('#fp-hasta').value, usuario: $('#fp-usu').value, cliente: $('#fp-cli').value, estado: $('#fp-est').value }); verPartes(); };
 
   const datos = await todo(() => {
@@ -2780,8 +2782,11 @@ async function verPartes() {
 
 // ---------- Ver y corregir un parte: lo que rellenó el trabajador, editable por la oficina ----------
 async function editarParteAdmin(p, recargar) {
-  if (!p) return;
-  modal(`${cabModal('Parte de ' + esc(nomTrab(p.usuario_id)))}${cargando()}`);
+  // sin parte: alta de un parte nuevo desde la oficina
+  const nuevo = !p;
+  if (nuevo) p = { empresa_id: A.empresaId, fecha: hoyISO(), estado: 'enviado', cultivo: null, usuario_id: A.filtPar?.usuario || '' };
+  const titulo = nuevo ? 'Añadir parte' : 'Parte de ' + esc(nomTrab(p.usuario_id));
+  modal(`${cabModal(titulo)}${cargando()}`);
   const emp = p.empresa_id;
   const [rc, rf, rt, rm] = await Promise.all([sb.from('clientes').select('id,nombre').eq('empresa_id', emp).order('nombre'),
     sb.from('fincas').select('id,nombre,cliente_id,municipio,cultivo').eq('empresa_id', emp).order('nombre'),
@@ -2791,10 +2796,12 @@ async function editarParteAdmin(p, recargar) {
   const opc = (l, sel, vacio) => (vacio != null ? `<option value="">${vacio}</option>` : '') + l.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}${x.municipio ? ' · ' + esc(x.municipio) : ''}</option>`).join('');
   const chipE = { enviado: ['azul', 'no validado'], validado: ['verde', 'validado'], rechazado: ['rojo', 'rechazado'] }[p.estado] || ['', p.estado];
   const horasTxt = (n) => (n == null ? '' : String(n).replace('.', ','));
-  modal(`${cabModal('Parte de ' + esc(nomTrab(p.usuario_id)))}<form id="f-parte-adm">
+  modal(`${cabModal(titulo)}<form id="f-parte-adm">
+    ${nuevo ? `<label class="campo"><span>Trabajador</span><select name="usuario_id" required>${optTrab(p.usuario_id, false)}</select></label>
+    <p class="peq suave" style="margin-top:-.3rem">Se crea como <b>no validado</b>, con la empresa seleccionada arriba (${esc(nomEmpCorto(A.empresaId))}); después lo puedes validar con ✓.</p>` : `
     <p class="peq suave" style="margin-top:0"><span class="chip ${chipE[0]}">${chipE[1]}</span>${p.automatico ? ' <span class="chip azul">automático</span>' : ''}
       · ${p.automatico ? 'Creado automáticamente con las horas fichadas' : 'Rellenado por el trabajador'}${p.creado ? ' el ' + new Date(p.creado).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</p>
-    ${p.motivo_rechazo ? `<div class="aviso rojo peq">Motivo del rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}
+    `}${p.motivo_rechazo ? `<div class="aviso rojo peq">Motivo del rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}
     ${p.automatico ? '<div class="aviso peq">Es un parte automático: si cambias las horas y luego cambia un fichaje o un descanso de ese día, se volverán a calcular.</div>' : ''}
     <div class="grid2">
       <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${p.fecha}" required></label>
@@ -2810,7 +2817,7 @@ async function editarParteAdmin(p, recargar) {
       <label class="campo"><span id="fpa-lbl-cant">Cantidad</span><input name="cantidad" inputmode="decimal" value="${horasTxt(p.cantidad)}"></label>
     </div>
     <label class="campo"><span>Observaciones</span><textarea name="observaciones" rows="3">${esc(p.observaciones || '')}</textarea></label>
-    <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" data-cerrar style="flex:1">Cancelar</button><button class="btn" id="fpa-guardar" style="flex:2">Guardar cambios</button></div></form>`);
+    <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" data-cerrar style="flex:1">Cancelar</button><button class="btn" id="fpa-guardar" style="flex:2">${nuevo ? 'Añadir parte' : 'Guardar cambios'}</button></div></form>`);
   const f = $('#f-parte-adm');
   const pintarCultivos = (sel) => {
     const l = String(fincas.find((x) => x.id === f.finca_id.value)?.cultivo || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -2833,9 +2840,11 @@ async function editarParteAdmin(p, recargar) {
       horas: Math.round(horas * 100) / 100, desplazamiento_min: desp ? Math.round(desp * 60) : null, cantidad: cant, observaciones: f.observaciones.value.trim() || null,
       hora_inicio: conHoras ? f.hora_inicio.value : null, hora_fin: conHoras ? f.hora_fin.value : null };
     const b = $('#fpa-guardar'); b.disabled = true;
-    const { error } = await sb.from('partes').update(d).eq('id', p.id);
+    if (nuevo) { if (!f.usuario_id.value) { b.disabled = false; return toast('Elige el trabajador', 'error'); } Object.assign(d, { usuario_id: f.usuario_id.value, empresa_id: A.empresaId, cultivo: f.cultivo.value || null, observaciones: d.observaciones }); }
+    let { error } = nuevo ? await sb.from('partes').insert(d) : await sb.from('partes').update(d).eq('id', p.id);
+    if (error && nuevo && /cultivo/i.test(error.message || '')) { delete d.cultivo; ({ error } = await sb.from('partes').insert(d)); }
     if (error) { b.disabled = false; return toast(msgError(error), 'error', 6000); }
-    cerrar(); toast('Parte corregido'); recargar?.();
+    cerrar(); toast(nuevo ? 'Parte añadido' : 'Parte corregido'); recargar?.();
   };
 }
 
