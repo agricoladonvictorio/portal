@@ -1171,6 +1171,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
     <label class="campo"><span>Fecha</span><input type="date" name="fecha" required></label>
     <label class="campo"><span>Cliente</span><select name="cliente_id" required></select></label>
     <label class="campo"><span>Finca</span><select name="finca_id" required></select></label>
+    <label class="campo"><span>Cultivo</span><select name="cultivo"></select></label>
     <label class="campo"><span>Tarea</span><select name="tarea_id" required></select></label>
     <label class="campo"><span>Máquina / vehículo (opcional)</span><select name="maquina_id"></select></label>
     <label class="campo"><span>Horas trabajadas en esta labor</span><input type="number" name="horas" required min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="Ej.: 7,5"></label>
@@ -2712,13 +2713,13 @@ async function verPartes() {
   const totD = datos.reduce((s, p) => s + Number(p.desplazamiento_min || 0), 0);
   // resumen por cliente y finca
   const res = {};
-  datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre || 'sin finca'} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
+  datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre || 'sin finca'}${p.cultivo ? ' · ' + p.cultivo : ''} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
 
   $('#fp-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" id="fp-todos" style="min-height:0;width:auto"></th>
-    <th>Fecha</th><th>NIF</th><th>Trabajador</th><th>Cliente</th><th>Finca</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num" title="Horas netas fichadas ese día (fichajes menos descansos)">Horas fichadas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th></th></tr></thead><tbody>
+    <th>Fecha</th><th>NIF</th><th>Trabajador</th><th>Cliente</th><th>Finca</th><th>Cultivo</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num" title="Horas netas fichadas ese día (fichajes menos descansos)">Horas fichadas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th></th></tr></thead><tbody>
     ${datos.map((p) => `<tr><td>${p.estado !== 'validado' ? `<input type="checkbox" class="fp-sel" value="${p.id}" style="min-height:0;width:auto">` : ''}</td>
       <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td><td class="peq" style="white-space:nowrap">${esc(nifTrab(p.usuario_id))}</td><td style="white-space:nowrap">${esc(nomTrab(p.usuario_id))}</td>
-      <td class="corta" title="${esc(p.clientes?.nombre)}">${esc(p.clientes?.nombre)}</td><td class="corta" title="${esc([p.fincas?.nombre, p.fincas?.municipio].filter(Boolean).join(' · '))}">${esc(p.fincas?.nombre)}</td>
+      <td class="corta" title="${esc(p.clientes?.nombre)}">${esc(p.clientes?.nombre)}</td><td class="corta" title="${esc([p.fincas?.nombre, p.fincas?.municipio].filter(Boolean).join(' · '))}">${esc(p.fincas?.nombre)}</td><td class="corta" title="${esc(p.cultivo || '')}">${esc(p.cultivo || '')}</td>
       <td class="corta" title="${esc(p.tareas?.nombre)}">${esc(p.tareas?.nombre)}</td><td class="corta" title="${esc(p.maquinas?.nombre || '')}">${esc(p.maquinas?.nombre || '')}</td>
       <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? horasDec(p.desplazamiento_min) + ' h' : ''}</td><td class="num" style="white-space:nowrap">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
       <td class="peq">${p.automatico ? '<span class="chip azul" title="Hecho solo con las horas fichadas">automático</span> ' : ''}${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}${valPor(p).replace('>por ', '>Validado por ')}</td>
@@ -2726,9 +2727,9 @@ async function verPartes() {
         ${p.estado === 'enviado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : '<span class="btn mini" style="visibility:hidden" aria-hidden="true">✗</span>'}
         ${botonIc('lapiz', `data-editar-parte="${p.id}"`, 'Ver y editar el parte')}
         <button class="btn-menos" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
-    </tbody><tfoot><tr><td colspan="8">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="3"></td></tr></tfoot></table></div>
-    <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
-    <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
+    </tbody><tfoot><tr><td colspan="9">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="3"></td></tr></tfoot></table></div>
+    <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · cultivo · tarea</b></summary>
+    <table class="t" style="margin-top:.7rem"><thead><tr><th>Cliente · Finca · Cultivo · Tarea</th><th class="num">Partes</th><th class="num">Horas</th><th class="num">Cantidad</th></tr></thead><tbody>
     ${Object.entries(res).sort().map(([k, r]) => `<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${fmtNum(r.h)}</td><td class="num">${r.c ? fmtNum(r.c) + ' ' + esc(r.u) : ''}</td></tr>`).join('')}
     </tbody></table></details>`
     : '<div class="vacio">Sin partes con estos filtros</div>';
@@ -2778,7 +2779,7 @@ async function editarParteAdmin(p, recargar) {
   modal(`${cabModal('Parte de ' + esc(nomTrab(p.usuario_id)))}${cargando()}`);
   const emp = p.empresa_id;
   const [rc, rf, rt, rm] = await Promise.all([sb.from('clientes').select('id,nombre').eq('empresa_id', emp).order('nombre'),
-    sb.from('fincas').select('id,nombre,cliente_id,municipio').eq('empresa_id', emp).order('nombre'),
+    sb.from('fincas').select('id,nombre,cliente_id,municipio,cultivo').eq('empresa_id', emp).order('nombre'),
     sb.from('tareas').select('id,nombre,unidad,pt').eq('empresa_id', emp).order('nombre'),
     sb.from('maquinas').select('id,nombre,uso').eq('empresa_id', emp).order('nombre')]);
   const fincas = rf.data || [], tareas = rt.data || [];
@@ -2794,6 +2795,7 @@ async function editarParteAdmin(p, recargar) {
       <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${p.fecha}" required></label>
       <label class="campo"><span>Cliente</span><select name="cliente_id" required>${opc(rc.data || [], p.cliente_id, '— Elige —')}</select></label>
       <label class="campo"><span>Finca</span><select name="finca_id"></select></label>
+      <label class="campo"><span>Cultivo</span><select name="cultivo"></select></label>
       <label class="campo"><span>Tarea</span><select name="tarea_id" required>${opc(tareas, p.tarea_id, '— Elige —')}</select></label>
       <label class="campo"><span>Máquina</span><select name="maquina_id">${opc((rm.data || []).filter((x) => x.uso !== 'combustible' || x.id === p.maquina_id), p.maquina_id, 'Sin máquina')}</select></label>
       ${p.hora_inicio && p.hora_fin ? `<label class="campo"><span>Hora inicio</span><input name="hora_inicio" type="time" value="${String(p.hora_inicio).slice(0, 5)}" required></label>
@@ -2805,10 +2807,15 @@ async function editarParteAdmin(p, recargar) {
     <label class="campo"><span>Observaciones</span><textarea name="observaciones" rows="3">${esc(p.observaciones || '')}</textarea></label>
     <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" data-cerrar style="flex:1">Cancelar</button><button class="btn" id="fpa-guardar" style="flex:2">Guardar cambios</button></div></form>`);
   const f = $('#f-parte-adm');
-  const pintarFincas = (sel) => { f.finca_id.innerHTML = opc(fincas.filter((x) => x.cliente_id === f.cliente_id.value), sel, 'Sin finca'); };
+  const pintarCultivos = (sel) => {
+    const l = String(fincas.find((x) => x.id === f.finca_id.value)?.cultivo || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (sel && !l.includes(sel)) l.push(sel);
+    f.cultivo.innerHTML = '<option value="">Sin cultivo</option>' + l.map((c) => `<option ${c === sel || (!sel && l.length === 1 && !p.id) ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  };
+  const pintarFincas = (sel) => { f.finca_id.innerHTML = opc(fincas.filter((x) => x.cliente_id === f.cliente_id.value), sel, 'Sin finca'); pintarCultivos(f.finca_id.value === p.finca_id ? p.cultivo : ''); };
   const pintarCant = () => { const t = tareas.find((x) => x.id === f.tarea_id.value); $('#fpa-lbl-cant').textContent = t?.unidad ? `Cantidad (${t.unidad})` : 'Cantidad'; };
   pintarFincas(p.finca_id); pintarCant();
-  f.cliente_id.onchange = () => pintarFincas(); f.tarea_id.onchange = pintarCant;
+  f.cliente_id.onchange = () => pintarFincas(); f.tarea_id.onchange = pintarCant; f.finca_id.onchange = () => pintarCultivos(f.finca_id.value === p.finca_id ? p.cultivo : '');
   const num = (v) => (String(v).trim() === '' ? null : Number(String(v).replace(',', '.')));
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -2817,7 +2824,7 @@ async function editarParteAdmin(p, recargar) {
     if (!conHoras && !(horas > 0 && horas <= 24)) return toast('Las horas deben estar entre 0,25 y 24', 'error');
     if (desp != null && !(desp >= 0 && desp <= 10)) return toast('El desplazamiento debe estar entre 0 y 10 horas', 'error');
     if ([cant].some((x) => x != null && Number.isNaN(x))) return toast('La cantidad no es un número', 'error');
-    const d = { fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value || null, tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null,
+    const d = { fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value || null, ...('cultivo' in p ? { cultivo: f.cultivo.value || null } : {}), tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null,
       horas: Math.round(horas * 100) / 100, desplazamiento_min: desp ? Math.round(desp * 60) : null, cantidad: cant, observaciones: f.observaciones.value.trim() || null,
       hora_inicio: conHoras ? f.hora_inicio.value : null, hora_fin: conHoras ? f.hora_fin.value : null };
     const b = $('#fpa-guardar'); b.disabled = true;
@@ -2905,9 +2912,9 @@ async function informePartesPDF(datos, f, clientes) {
   await informePDF({
     titulo: 'Informe de partes de trabajo', f, archivo: 'informe-partes',
     filtros: [f.usuario && `Trabajador: ${nomTrab(f.usuario)}`, f.cliente && `Cliente: ${clientes.find((c) => c.id === f.cliente)?.nombre || ''}`, f.estado && `Estado: ${f.estado}`].filter(Boolean).join('   ·   '),
-    cols: [['Fecha', 60], ['Trabajador', 140], ['NIF', 62], ['Cliente', 120], ['Finca', 110], ['Máquina', 95], ['Tarea', 120], ['Horas', 50, 'der']],
-    filas: filas.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), nifTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre || '', p.maquinas?.nombre || '—', p.tareas?.nombre, p.horas != null ? fmtNum(p.horas) : '']),
-    total: [`${filas.length} partes`, '', '', '', '', '', 'TOTAL HORAS', fmtNum(total)],
+    cols: [['Fecha', 60], ['Trabajador', 125], ['NIF', 62], ['Cliente', 105], ['Finca', 95], ['Cultivo', 75], ['Tarea', 105], ['Máquina', 85], ['Horas', 50, 'der']],
+    filas: filas.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), nifTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre || '', p.cultivo || '', p.tareas?.nombre, p.maquinas?.nombre || '—', p.horas != null ? fmtNum(p.horas) : '']),
+    total: [`${filas.length} partes`, '', '', '', '', '', '', 'TOTAL HORAS', fmtNum(total)],
   });
 }
 
@@ -6328,7 +6335,7 @@ async function cargarCatalogos() {
   try {
     const q = (t, cols) => sb.from(t).select(cols).eq('empresa_id', S.empresaId).eq('activo', true).order('nombre');
     const r = await Promise.all([
-      q('clientes', 'id,nombre'), q('fincas', 'id,nombre,cliente_id,municipio'), q('tareas', 'id,nombre,unidad,pt'),
+      q('clientes', 'id,nombre'), q('fincas', 'id,nombre,cliente_id,municipio,cultivo'), q('tareas', 'id,nombre,unidad,pt'),
       q('maquinas', 'id,nombre,matricula,tipo,combustible,uso'), sb.from('depositos').select('id,nombre,combustible').eq('activo', true).order('nombre'), // contadores comunes
     ]);
     const err = r.find((x) => x.error); if (err) throw err.error;
@@ -7767,7 +7774,7 @@ async function verPartes() {
     const tar = p.tareas?.nombre || nombreDe('tareas', p.tarea_id), uni = p.tareas?.unidad || '';
     return `<div class="item" style="align-items:flex-start">
       <div class="ico"><svg width="22" height="22"><use href="#i-parte"/></svg></div>
-      <div class="txt"><b>${esc(tar)}${fin ? ' · ' + esc(fin) : ''}</b>
+      <div class="txt"><b>${esc(tar)}${fin ? ' · ' + esc(fin) : ''}${p.cultivo ? ' · ' + esc(p.cultivo) : ''}</b>
         <div class="peq suave">${esc(cli)} · <span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>
           ${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.desplazamiento_min ? ` · 🚜 ${fmtNum(p.desplazamiento_min / 60)} h desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
         ${p.estado === 'rechazado' && p.motivo_rechazo ? `<div class="peq" style="color:var(--rojo)">Motivo: ${esc(p.motivo_rechazo)}</div>` : ''}
@@ -7908,9 +7915,20 @@ $('#val-cont').addEventListener('click', async (e) => {
 function opciones(lista, vacio, sel) {
   return `<option value="">${vacio}</option>` + lista.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}${x.matricula ? ' · ' + esc(x.matricula) : ''}${x.municipio ? ' (' + esc(x.municipio) + ')' : ''}</option>`).join('');
 }
-function rellenarFincas(clienteId, sel) {
+function rellenarFincas(clienteId, sel, selCultivo) {
   const f = $('#f-parte');
   f.finca_id.innerHTML = opciones(S.cat.fincas.filter((x) => x.cliente_id === clienteId), clienteId ? 'Elige finca…' : 'Elige antes el cliente', sel);
+  rellenarCultivos(selCultivo);
+}
+// Cultivos de la finca elegida (en la ficha de la finca, separados por comas); con uno solo se elige solo
+const cultivosDe = (fincaId) => String(S.cat.fincas.find((x) => x.id === fincaId)?.cultivo || '').split(',').map((x) => x.trim()).filter(Boolean);
+function rellenarCultivos(sel) {
+  const f = $('#f-parte'), l = cultivosDe(f.finca_id.value);
+  if (sel && !l.includes(sel)) l.push(sel);
+  const elegido = sel || (l.length === 1 ? l[0] : '');
+  f.cultivo.innerHTML = (l.length ? `<option value="">Elige cultivo…</option>` : `<option value="">${f.finca_id.value ? 'La finca no tiene cultivos' : 'Elige antes la finca'}</option>`)
+    + l.map((c) => `<option ${c === elegido ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  f.cultivo.required = l.length > 0; f.cultivo.disabled = !l.length;
 }
 function etiquetaCantidad() {
   const t = S.cat.tareas.find((x) => x.id === $('#f-parte').tarea_id.value);
@@ -7932,7 +7950,7 @@ function abrirParte(p = null) {
   $('#parte-motivo').innerHTML = p?.motivo_rechazo ? `<div class="aviso rojo">Rechazado: ${esc(p.motivo_rechazo)}</div>` : '';
   f.fecha.value = p?.fecha || hoyISO(); f.fecha.max = hoyISO();
   f.cliente_id.innerHTML = opciones(S.cat.clientes, 'Elige cliente…', p?.cliente_id);
-  rellenarFincas(p?.cliente_id || '', p?.finca_id);
+  rellenarFincas(p?.cliente_id || '', p?.finca_id, p?.cultivo);
   f.tarea_id.innerHTML = opciones(tareasPermitidas(p?.tarea_id), 'Elige tarea…', p?.tarea_id);
   f.maquina_id.innerHTML = opciones(maqPartes(p?.maquina_id), '— Ninguna —', p?.maquina_id);
   if (p) {
@@ -7940,13 +7958,14 @@ function abrirParte(p = null) {
     f.cantidad.value = p.cantidad ?? ''; f.observaciones.value = p.observaciones || ''; f.desplazamiento_min.value = p.desplazamiento_min != null ? Math.round(p.desplazamiento_min / 60 * 100) / 100 : ''; // se guarda en minutos; se escribe en horas
   } else {
     const ult = JSON.parse(localStorage.getItem('ult_parte_' + S.empresaId) || 'null');
-    if (ult) { f.cliente_id.value = ult.cliente_id; rellenarFincas(ult.cliente_id, ult.finca_id); }
+    if (ult) { f.cliente_id.value = ult.cliente_id; rellenarFincas(ult.cliente_id, ult.finca_id, ult.cultivo); }
   }
   etiquetaCantidad();
   abrirModal('m-parte');
 }
 $('#b-nuevo-parte').addEventListener('click', () => abrirParte());
 $('#f-parte').cliente_id.addEventListener('change', (e) => rellenarFincas(e.target.value));
+$('#f-parte').finca_id.addEventListener('change', () => rellenarCultivos());
 $('#f-parte').tarea_id.addEventListener('change', etiquetaCantidad);
 
 $('#lista-partes').addEventListener('click', async (e) => {
@@ -7964,7 +7983,7 @@ $('#f-parte').addEventListener('submit', async (e) => {
   const f = e.target, b = f.querySelector('button[type=submit]');
   const datos = {
     empresa_id: S.empresaId, fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value,
-    tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null, hora_inicio: null, hora_fin: null,
+    tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null, hora_inicio: null, hora_fin: null, cultivo: f.cultivo.value || null,
     horas: Math.round(Number(String(f.horas.value).replace(',', '.')) * 100) / 100,
     desplazamiento_min: f.desplazamiento_min.value === '' ? null : Math.round(Number(String(f.desplazamiento_min.value).replace(',', '.')) * 60),
     cantidad: f.cantidad.value === '' ? null : Number(f.cantidad.value), observaciones: f.observaciones.value.trim() || null,
@@ -7973,21 +7992,25 @@ $('#f-parte').addEventListener('submit', async (e) => {
   b.disabled = true;
   try {
     if (S.editandoParte) {
-      const { error } = await sb.from('partes').update(datos).eq('id', S.editandoParte.id);
+      // (si la base de datos aún no tiene la columna «cultivo», se guarda sin ella)
+      let { error } = await sb.from('partes').update(datos).eq('id', S.editandoParte.id);
+      if (error && /cultivo/i.test(error.message || '')) { delete datos.cultivo; ({ error } = await sb.from('partes').update(datos).eq('id', S.editandoParte.id)); }
       if (error) throw error;
       toast('Parte actualizado');
     } else {
       datos.id = uuid();
       try {
         if (!navigator.onLine) throw new Error('Failed to fetch');
-        const { error } = await sb.from('partes').insert(datos); if (error) throw error;
+        let { error } = await sb.from('partes').insert(datos);
+        if (error && /cultivo/i.test(error.message || '')) { delete datos.cultivo; ({ error } = await sb.from('partes').insert(datos)); }
+        if (error) throw error;
         toast('Parte enviado');
       } catch (err) {
         if (!esErrorRed(err)) throw err;
         encolar({ tabla: 'partes', etiqueta: `Parte del ${fmtFechaCorta(datos.fecha)}`, datos });
         toast('Sin cobertura: parte guardado en el móvil. Se enviará solo.', 'ok', 5000);
       }
-      localStorage.setItem('ult_parte_' + S.empresaId, JSON.stringify({ cliente_id: datos.cliente_id, finca_id: datos.finca_id }));
+      localStorage.setItem('ult_parte_' + S.empresaId, JSON.stringify({ cliente_id: datos.cliente_id, finca_id: datos.finca_id, cultivo: datos.cultivo }));
     }
     cerrarModal('m-parte'); verPartes();
   } catch (err) { toast(msgError(err), 'error', 6000); }
