@@ -762,6 +762,11 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   @keyframes girarRef{to{transform:rotate(360deg)}}
   @media(max-width:600px){.adm-refrescar{width:1.9rem;height:1.9rem;margin-left:.3rem}#adm .adm-emp select{max-width:118px}}
   .t td.corta{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .cult-caja{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.35rem;padding:.35rem .45rem;min-height:44px;border:1px solid var(--borde);border-radius:12px;background:#fff;cursor:text}
+  .cult-caja .cult-chips{display:contents}
+  .cult-chip{display:inline-flex;align-items:center;gap:.25rem;font-size:.82rem;padding:.2rem .3rem .2rem .6rem}
+  .cult-chip button{border:0;background:none;cursor:pointer;font-size:1rem;line-height:1;padding:0 .15rem;color:var(--suave,#6e6e73)}
+  .cult-caja .cult-txt{flex:1;min-width:180px;border:0!important;box-shadow:none!important;min-height:30px!important;padding:.2rem .3rem!important;background:transparent}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -4374,7 +4379,7 @@ const CATS = {
     ['sello', 'Firma y sello', 'logo', 'se pone en «Sello y/o firma de la Empresa» de la entrega de EPIs'], ['usa_albaranes', 'Albaranes', 'bool'], ['activo', 'Activa', 'bool']] },
   clientes: { t: 'Clientes', campos: [['nombre', 'Nombre / razón social', 'req'], ['_fincas', 'Fincas', 'nfincas'], ['email', 'Correo (albaranes firmados)'], ['activo', 'Activo', 'bool']] },
   fincas: { t: 'Fincas', campos: [['cliente_id', 'Cliente', 'cliente'], ['nombre', 'Nombre de la finca', 'req'], ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'],
-    ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
+    ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivos', 'cultivos'], ['lat', 'Latitud', 'num'], ['lng', 'Longitud', 'num'], ['activo', 'Activa', 'bool']] },
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
   puestos: { t: 'Puestos de trabajo', global: true, campos: [['nombre', 'Puesto de trabajo', 'req'], ['_tareas', 'Tareas', 'ptareas'], ['_trab', 'Trabajadores', 'ptrab'], ['activo', 'Activo', 'bool']] },
   maquinas: { t: 'Maquinaria partes', tabla: 'maquinas', uso: 'partes', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
@@ -4383,8 +4388,40 @@ const CATS = {
 
 // Ficha del cliente: datos del cliente y sus fincas (cada finca con su encargado y teléfono para los albaranes)
 const CAMPOS_FINCA = [['nombre', 'Nombre de la finca', 'req'], ['encargado_nombre', 'Encargado'], ['encargado_telefono', 'Teléfono del encargado (WhatsApp de albaranes)', 'tel'],
-  ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'], ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivo'],
+  ['municipio', 'Municipio'], ['poligono', 'Polígono'], ['parcela', 'Parcela'], ['superficie_ha', 'Superficie (ha)', 'num'], ['cultivo', 'Cultivos', 'cultivos'],
   ['activo', 'Activa', 'bool']];
+// Cultivos de la finca (hasta 15): se guardan en el mismo campo separados por comas
+const MAX_CULTIVOS = 15;
+const listaCultivos = (v) => [...new Map(String(v || '').split(/[,;\n/]+/).map((x) => x.trim()).filter(Boolean).map((x) => [norm(x), x])).values()].slice(0, MAX_CULTIVOS);
+const campoCultivos = (k, l, v) => `<div class="campo campo-cultivos" data-cultivos="${k}"><span class="suave peq" style="font-weight:700">${l} <span style="font-weight:400">(hasta ${MAX_CULTIVOS})</span></span>
+    <div class="cult-caja"><span class="cult-chips"></span><input class="cult-txt" list="cult-sug-${k}" placeholder="Escribe un cultivo y pulsa Intro" autocomplete="off"></div>
+    <datalist id="cult-sug-${k}"></datalist><input type="hidden" name="${k}" value="${esc(listaCultivos(v).join(', '))}"></div>`;
+const CULTIVOS_COMUNES = ['Aguacate', 'Mango', 'Chirimoyo', 'Almendro', 'Olivo', 'Limonero', 'Naranjo', 'Mandarino', 'Pomelo', 'Melocotonero', 'Nectarina', 'Albaricoquero', 'Ciruelo', 'Cerezo', 'Granado', 'Higuera', 'Níspero', 'Pistacho', 'Nogal', 'Vid', 'Lechuga', 'Brócoli', 'Coliflor', 'Alcachofa', 'Apio', 'Melón', 'Sandía', 'Pimiento', 'Tomate', 'Cebolla', 'Ajo', 'Patata', 'Cereal', 'Trigo', 'Cebada', 'Alfalfa'];
+function montarCultivos(form) {
+  form.querySelectorAll('[data-cultivos]').forEach(async (caja) => {
+    const oculto = form[caja.dataset.cultivos], chips = caja.querySelector('.cult-chips'), txt = caja.querySelector('.cult-txt');
+    let lista = listaCultivos(oculto.value);
+    const pintar = () => {
+      oculto.value = lista.join(', ');
+      chips.innerHTML = lista.map((c, i) => `<span class="chip cult-chip">${esc(c)}<button type="button" data-quitar="${i}" title="Quitar">×</button></span>`).join('');
+      txt.disabled = lista.length >= MAX_CULTIVOS; txt.placeholder = lista.length >= MAX_CULTIVOS ? `Máximo ${MAX_CULTIVOS} cultivos` : lista.length ? 'Añadir otro…' : 'Escribe un cultivo y pulsa Intro';
+    };
+    const anadir = () => {
+      const nuevos = listaCultivos(txt.value); if (!nuevos.length) return;
+      nuevos.forEach((c) => { if (lista.length < MAX_CULTIVOS && !lista.some((x) => norm(x) === norm(c))) lista.push(c.charAt(0).toUpperCase() + c.slice(1)); });
+      txt.value = ''; pintar();
+    };
+    txt.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); anadir(); } if (e.key === 'Backspace' && !txt.value && lista.length) { lista.pop(); pintar(); } });
+    txt.addEventListener('change', anadir); txt.addEventListener('blur', anadir);
+    chips.addEventListener('click', (e) => { const q = e.target.closest('[data-quitar]'); if (q) { lista.splice(Number(q.dataset.quitar), 1); pintar(); txt.focus(); } });
+    caja.querySelector('.cult-caja').addEventListener('click', (e) => { if (e.target === e.currentTarget) txt.focus(); });
+    pintar();
+    // sugerencias: los cultivos ya usados en las fincas de la empresa y los más habituales
+    const { data } = await sb.from('fincas').select('cultivo').eq('empresa_id', A.empresaId);
+    const todas = [...new Map([...(data || []).flatMap((x) => listaCultivos(x.cultivo)), ...CULTIVOS_COMUNES].map((x) => [norm(x), x])).values()].sort(alfa);
+    caja.querySelector('datalist').innerHTML = todas.map((c) => `<option value="${esc(c)}">`).join('');
+  });
+}
 async function fichaCliente(cli, volver) {
   let fincas = [];
   if (cli?.id) {
@@ -4437,11 +4474,12 @@ async function fichaCliente(cli, volver) {
 function formFinca(cli, fi, volver) {
   const r = fi || { activo: true };
   modal(`${cabModal(`${fi ? 'Editar' : 'Añadir'} finca · ${esc(cli.nombre)}`)}<form id="f-finca">
-    ${CAMPOS_FINCA.map(([k, l, tipo]) => tipo === 'bool'
+    ${CAMPOS_FINCA.map(([k, l, tipo]) => tipo === 'cultivos' ? campoCultivos(k, l, r[k]) : tipo === 'bool'
       ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="true">Sí</option><option value="false" ${r[k] === false ? 'selected' : ''}>No</option></select></label>`
       : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : tipo === 'tel' ? 'type="tel" placeholder="600 123 456"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
     <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" id="ffi-volver" style="flex:1">Volver al cliente</button><button class="btn" style="flex:2">Guardar finca</button></div></form>`);
   const f0 = $('#f-finca');
+  montarCultivos(f0);
   // campos en dos columnas (salvo nombre y activa)
   f0.querySelectorAll('label.campo').forEach((l, i, ls) => { if (i > 0 && i < ls.length - 1) l.style.cssText = 'display:inline-block;width:calc(50% - .35rem);vertical-align:top;margin-right:' + (i % 2 ? '.7rem' : '0'); });
   $('#ffi-volver').onclick = () => fichaCliente(cli, volver);
@@ -4506,6 +4544,7 @@ async function verCatalogos(cat) {
           <input type="hidden" name="${k}" value="${esc(r[k] || '')}"><div class="lg-estado peq suave" style="margin-top:.3rem">PNG o JPG. Se recortan solos los márgenes blancos.</div></div>`
       : tipo === 'pt' ? `<label class="campo"><span>${l}</span><select name="${k}"><option value="">Todos los puestos</option>${puestos().filter((o) => o.activo !== false || o.codigo === r[k]).map((o) => `<option value="${esc(o.codigo)}" ${o.codigo === r[k] ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}</select></label>`
       : tipo === 'ptrab' ? ''
+      : tipo === 'cultivos' ? campoCultivos(k, l, r[k])
       : tipo === 'ptareas' ? `<div class="campo"><span class="suave peq" style="font-weight:700">Tareas de este puesto</span>
           <p class="peq suave" style="margin:.2rem 0 .4rem">Marca las tareas que hace este puesto. Una tarea es de un solo puesto: si ya era de otro, pasa a este. Las que no tienen puesto las ven todos.</p>
           <div style="display:flex;flex-wrap:wrap;gap:.35rem;max-height:260px;overflow:auto">${tareasPT.map((t) => { const otro = t.pt && t.pt !== r.codigo ? puestos().find((x) => x.codigo === t.pt) : null;
@@ -4514,6 +4553,7 @@ async function verCatalogos(cat) {
         : tipo === 'cliente' ? `<label class="campo"><span>${l}</span><select name="${k}" required><option value="">Elige…</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === r[k] ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>`
           : `<label class="campo"><span>${l}</span><input name="${k}" ${tipo === 'num' ? 'type="number" step="any"' : ''} ${tipo === 'req' ? 'required' : ''} value="${esc(r[k] ?? '')}"></label>`).join('')}
       <button class="btn bloque">Guardar</button></form>`);
+    montarCultivos($('#f-cat'));
     $$('#f-cat [data-img]').forEach((bl) => {
       const k = bl.dataset.img, inp = $('#f-cat')[k], caja = bl.querySelector('.lg-caja'), est = bl.querySelector('.lg-estado');
       bl.querySelector('.lg-file').onchange = async (ev) => {
@@ -4755,7 +4795,7 @@ async function analizarExcel(file) {
     if ((cliEx && finVistas.has(e.id + '|' + cliEx.id + '|' + nk(nom))) || finVistasNuevas.has(k)) { cuentaExiste('Fincas'); continue; }
     finVistasNuevas.add(k);
     P.fincas.push({ _emp: e, _cli: cli, nombre: nom, municipio: txt(r.Municipio) || null, poligono: txt(r['Polígono']) || null, parcela: txt(r.Parcela) || null,
-      superficie_ha: nums[0], cultivo: txt(r.Cultivo) || null, lat: nums[1], lng: nums[2], activo: true,
+      superficie_ha: nums[0], cultivo: listaCultivos(txt(r.Cultivos ?? r.Cultivo)).join(', ') || null, lat: nums[1], lng: nums[2], activo: true,
       encargado_nombre: txt(r.Encargado) || null, encargado_telefono: txt(r['Teléfono encargado'] ?? r['Teléfono']).replace(/\.0$/, '') || null });
   }
   // Trabajadores (con o sin correo: los que no tienen correo no entran en la app y los ficha su jefe de cuadrilla)
