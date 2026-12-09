@@ -2680,7 +2680,7 @@ async function verPartes() {
   const totD = datos.reduce((s, p) => s + Number(p.desplazamiento_min || 0), 0);
   // resumen por cliente y finca
   const res = {};
-  datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
+  datos.forEach((p) => { const k = `${p.clientes?.nombre} · ${p.fincas?.nombre || 'sin finca'} · ${p.tareas?.nombre}`; const r = (res[k] ||= { h: 0, c: 0, u: p.tareas?.unidad || '', n: 0 }); r.h += Number(p.horas || 0); r.c += Number(p.cantidad || 0); r.n++; });
 
   $('#fp-res').innerHTML = datos.length ? `<div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" id="fp-todos" style="min-height:0;width:auto"></th>
     <th>Fecha</th><th>NIF</th><th>Trabajador</th><th>Cliente</th><th>Finca</th><th>Tarea</th><th>Máquina</th><th class="num">Horas</th><th class="num" title="Horas netas fichadas ese día (fichajes menos descansos)">Horas fichadas</th><th class="num">Desplaz.</th><th class="num">Cantidad</th><th>Observaciones</th><th></th></tr></thead><tbody>
@@ -2761,7 +2761,7 @@ async function editarParteAdmin(p, recargar) {
     <div class="grid2">
       <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${p.fecha}" required></label>
       <label class="campo"><span>Cliente</span><select name="cliente_id" required>${opc(rc.data || [], p.cliente_id, '— Elige —')}</select></label>
-      <label class="campo"><span>Finca</span><select name="finca_id" required></select></label>
+      <label class="campo"><span>Finca</span><select name="finca_id"></select></label>
       <label class="campo"><span>Tarea</span><select name="tarea_id" required>${opc(tareas, p.tarea_id, '— Elige —')}</select></label>
       <label class="campo"><span>Máquina</span><select name="maquina_id">${opc((rm.data || []).filter((x) => x.uso !== 'combustible' || x.id === p.maquina_id), p.maquina_id, 'Sin máquina')}</select></label>
       ${p.hora_inicio && p.hora_fin ? `<label class="campo"><span>Hora inicio</span><input name="hora_inicio" type="time" value="${String(p.hora_inicio).slice(0, 5)}" required></label>
@@ -2773,7 +2773,7 @@ async function editarParteAdmin(p, recargar) {
     <label class="campo"><span>Observaciones</span><textarea name="observaciones" rows="3">${esc(p.observaciones || '')}</textarea></label>
     <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" data-cerrar style="flex:1">Cancelar</button><button class="btn" id="fpa-guardar" style="flex:2">Guardar cambios</button></div></form>`);
   const f = $('#f-parte-adm');
-  const pintarFincas = (sel) => { f.finca_id.innerHTML = opc(fincas.filter((x) => x.cliente_id === f.cliente_id.value), sel, '— Elige —'); };
+  const pintarFincas = (sel) => { f.finca_id.innerHTML = opc(fincas.filter((x) => x.cliente_id === f.cliente_id.value), sel, 'Sin finca'); };
   const pintarCant = () => { const t = tareas.find((x) => x.id === f.tarea_id.value); $('#fpa-lbl-cant').textContent = t?.unidad ? `Cantidad (${t.unidad})` : 'Cantidad'; };
   pintarFincas(p.finca_id); pintarCant();
   f.cliente_id.onchange = () => pintarFincas(); f.tarea_id.onchange = pintarCant;
@@ -2785,7 +2785,7 @@ async function editarParteAdmin(p, recargar) {
     if (!conHoras && !(horas > 0 && horas <= 24)) return toast('Las horas deben estar entre 0,25 y 24', 'error');
     if (desp != null && !(desp >= 0 && desp <= 10)) return toast('El desplazamiento debe estar entre 0 y 10 horas', 'error');
     if ([cant].some((x) => x != null && Number.isNaN(x))) return toast('La cantidad no es un número', 'error');
-    const d = { fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value, tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null,
+    const d = { fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value || null, tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null,
       horas: Math.round(horas * 100) / 100, desplazamiento_min: desp ? Math.round(desp * 60) : null, cantidad: cant, observaciones: f.observaciones.value.trim() || null,
       hora_inicio: conHoras ? f.hora_inicio.value : null, hora_fin: conHoras ? f.hora_fin.value : null };
     const b = $('#fpa-guardar'); b.disabled = true;
@@ -2874,7 +2874,7 @@ async function informePartesPDF(datos, f, clientes) {
     titulo: 'Informe de partes de trabajo', f, archivo: 'informe-partes',
     filtros: [f.usuario && `Trabajador: ${nomTrab(f.usuario)}`, f.cliente && `Cliente: ${clientes.find((c) => c.id === f.cliente)?.nombre || ''}`, f.estado && `Estado: ${f.estado}`].filter(Boolean).join('   ·   '),
     cols: [['Fecha', 60], ['Trabajador', 140], ['NIF', 62], ['Cliente', 120], ['Finca', 110], ['Máquina', 95], ['Tarea', 120], ['Horas', 50, 'der']],
-    filas: filas.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), nifTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre, p.maquinas?.nombre || '—', p.tareas?.nombre, p.horas != null ? fmtNum(p.horas) : '']),
+    filas: filas.map((p) => [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), nifTrab(p.usuario_id), p.clientes?.nombre, p.fincas?.nombre || '', p.maquinas?.nombre || '—', p.tareas?.nombre, p.horas != null ? fmtNum(p.horas) : '']),
     total: [`${filas.length} partes`, '', '', '', '', '', 'TOTAL HORAS', fmtNum(total)],
   });
 }
@@ -4086,12 +4086,13 @@ function fichaTrabajador(p) {
           <div class="tc c3">
             ${celda('Empresa', `<select name="pa_emp">${A.empresas.map((e) => `<option value="${e.id}" ${(p?.parte_auto?.empresa_id || A.empresaId) === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>`, true)}
             ${celda('Cliente', '<select name="pa_cli"><option value="">Cargando…</option></select>', true)}
-            ${celda('Finca', '<select name="pa_fin"></select>', true)}
+            ${celda('Finca', '<select name="pa_fin"></select>')}
             ${celda('Tarea', '<select name="pa_tar"></select>', true)}
             ${celda('Máquina', '<select name="pa_maq"></select>')}
             ${celda('Crear también los de días ya fichados desde', '<input type="date" name="pa_desde">')}
           </div>
-          <p class="peq suave" style="margin:.4rem 0 0">Cada día se crea un parte con este cliente, finca y tarea y las <b>horas netas fichadas</b> (jornada menos descansos, redondeadas a la media hora), igual que en Fichajes.
+          <p class="peq suave" style="margin:.4rem 0 0">Para el personal de oficina: cliente, la propia empresa; finca, en blanco; tarea, la de su puesto (solo salen las tareas de los puestos marcados arriba). Los partes sin finca no generan albarán.<br>
+            Cada día se crea un parte con este cliente, finca y tarea y las <b>horas netas fichadas</b> (jornada menos descansos, redondeadas a la media hora), igual que en Fichajes.
             Si ese día tiene otros partes, sus horas se descuentan. Se actualiza solo si cambia un fichaje, un descanso u otro parte de ese día. El trabajador lo ve en su app pero no puede cambiarlo; desde Partes la oficina puede corregirlo o validarlo.</p>
         </div>
 
@@ -4132,21 +4133,32 @@ function fichaTrabajador(p) {
   // parte automático: catálogos de la empresa elegida
   const pa = p?.parte_auto || {};
   const opciones = (l, sel, vacio) => (vacio ? `<option value="">${vacio}</option>` : '') + l.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
-  let catPA = { fincas: [] };
-  const pintarFincasPA = (sel) => { f.pa_fin.innerHTML = opciones(catPA.fincas.filter((x) => x.cliente_id === f.pa_cli.value), sel, '— Elige finca —'); };
+  let catPA = { fincas: [], tareas: [] };
+  // por defecto (trabajo de oficina): el cliente es la propia empresa y la finca queda en blanco
+  const pintarFincasPA = (sel) => { f.pa_fin.innerHTML = opciones(catPA.fincas.filter((x) => x.cliente_id === f.pa_cli.value), sel, 'Sin finca'); };
+  // solo las tareas de los puestos marcados en la ficha (sin puestos marcados: todas)
+  const pintarTareasPA = (sel) => {
+    const mios = $$('input[name=puesto]:checked', f).map((c) => c.value);
+    const l = mios.length ? catPA.tareas.filter((t) => mios.includes(t.pt)) : catPA.tareas;
+    sel = sel ?? f.pa_tar.value; if (!l.some((t) => t.id === sel)) sel = l.length === 1 ? l[0].id : '';
+    f.pa_tar.innerHTML = opciones(l, sel, l.length ? '— Elige tarea —' : '— No hay tareas de sus puestos —');
+  };
   const cargarPA = async () => {
-    const emp = f.pa_emp.value;
+    const emp = f.pa_emp.value, empNom = A.empresas.find((e) => e.id === emp)?.nombre || '';
     const [c, fi, t, m] = await Promise.all([sb.from('clientes').select('id,nombre').eq('empresa_id', emp).order('nombre'),
       sb.from('fincas').select('id,nombre,cliente_id').eq('empresa_id', emp).order('nombre'),
-      sb.from('tareas').select('id,nombre').eq('empresa_id', emp).order('nombre'),
+      sb.from('tareas').select('id,nombre,pt,activo').eq('empresa_id', emp).order('nombre'),
       sb.from('maquinas').select('id,nombre,uso').eq('empresa_id', emp).order('nombre')]);
-    catPA = { fincas: fi.data || [] };
-    f.pa_cli.innerHTML = opciones(c.data || [], pa.cliente_id, '— Elige cliente —');
-    pintarFincasPA(pa.finca_id);
-    f.pa_tar.innerHTML = opciones(t.data || [], pa.tarea_id, '— Elige tarea —');
+    catPA = { fincas: fi.data || [], tareas: (t.data || []).filter((x) => x.activo !== false || x.id === pa.tarea_id), cargado: true };
+    const clientes = c.data || [], propio = clientes.find((x) => normEmpresa(x.nombre) === normEmpresa(empNom));
+    const selCli = pa.empresa_id === emp && pa.cliente_id ? pa.cliente_id : propio ? propio.id : '__empresa';
+    f.pa_cli.innerHTML = opciones(clientes, selCli, '— Elige cliente —') + (propio ? '' : `<option value="__empresa" ${selCli === '__empresa' ? 'selected' : ''}>${esc(empNom)} (la propia empresa: se crea como cliente)</option>`);
+    pintarFincasPA(pa.empresa_id === emp ? pa.finca_id : '');
+    pintarTareasPA(pa.empresa_id === emp ? pa.tarea_id : '');
     f.pa_maq.innerHTML = opciones((m.data || []).filter((x) => x.uso !== 'combustible'), pa.maquina_id, 'Sin máquina');
   };
   f.pa_emp.onchange = cargarPA; f.pa_cli.onchange = () => pintarFincasPA();
+  $$('input[name=puesto]', f).forEach((c) => c.addEventListener('change', () => { if (catPA.cargado) pintarTareasPA(); }));
   f.pa_on.onchange = () => { $('#ft-pa').classList.toggle('oculto', !f.pa_on.checked); if (f.pa_on.checked && !catPA.cargado) { catPA.cargado = true; cargarPA(); } };
   if (f.pa_on.checked) { catPA.cargado = true; cargarPA(); }
   const pintarAcargo = () => {
@@ -4211,9 +4223,15 @@ function fichaTrabajador(p) {
       let parteAuto = 'parte_auto' in (A.perfiles[0] || {}) ? null : undefined;
       if (f.pa_on.checked) {
         if (parteAuto === undefined) return toast('Para el parte automático falta ejecutar la actualización de la base de datos del 09-12-2026', 'error', 7000);
-        if (!f.pa_cli.value || !f.pa_fin.value || !f.pa_tar.value) return toast('Parte automático: elige cliente, finca y tarea', 'error');
+        if (!f.pa_cli.value || !f.pa_tar.value) return toast('Parte automático: elige cliente y tarea', 'error');
         if (!emps.includes(f.pa_emp.value)) return toast('Parte automático: el trabajador no está dado de alta en esa empresa (márcala en Empresas)', 'error', 6000);
-        parteAuto = { empresa_id: f.pa_emp.value, cliente_id: f.pa_cli.value, finca_id: f.pa_fin.value, tarea_id: f.pa_tar.value, maquina_id: f.pa_maq.value || null };
+        let cliId = f.pa_cli.value;
+        if (cliId === '__empresa') { // la propia empresa como cliente (trabajo interno)
+          const { data: nc, error: ec } = await sb.from('clientes').insert({ empresa_id: f.pa_emp.value, nombre: A.empresas.find((e) => e.id === f.pa_emp.value)?.nombre, activo: true }).select('id').single();
+          if (ec) return toast(msgError(ec), 'error');
+          cliId = nc.id;
+        }
+        parteAuto = { empresa_id: f.pa_emp.value, cliente_id: cliId, finca_id: f.pa_fin.value || null, tarea_id: f.pa_tar.value, maquina_id: f.pa_maq.value || null };
       }
       b.disabled = true;
       let uid = p?.id;
@@ -7670,7 +7688,7 @@ async function verPartes() {
     const tar = p.tareas?.nombre || nombreDe('tareas', p.tarea_id), uni = p.tareas?.unidad || '';
     return `<div class="item" style="align-items:flex-start">
       <div class="ico"><svg width="22" height="22"><use href="#i-parte"/></svg></div>
-      <div class="txt"><b>${esc(tar)} · ${esc(fin)}</b>
+      <div class="txt"><b>${esc(tar)}${fin ? ' · ' + esc(fin) : ''}</b>
         <div class="peq suave">${esc(cli)} · <span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>
           ${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.desplazamiento_min ? ` · 🚜 ${fmtNum(p.desplazamiento_min / 60)} h desplaz.` : ''}${p.cantidad ? ` · ${fmtNum(p.cantidad)} ${esc(uni)}` : ''}</div>
         ${p.estado === 'rechazado' && p.motivo_rechazo ? `<div class="peq" style="color:var(--rojo)">Motivo: ${esc(p.motivo_rechazo)}</div>` : ''}
