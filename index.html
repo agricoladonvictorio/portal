@@ -4084,7 +4084,7 @@ function fichaTrabajador(p) {
         <label class="interruptor" style="max-width:560px"><span>${ic('parte')}Hacer el parte solo, cada día, con las horas fichadas</span> <input type="checkbox" name="pa_on" ${p?.parte_auto ? 'checked' : ''}></label>
         <div id="ft-pa" class="${p?.parte_auto ? '' : 'oculto'}">
           <div class="tc c3">
-            ${celda('Empresa', `<select name="pa_emp">${A.empresas.map((e) => `<option value="${e.id}" ${(p?.parte_auto?.empresa_id || A.empresaId) === e.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>`, true)}
+            ${celda('Empresa', '<select name="pa_emp"></select>', true)}
             ${celda('Cliente', '<select name="pa_cli"><option value="">Cargando…</option></select>', true)}
             ${celda('Finca', '<select name="pa_fin"></select>')}
             ${celda('Tarea', '<select name="pa_tar"></select>', true)}
@@ -4145,6 +4145,7 @@ function fichaTrabajador(p) {
   };
   const cargarPA = async () => {
     const emp = f.pa_emp.value, empNom = A.empresas.find((e) => e.id === emp)?.nombre || '';
+    if (!emp) return;
     const [c, fi, t, m] = await Promise.all([sb.from('clientes').select('id,nombre').eq('empresa_id', emp).order('nombre'),
       sb.from('fincas').select('id,nombre,cliente_id').eq('empresa_id', emp).order('nombre'),
       sb.from('tareas').select('id,nombre,pt,activo').eq('empresa_id', emp).order('nombre'),
@@ -4157,6 +4158,17 @@ function fichaTrabajador(p) {
     pintarTareasPA(pa.empresa_id === emp ? pa.tarea_id : '');
     f.pa_maq.innerHTML = opciones((m.data || []).filter((x) => x.uso !== 'combustible'), pa.maquina_id, 'Sin máquina');
   };
+  // empresa del parte: solo las empresas en las que está de alta (marcadas arriba); por defecto la suya
+  const pintarEmpPA = () => {
+    const marcadas = $$('input[name=emp]:checked', f).map((c) => c.value);
+    const lista = A.empresas.filter((e) => marcadas.includes(e.id));
+    const ant = f.pa_emp.value || pa.empresa_id;
+    const sel = lista.some((e) => e.id === ant) ? ant : lista.some((e) => e.id === A.empresaId) && lista.length > 1 ? A.empresaId : lista[0]?.id || '';
+    f.pa_emp.innerHTML = lista.length ? lista.map((e) => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('') : '<option value="">— Márcale antes una empresa —</option>';
+    return sel !== ant;
+  };
+  pintarEmpPA();
+  $$('input[name=emp]', f).forEach((c) => c.addEventListener('change', () => { if (pintarEmpPA() && catPA.cargado) cargarPA(); }));
   f.pa_emp.onchange = cargarPA; f.pa_cli.onchange = () => pintarFincasPA();
   $$('input[name=puesto]', f).forEach((c) => c.addEventListener('change', () => { if (catPA.cargado) pintarTareasPA(); }));
   f.pa_on.onchange = () => { $('#ft-pa').classList.toggle('oculto', !f.pa_on.checked); if (f.pa_on.checked && !catPA.cargado) { catPA.cargado = true; cargarPA(); } };
