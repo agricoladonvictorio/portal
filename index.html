@@ -2384,7 +2384,7 @@ async function verFichajes() {
     return q;
   });
   // descansos (almuerzo/comida) del periodo: se restan de la jornada
-  let qd = sb.from('descansos').select('usuario_id,fecha,tipo,minutos').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
+  let qd = sb.from('descansos').select('id,usuario_id,fecha,tipo,minutos,inicio').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
   if (f.usuario) qd = qd.eq('usuario_id', f.usuario);
   const { data: descansos } = await qd;
   let qr = sb.from('jornadas_revisadas').select('usuario_id,fecha,revisado,revisado_por').eq('empresa_id', A.empresaId).gte('fecha', f.desde).lte('fecha', f.hasta);
@@ -2505,6 +2505,11 @@ async function verFichajes() {
 }
 
 // Editar las horas de una jornada (entrada/salida y tramos)
+// fila de descanso (almuerzo o comida, en minutos) en el editor de la jornada
+const filaDescanso = (d = {}) => `<div class="fila desc-fila" style="gap:.6rem;align-items:center;margin-bottom:.5rem" ${d.id ? `data-did="${d.id}"` : 'data-nuevo'}>
+    <select class="desc-tipo" style="max-width:9rem">${[['almuerzo', 'Almuerzo'], ['comida', 'Comida']].map(([v, t]) => `<option value="${v}" ${d.tipo === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <input class="desc-min" type="number" min="1" max="240" step="1" value="${d.minutos ?? 30}" required style="max-width:6rem;text-align:center"> <span class="peq suave">min</span>
+    <span class="crecer"></span><button type="button" class="btn-menos" data-ddel="${d.id || ''}" title="Quitar este descanso">${ic('papelera')}</button></div>`;
 function editarJornada(r) {
   const hm = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   modal(`${cabModal(`Jornada · ${esc(nomTrab(r.uid))}`)}<form id="f-jor">
@@ -2515,13 +2520,26 @@ function editarJornada(r) {
         ${x.editado ? `<span class="peq suave">antes ${fmtHora(x.momento_original)}</span>` : ''}
         <span class="crecer"></span><button type="button" class="btn-menos" data-fdel="${x.id}" title="Eliminar este fichaje">${ic('papelera')}</button></div>`).join('')}
     ${r.abierta ? '<div class="aviso peq">Falta la hora de fin.</div>' : ''}
+    <h3 style="margin:1rem 0 .4rem">Descansos <span class="peq suave" style="font-weight:400">· se restan de la jornada</span></h3>
+    <div id="jor-desc">${(r.ds || []).map((d) => filaDescanso(d)).join('') || ''}</div>
+    <button type="button" class="enlace peq" id="jor-desc-add">+ Añadir descanso</button>
     <div class="fila" style="gap:.5rem;margin-top:.8rem">
       <button class="btn" style="flex:1">Guardar</button>
       <button type="button" class="btn sec" id="jor-add">+ ${r.abierta ? 'Añadir hora de fin' : 'Añadir fichaje'}</button></div></form>`);
   $$('#f-jor [data-fid]').forEach((inp) => inp.addEventListener('input', (e) => { // 0730 → 07:30
     if (e.inputType?.startsWith('delete')) return; const d = inp.value.replace(/\D/g, '').slice(0, 4); inp.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; }));
   $('#jor-add').onclick = () => fichajeManual({ uid: r.uid, dia: r.dia, tipo: r.abierta ? 'salida' : 'entrada', motivo: r.abierta ? 'Olvidó fichar la salida' : '' });
+  $('#jor-desc-add').onclick = () => { $('#jor-desc').insertAdjacentHTML('beforeend', filaDescanso({ tipo: (r.ds || []).some((d) => d.tipo === 'almuerzo') ? 'comida' : 'almuerzo' })); $('#jor-desc .desc-fila:last-child .desc-min').focus(); };
   $('#f-jor').onclick = async (e) => {
+    const dd = e.target.closest('[data-ddel]');
+    if (dd) {
+      const fila = dd.closest('.desc-fila');
+      if (!dd.dataset.ddel) { fila.remove(); return; } // aún no guardado
+      if (!confirm('¿Quitar este descanso?')) return;
+      const { error } = await sb.from('descansos').delete().eq('id', dd.dataset.ddel);
+      if (error) return toast(msgError(error), 'error', 6000);
+      fila.remove(); r.ds = (r.ds || []).filter((x) => x.id !== dd.dataset.ddel); toast('Descanso quitado'); verFichajes(); return;
+    }
     const b = e.target.closest('[data-fdel]'); if (!b) return;
     const x = r.l.find((y) => y.id === b.dataset.fdel);
     if (!confirm(`¿Eliminar el fichaje de ${x.tipo === 'entrada' ? 'inicio' : 'fin'} de las ${fmtHora(x.momento)}?`)) return;
@@ -2534,9 +2552,18 @@ function editarJornada(r) {
     e.preventDefault();
     const cambios = $$('#f-jor [data-fid]').map((inp) => { const x = r.l.find((y) => y.id === inp.dataset.fid), d = new Date(x.momento), [h, m] = inp.value.split(':').map(Number);
       const n = new Date(d); n.setHours(h, m, 0, 0); return { x, momento: n.toISOString(), cambia: hm(x.momento) !== inp.value }; }).filter((c) => c.cambia);
-    if (!cambios.length) { cerrar(); return; }
+    // descansos: nuevos y cambiados
+    const filasD = $$('#jor-desc .desc-fila').map((el) => ({ id: el.dataset.did, tipo: el.querySelector('.desc-tipo').value, minutos: Number(el.querySelector('.desc-min').value) }));
+    if (filasD.some((d) => !(d.minutos >= 1 && d.minutos <= 240))) return toast('Cada descanso debe durar entre 1 y 240 minutos', 'error');
+    const nuevosD = filasD.filter((d) => !d.id), cambiaD = filasD.filter((d) => { const o = (r.ds || []).find((x) => x.id === d.id); return o && (o.tipo !== d.tipo || Number(o.minutos) !== d.minutos); });
+    if (!cambios.length && !nuevosD.length && !cambiaD.length) { cerrar(); return; }
     for (const c of cambios) { const { error } = await sb.from('fichajes').update({ momento: c.momento }).eq('id', c.x.id); if (error) return toast(msgError(error), 'error', 6000); }
-    cerrar(); toast(cambios.length === 1 ? 'Hora corregida' : `${cambios.length} horas corregidas`); verFichajes();
+    for (const d of cambiaD) { const { error } = await sb.from('descansos').update({ tipo: d.tipo, minutos: d.minutos }).eq('id', d.id); if (error) return toast(msgError(error), 'error', 6000); }
+    if (nuevosD.length) {
+      const { error } = await sb.from('descansos').insert(nuevosD.map((d) => ({ usuario_id: r.uid, empresa_id: A.empresaId, fecha: r.dia, tipo: d.tipo, minutos: d.minutos })));
+      if (error) return toast(msgError(error), 'error', 6000);
+    }
+    cerrar(); toast([cambios.length ? (cambios.length === 1 ? 'Hora corregida' : `${cambios.length} horas corregidas`) : '', nuevosD.length + cambiaD.length ? 'descansos guardados' : ''].filter(Boolean).join(' y ').replace(/^d/, 'D')); verFichajes();
   };
 }
 
