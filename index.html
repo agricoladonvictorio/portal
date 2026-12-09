@@ -1011,6 +1011,7 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
   <div class="hoja">
     <div class="cab"><h2>Foto para tu ficha</h2><button class="cerrar" data-cerrar>×</button></div>
     <div id="sf-rechazo"></div>
+    <div class="aviso oculto" id="sf-obligatoria" style="margin-top:0">Antes de fichar tienes que hacerte la <b>foto de ficha</b>. Después se abrirá la cámara para fichar.</div>
     <p class="suave" style="margin-top:0">Para comprobar que eres tú al fichar necesitamos una foto tuya de referencia. Ponte <b>de frente</b>, con <b>buena luz</b>, sin gorra ni gafas de sol. La oficina la revisará antes de usarla.</p>
     <div class="camara" id="sf-caja">
       <video id="sf-video" playsinline autoplay muted></video>
@@ -6030,7 +6031,17 @@ function refrescarVista() {
   if (S.vista === 'validar' && !esEncargado()) S.vista = 'fichar';
   ({ fichar: verFichar, nominas: verNominas, partes: verPartes, gasoil: verGasoil, validar: verValidar, buzon: verBuzon })[S.vista]();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.perfil) { vaciarCola(); refrescarVista(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.perfil) { vaciarCola(); refrescarVista(); comprobarFotoFicha(); } });
+// La oficina puede quitar la foto de ficha (p. ej. porque no se ve bien): cada vez que se vuelve a la app se mira en el servidor y, si falta, se pide otra vez
+async function comprobarFotoFicha() {
+  if (!S.perfil || !navigator.onLine) return;
+  const { data } = await sb.from('perfiles').select('descriptor_facial,foto_pendiente_ruta,foto_rechazo,biometria_consentida').eq('id', S.user.id).maybeSingle();
+  if (!data) return;
+  Object.assign(S.perfil, data);
+  const c = JSON.parse(localStorage.getItem('perfil_cache') || 'null'); if (c?.perfil?.id === S.user.id) { c.perfil = S.perfil; localStorage.setItem('perfil_cache', JSON.stringify(c)); }
+  avisoFotoFicha();
+  if (necesitaSelfie()) { S.avisosVistos?.delete('selfie'); siguienteAviso(); }
+}
 
 $('#b-perfil').addEventListener('click', () => {
   const p = S.perfil;
@@ -6184,7 +6195,12 @@ function pintarResumen() {
     </div>`).join('') : '<div class="vacio">Aún no has fichado hoy</div>';
 }
 
-$('#b-fichar').addEventListener('click', () => abrirCamara($('#b-fichar').dataset.tipo || 'entrada'));
+$('#b-fichar').addEventListener('click', () => {
+  const tipo = $('#b-fichar').dataset.tipo || 'entrada';
+  // sin foto de ficha no se ficha: primero la foto (sin conexión se deja fichar y se pide después)
+  if (necesitaSelfie() && navigator.onLine) return abrirSelfie(tipo);
+  abrirCamara(tipo);
+});
 
 // ---------- Descansos (almuerzo / comida) ----------
 document.addEventListener('click', async (e) => {
@@ -6297,7 +6313,7 @@ $('#perm-pedir').addEventListener('click', async () => {
 });
 
 // ---------- Selfie de referencia (lo valida la oficina) ----------
-const SF = { stream: null };
+const SF = { stream: null, paraFichar: null };
 const necesitaSelfie = () => !!S.perfil && S.perfil.biometria_consentida === true && !Array.isArray(S.perfil.descriptor_facial) && !S.perfil.foto_pendiente_ruta;
 function avisoFotoFicha() {
   const el = $('#aviso-foto'); if (!el || !S.perfil) return;
@@ -6313,8 +6329,11 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'perm-continuar') cerrarModal('m-permisos');
 });
 function pararSelfie() { if (SF.stream) { SF.stream.getTracks().forEach((t) => t.stop()); SF.stream = null; } }
-async function abrirSelfie() {
+async function abrirSelfie(paraFichar = null) {
   if (problemaEntorno()) return abrirPermisos();
+  SF.paraFichar = paraFichar;
+  $('#sf-obligatoria').classList.toggle('oculto', !paraFichar);
+  $('#sf-luego').textContent = paraFichar ? 'Cancelar' : 'Ahora no';
   $('#sf-rechazo').innerHTML = S.perfil.foto_rechazo ? `<div class="aviso rojo">La oficina rechazó tu foto anterior: <b>${esc(S.perfil.foto_rechazo)}</b></div>` : '';
   $('#sf-foto').classList.add('oculto'); $('#sf-video').classList.remove('oculto'); $('#sf-marco').classList.remove('oculto');
   $('#sf-caja').classList.remove('oculto'); $('#sf-sin-camara').classList.add('oculto');
@@ -6346,9 +6365,10 @@ async function enviarSelfie(raw, mostrar) {
     if (error) throw error;
     Object.assign(S.perfil, { foto_pendiente_ruta: ruta, foto_pendiente_fecha: new Date().toISOString(), foto_rechazo: null });
     const c = JSON.parse(localStorage.getItem('perfil_cache') || 'null'); if (c) { c.perfil = S.perfil; localStorage.setItem('perfil_cache', JSON.stringify(c)); }
-    est.className = 'aviso verde'; est.innerHTML = '<b>✓ Foto enviada.</b> La oficina la revisará. Ya puedes fichar.';
+    est.className = 'aviso verde'; est.innerHTML = SF.paraFichar ? '<b>✓ Foto enviada.</b> Ahora vamos a fichar…' : '<b>✓ Foto enviada.</b> La oficina la revisará. Ya puedes fichar.';
     toast('Foto de ficha enviada a la oficina');
-    setTimeout(() => { cerrarModal('m-selfie'); avisoFotoFicha(); }, 1600);
+    const tipo = SF.paraFichar;
+    setTimeout(() => { cerrarModal('m-selfie'); avisoFotoFicha(); if (tipo) abrirCamara(tipo); }, 1600);
   } catch (x) {
     est.className = 'aviso rojo'; est.textContent = esErrorRed(x) ? 'Sin conexión: no se ha podido enviar. Inténtalo cuando tengas cobertura.' : msgError(x);
     b.disabled = false; volverAVideo();
