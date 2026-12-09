@@ -120,6 +120,7 @@ a{color:var(--acento);text-decoration:none} a:hover{text-decoration:underline}
 .btn.sec{background:var(--acento-cl);color:var(--acento)} .btn.sec:hover{background:rgba(0,113,227,.16)}
 .btn.borde{background:var(--gris);border:0;color:var(--texto)} .btn.borde:hover{background:var(--gris2)}
 .btn.peligro{background:#ff3b30} .btn.peligro:hover{background:var(--rojo)}
+.btn.verde{background:#34c759;color:#fff} .btn.verde:hover{background:#248a3d}
 .btn.ambar{background:var(--naranja)} .btn.ambar:hover{background:#e68600}
 .btn.bloque{width:100%}
 .btn.mini{min-height:32px;padding:.3rem .85rem;font-size:.82rem;border-radius:999px;font-weight:600}
@@ -2689,8 +2690,8 @@ async function verPartes() {
       <td class="corta" title="${esc(p.tareas?.nombre)}">${esc(p.tareas?.nombre)}</td><td class="corta" title="${esc(p.maquinas?.nombre || '')}">${esc(p.maquinas?.nombre || '')}</td>
       <td class="num">${fmtNum(p.horas)}</td><td class="num" style="white-space:nowrap">${celNetas(p)}</td><td class="num">${p.desplazamiento_min ? horasDec(p.desplazamiento_min) + ' h' : ''}</td><td class="num" style="white-space:nowrap">${p.cantidad != null ? fmtNum(p.cantidad) + ' ' + esc(p.tareas?.unidad || '') : ''}</td>
       <td class="peq">${p.automatico ? '<span class="chip azul" title="Hecho solo con las horas fichadas">automático</span> ' : ''}${esc(p.observaciones || '')}${p.motivo_rechazo ? `<div style="color:var(--rojo)">Rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}${valPor(p).replace('>por ', '>Validado por ')}</td>
-      <td><div class="acc" style="flex-wrap:nowrap">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
-        ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
+      <td><div class="acc" style="flex-wrap:nowrap">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}" title="Validar">✓</button>` : `<button class="btn mini verde" data-reabrir="${p.id}" title="Validado · pulsa para volver a dejarlo sin validar">✓</button>`}
+        ${p.estado === 'enviado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : '<span class="btn mini" style="visibility:hidden" aria-hidden="true">✗</span>'}
         ${botonIc('lapiz', `data-editar-parte="${p.id}"`, 'Ver y editar el parte')}
         <button class="btn-menos" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="8">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="3"></td></tr></tfoot></table></div>
