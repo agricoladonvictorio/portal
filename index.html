@@ -2677,6 +2677,7 @@ async function verPartes() {
       <td><span class="chip ${chip[p.estado]}">${{ enviado: 'no validado', validado: 'validado', rechazado: 'rechazado' }[p.estado] || p.estado}</span>${valPor(p)}</td>
       <td><div class="acc">${p.estado !== 'validado' ? `<button class="btn mini" data-val="${p.id}">✓</button>` : `<button class="btn mini borde" data-reabrir="${p.id}" title="Volver a pendiente">↺</button>`}
         ${p.estado !== 'rechazado' ? `<button class="btn mini peligro" data-rech="${p.id}" title="Rechazar">✗</button>` : ''}
+        ${botonIc('lapiz', `data-editar-parte="${p.id}"`, 'Ver y editar el parte')}
         <button class="btn-menos" data-borrar-parte="${p.id}" title="Eliminar el parte">${ic('papelera')}</button></div></td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="6">${datos.length} partes${totD ? ` · tiempo total trabajado (con desplazamientos): <b>${fmtNum(totH + totD / 60)} h</b>` : ''}</td><td class="num">${fmtNum(totH)}</td><td class="num">${totNetas.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td class="num">${totD ? fmtNum(totD / 60) + ' h' : ''}</td><td colspan="4"></td></tr></tfoot></table></div>
     <details class="card" style="margin-top:1rem"><summary><b>Resumen por cliente · finca · tarea</b></summary>
@@ -2692,6 +2693,8 @@ async function verPartes() {
     toast(`${ids.length} parte(s) ${estado === 'enviado' ? 'reabiertos' : estado + 's'}${conAlb ? ' · albarán generado en Albaranes para revisar' : ''}`, 'ok', conAlb ? 5000 : 3500); verPartes(); contarAlbaranes();
   };
   $('#fp-res').addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-editar-parte]');
+    if (ed) return editarParteAdmin(datos.find((x) => x.id === ed.dataset.editarParte), () => verPartes());
     const bp = e.target.closest('[data-borrar-parte]'); if (!bp) return;
     const p = datos.find((x) => x.id === bp.dataset.borrarParte);
     if (!confirm(`¿Eliminar el parte de ${nomTrab(p.usuario_id)} del ${fmtFechaCorta(p.fecha + 'T12:00')}? No se puede deshacer.`)) return;
@@ -2719,6 +2722,61 @@ async function verPartes() {
     const b = $('#fp-pdf'); b.disabled = true; b.textContent = 'Generando…';
     try { await informePartesPDF(datos, f, clientes || []); } catch (x) { toast('No se ha podido generar el PDF: ' + msgError(x), 'error', 6000); }
     b.disabled = false; b.innerHTML = ic('doc') + ' Informe PDF';
+  };
+}
+
+// ---------- Ver y corregir un parte: lo que rellenó el trabajador, editable por la oficina ----------
+async function editarParteAdmin(p, recargar) {
+  if (!p) return;
+  modal(`${cabModal('Parte de ' + esc(nomTrab(p.usuario_id)))}${cargando()}`);
+  const emp = p.empresa_id;
+  const [rc, rf, rt, rm] = await Promise.all([sb.from('clientes').select('id,nombre').eq('empresa_id', emp).order('nombre'),
+    sb.from('fincas').select('id,nombre,cliente_id,municipio').eq('empresa_id', emp).order('nombre'),
+    sb.from('tareas').select('id,nombre,unidad,pt').eq('empresa_id', emp).order('nombre'),
+    sb.from('maquinas').select('id,nombre,uso').eq('empresa_id', emp).order('nombre')]);
+  const fincas = rf.data || [], tareas = rt.data || [];
+  const opc = (l, sel, vacio) => (vacio != null ? `<option value="">${vacio}</option>` : '') + l.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.nombre)}${x.municipio ? ' · ' + esc(x.municipio) : ''}</option>`).join('');
+  const chipE = { enviado: ['azul', 'no validado'], validado: ['verde', 'validado'], rechazado: ['rojo', 'rechazado'] }[p.estado] || ['', p.estado];
+  const horasTxt = (n) => (n == null ? '' : String(n).replace('.', ','));
+  modal(`${cabModal('Parte de ' + esc(nomTrab(p.usuario_id)))}<form id="f-parte-adm">
+    <p class="peq suave" style="margin-top:0"><span class="chip ${chipE[0]}">${chipE[1]}</span>${p.automatico ? ' <span class="chip azul">automático</span>' : ''}
+      · ${p.automatico ? 'Creado automáticamente con las horas fichadas' : 'Rellenado por el trabajador'}${p.creado ? ' el ' + new Date(p.creado).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</p>
+    ${p.motivo_rechazo ? `<div class="aviso rojo peq">Motivo del rechazo: ${esc(p.motivo_rechazo)}</div>` : ''}
+    ${p.automatico ? '<div class="aviso peq">Es un parte automático: si cambias las horas y luego cambia un fichaje o un descanso de ese día, se volverán a calcular.</div>' : ''}
+    <div class="grid2">
+      <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${p.fecha}" required></label>
+      <label class="campo"><span>Cliente</span><select name="cliente_id" required>${opc(rc.data || [], p.cliente_id, '— Elige —')}</select></label>
+      <label class="campo"><span>Finca</span><select name="finca_id" required></select></label>
+      <label class="campo"><span>Tarea</span><select name="tarea_id" required>${opc(tareas, p.tarea_id, '— Elige —')}</select></label>
+      <label class="campo"><span>Máquina</span><select name="maquina_id">${opc((rm.data || []).filter((x) => x.uso !== 'combustible' || x.id === p.maquina_id), p.maquina_id, 'Sin máquina')}</select></label>
+      ${p.hora_inicio && p.hora_fin ? `<label class="campo"><span>Hora inicio</span><input name="hora_inicio" type="time" value="${String(p.hora_inicio).slice(0, 5)}" required></label>
+      <label class="campo"><span>Hora fin</span><input name="hora_fin" type="time" value="${String(p.hora_fin).slice(0, 5)}" required></label>`
+    : `<label class="campo"><span>Horas</span><input name="horas" inputmode="decimal" value="${horasTxt(p.horas)}" required></label>`}
+      <label class="campo"><span>Desplazamiento (horas)</span><input name="desplaz" inputmode="decimal" value="${p.desplazamiento_min ? horasTxt(Math.round(p.desplazamiento_min / 60 * 100) / 100) : ''}" placeholder="0"></label>
+      <label class="campo"><span id="fpa-lbl-cant">Cantidad</span><input name="cantidad" inputmode="decimal" value="${horasTxt(p.cantidad)}"></label>
+    </div>
+    <label class="campo"><span>Observaciones</span><textarea name="observaciones" rows="3">${esc(p.observaciones || '')}</textarea></label>
+    <div class="fila" style="gap:.6rem"><button type="button" class="btn borde" data-cerrar style="flex:1">Cancelar</button><button class="btn" id="fpa-guardar" style="flex:2">Guardar cambios</button></div></form>`);
+  const f = $('#f-parte-adm');
+  const pintarFincas = (sel) => { f.finca_id.innerHTML = opc(fincas.filter((x) => x.cliente_id === f.cliente_id.value), sel, '— Elige —'); };
+  const pintarCant = () => { const t = tareas.find((x) => x.id === f.tarea_id.value); $('#fpa-lbl-cant').textContent = t?.unidad ? `Cantidad (${t.unidad})` : 'Cantidad'; };
+  pintarFincas(p.finca_id); pintarCant();
+  f.cliente_id.onchange = () => pintarFincas(); f.tarea_id.onchange = pintarCant;
+  const num = (v) => (String(v).trim() === '' ? null : Number(String(v).replace(',', '.')));
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const conHoras = !!f.hora_inicio;   // con hora de inicio y fin, las horas se calculan solas
+    const horas = conHoras ? p.horas : num(f.horas.value), desp = num(f.desplaz.value), cant = num(f.cantidad.value);
+    if (!conHoras && !(horas > 0 && horas <= 24)) return toast('Las horas deben estar entre 0,25 y 24', 'error');
+    if (desp != null && !(desp >= 0 && desp <= 10)) return toast('El desplazamiento debe estar entre 0 y 10 horas', 'error');
+    if ([cant].some((x) => x != null && Number.isNaN(x))) return toast('La cantidad no es un número', 'error');
+    const d = { fecha: f.fecha.value, cliente_id: f.cliente_id.value, finca_id: f.finca_id.value, tarea_id: f.tarea_id.value, maquina_id: f.maquina_id.value || null,
+      horas: Math.round(horas * 100) / 100, desplazamiento_min: desp ? Math.round(desp * 60) : null, cantidad: cant, observaciones: f.observaciones.value.trim() || null,
+      hora_inicio: conHoras ? f.hora_inicio.value : null, hora_fin: conHoras ? f.hora_fin.value : null };
+    const b = $('#fpa-guardar'); b.disabled = true;
+    const { error } = await sb.from('partes').update(d).eq('id', p.id);
+    if (error) { b.disabled = false; return toast(msgError(error), 'error', 6000); }
+    cerrar(); toast('Parte corregido'); recargar?.();
   };
 }
 
