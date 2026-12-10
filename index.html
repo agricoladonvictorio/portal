@@ -394,6 +394,22 @@ input:focus,select:focus,textarea:focus{border-color:#a1a1a6!important;box-shado
 .tabla-horas tbody tr:last-child td{border-bottom:0}
 .tabla-horas tfoot td{font-weight:700;background:var(--gris);border-bottom:0}
 #m-horas .grid2>*{min-width:0}#m-horas input[type=date]{min-width:0;width:100%;max-width:100%}
+/* Desplegables con búsqueda (cliente, finca, cultivo, tarea, máquina, depósito) */
+select.bus-oculto{display:none!important}
+input.bus-in{cursor:text;padding-right:2.1rem;text-overflow:ellipsis;font-size:16px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .8rem center}
+input.bus-in:focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E")}
+input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
+.bus-lista{position:fixed;z-index:400;display:none;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:.3rem;
+  background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:0 14px 38px rgba(0,0,0,.2)}
+.bus-lista.abierta{display:block}
+.bus-op{padding:.72rem .8rem;border-radius:10px;cursor:pointer;line-height:1.25}
+.bus-op:hover{background:#f2f2f5}
+.bus-op.sel{background:var(--acento);color:#fff}
+.bus-op.actual:not(.sel){font-weight:600}
+.bus-op b{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.bus-vacio{padding:.7rem .8rem;color:#8e8e93}
 
 
   /* Panel de administración · estilo macOS */
@@ -8443,6 +8459,110 @@ else {
     const v = $('#v-' + tabs[j]); if (v) { v.classList.remove('desliza-izq', 'desliza-der'); void v.offsetWidth; v.classList.add(dx < 0 ? 'desliza-izq' : 'desliza-der'); }
   }, { passive: true });
 })();
+
+// =====================================================================
+//  BUSCADORES: los desplegables de cliente, finca, cultivo, tarea, máquina y
+//  depósito se pueden abrir como lista o escribir para filtrar
+// =====================================================================
+const BUS_CAMPOS = /^(cliente|finca|tarea|maquina|deposito)_id$|^cultivo$/;
+const _valSel = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+const busPlano = (s) => [...String(s)].map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
+let busLista = null, busActivo = null;
+function busTexto(sel) { const o = sel.options[sel.selectedIndex]; return !o || o.value === '' ? '' : o.textContent.trim(); }
+function busRefrescar(sel) {
+  const inp = sel._bus; if (!inp) return;
+  const vacia = [...sel.options].find((o) => o.value === '');
+  inp.placeholder = vacia ? vacia.textContent.trim() : 'Escribe para buscar…';
+  if (document.activeElement !== inp) inp.value = busTexto(sel);
+  inp.disabled = sel.disabled;
+}
+function busPreparar(sel) {
+  if (sel._bus || sel.multiple || !BUS_CAMPOS.test(sel.name || '')) return;
+  const inp = document.createElement('input');
+  Object.assign(inp, { type: 'text', className: 'bus-in', autocomplete: 'off', spellcheck: false });
+  inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off');
+  inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('enterkeyhint', 'done');
+  // un campo oculto obligatorio bloquearía el envío sin avisar: «required» pasa a controlarse aquí
+  const req = sel.required; sel.required = false;
+  Object.defineProperty(sel, 'required', { configurable: true, get() { return this.dataset.busReq === '1'; }, set(v) { if (v) this.dataset.busReq = '1'; else delete this.dataset.busReq; } });
+  sel.required = req;
+  sel.after(inp); sel.classList.add('bus-oculto'); sel.tabIndex = -1; sel._bus = inp; inp._sel = sel;
+  Object.defineProperty(sel, 'value', { configurable: true, get() { return _valSel.get.call(this); }, set(v) { _valSel.set.call(this, v); busRefrescar(this); } });
+  new MutationObserver(() => { busRefrescar(sel); if (busActivo === inp) busAbrir(inp, inp.value); })
+    .observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  sel.addEventListener('change', () => busRefrescar(sel));
+  sel.form?.addEventListener('reset', () => setTimeout(() => busRefrescar(sel)));
+  inp.addEventListener('focus', () => {
+    inp.select(); busAbrir(inp, '');
+    setTimeout(() => { if (busActivo === inp) { inp.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => busActivo === inp && busColocar(), 350); } }, 250); // deja sitio a la lista sobre el teclado
+  });
+  inp.addEventListener('input', () => busAbrir(inp, inp.value));
+  inp.addEventListener('keydown', (e) => {
+    if (!busLista || busActivo !== inp) return;
+    const its = [...busLista.querySelectorAll('.bus-op')], i = its.findIndex((x) => x.classList.contains('sel'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); const j = Math.max(0, Math.min(its.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+      its.forEach((x, k) => x.classList.toggle('sel', k === j)); its[j]?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') { e.preventDefault(); const x = its[i >= 0 ? i : 0]; if (x) busElegir(inp, x.dataset.v); }
+    else if (e.key === 'Escape') { busCerrar(); inp.value = busTexto(sel); inp.blur(); }
+  });
+  inp.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement === inp) return;
+    if (busActivo === inp) busCerrar();
+    // si lo escrito coincide con una sola opción, se elige; si no, se vuelve a lo que había
+    const ps = busPlano(inp.value).split(/\s+/).filter(Boolean), ops = [...sel.options].filter((o) => o.value && !o.disabled);
+    const una = ps.length ? ops.filter((o) => ps.every((p) => busPlano(o.textContent).includes(p))) : [];
+    if (una.length === 1 && una[0].value !== _valSel.get.call(sel)) return busElegir(inp, una[0].value, false);
+    if (!ps.length && !sel.required && _valSel.get.call(sel)) return busElegir(inp, '', false); // campo opcional borrado: sin elegir
+    inp.value = busTexto(sel);
+  }, 180));
+  busRefrescar(sel);
+}
+function busAbrir(inp, q) {
+  const sel = inp._sel, ps = busPlano(q).split(/\s+/).filter(Boolean), nq = ps[0] || '', actual = _valSel.get.call(sel);
+  // la opción vacía («— Ninguna —») solo se ofrece en los campos opcionales, para poder quitar lo elegido
+  const vis = [...sel.options].filter((o) => (o.value !== '' || (!sel.required && !ps.length && actual)) && !o.disabled && ps.every((p) => busPlano(o.textContent).includes(p)));
+  if (!busLista) {
+    busLista = document.createElement('div'); busLista.className = 'bus-lista'; busLista.setAttribute('role', 'listbox'); document.body.appendChild(busLista);
+    busLista.addEventListener('mousedown', (e) => e.preventDefault()); // no quitar el foco al tocar una opción
+    busLista.addEventListener('click', (e) => { const x = e.target.closest('.bus-op'); if (x && busActivo) busElegir(busActivo, x.dataset.v); });
+  }
+  busActivo = inp;
+  const marcar = (t) => { const i = nq ? busPlano(t).indexOf(nq) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + nq.length)) + '</b>' + esc(t.slice(i + nq.length)); };
+  busLista.innerHTML = vis.length ? vis.slice(0, 200).map((o, k) => `<div class="bus-op ${(nq ? k === 0 : o.value === actual) ? 'sel' : ''} ${o.value === actual ? 'actual' : ''}" role="option" data-v="${esc(o.value)}">${marcar(o.textContent.trim())}</div>`).join('')
+    : `<div class="bus-vacio">${sel.options.length > 1 ? 'Sin resultados' : esc(sel.options[0]?.textContent.trim() || 'No hay opciones')}</div>`;
+  busLista.classList.add('abierta'); busColocar();
+  busLista.querySelector('.bus-op.sel')?.scrollIntoView({ block: 'nearest' });
+}
+// la lista se coloca bajo el campo (o encima si no cabe), dentro de lo que deja el teclado
+function busColocar() {
+  if (!busLista || !busActivo) return;
+  const vv = window.visualViewport, alto = vv ? vv.height : innerHeight, arriba0 = vv ? vv.offsetTop : 0;
+  const r = busActivo.getBoundingClientRect(), top = r.top - arriba0, abajo = alto - (top + r.height);
+  Object.assign(busLista.style, { left: r.left + 'px', width: r.width + 'px' });
+  if (abajo < 170 && top > abajo) { busLista.style.top = ''; busLista.style.bottom = (innerHeight - r.top + 4) + 'px'; busLista.style.maxHeight = Math.min(300, top - 10) + 'px'; }
+  else { busLista.style.bottom = ''; busLista.style.top = (r.bottom + 4) + 'px'; busLista.style.maxHeight = Math.max(120, Math.min(300, abajo - 10)) + 'px'; }
+}
+function busCerrar() { busLista?.classList.remove('abierta'); busActivo = null; }
+function busElegir(inp, v, quitarFoco = true) {
+  const sel = inp._sel, antes = _valSel.get.call(sel);
+  _valSel.set.call(sel, v); busCerrar(); inp.value = busTexto(sel); if (quitarFoco) inp.blur();
+  if (antes !== v) sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+document.addEventListener('submit', (e) => {
+  const s = [...e.target.querySelectorAll('select[data-bus-req]')].find((x) => !_valSel.get.call(x) && !x.hidden && !x.disabled);
+  if (!s) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  s._bus.setCustomValidity('Elige una opción de la lista'); s._bus.reportValidity(); s._bus.focus();
+  setTimeout(() => s._bus.setCustomValidity(''), 2500);
+}, true);
+addEventListener('scroll', (e) => { if (busLista && !busLista.contains(e.target)) busColocar(); }, true);
+addEventListener('resize', busColocar);
+window.visualViewport?.addEventListener('resize', busColocar);
+window.visualViewport?.addEventListener('scroll', busColocar);
+const busRevisar = (r) => (r.matches?.('select') ? [r] : [...(r.querySelectorAll?.('select') || [])]).forEach(busPreparar);
+new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) busRevisar(n); }))).observe(document.body, { childList: true, subtree: true });
+busRevisar(document.body);
 </script>
 <script>// ===== Solo en la versión con servidor: formulario de conexión y diagnóstico =====
 (() => {
