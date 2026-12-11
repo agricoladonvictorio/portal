@@ -2413,7 +2413,7 @@ async function horasNetasFichadas(desde, hasta, usuario) {
   return res;
 }
 async function verFichajes() {
-  const f = A.filtFich ||= { desde: hoyISO(), hasta: hoyISO(), usuario: '' };
+  const f = A.filtFich ||= { desde: ayerISO(), hasta: ayerISO(), usuario: '' }; // por defecto, el día anterior
   $('#sec').innerHTML = `
     <div class="filtros">
       <label>Desde<input type="date" id="ff-desde" value="${f.desde}"></label>
@@ -2682,7 +2682,7 @@ function fichajeManual({ uid = '', dia = hoyISO(), tipo = 'entrada', motivo = ''
 //  PARTES DE TRABAJO
 // =====================================================================
 async function verPartes() {
-  const f = A.filtPar ||= { desde: hoyISO(), hasta: hoyISO(), usuario: '', cliente: '', estado: '' };
+  const f = A.filtPar ||= { desde: ayerISO(), hasta: ayerISO(), usuario: '', cliente: '', estado: '' }; // por defecto, el día anterior
   const { data: clientes } = await sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre');
   $('#sec').innerHTML = `
     <div class="filtros">
@@ -3605,6 +3605,7 @@ async function cargarPdfjs() {
 // Mismas reglas que el publicador del servidor (servidor/publicar-nominas.py):
 // carpeta = «APELLIDOS, NOMBRE» del trabajador · subcarpeta = empresa · NOMINAS/**/Nomina_AAAA-MM.pdf (13 y 14 = pagas extra)
 const RE_NOMINA = /^nomina[ _-](\d{4})[ _-](\d{1,2})\.pdf$/i;
+const ayerISO = () => { const d = new Date(); d.setDate(d.getDate() - 1); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const normEmpresa = (s) => norm(s).split(' ').filter((w) => !['S', 'L', 'SL', 'SLU', 'SA', 'U', 'A', 'SAT', 'CB'].includes(w)).map((w) => (['AGRICOLA', 'AGRIC'].includes(w) ? 'AGR' : w)).join(' ');
 function idbCarpeta(op, valor, clave = 'carpeta_trabajadores') {
   return new Promise((ok) => {
@@ -5849,11 +5850,12 @@ async function generarAlbaranFirmado(a) {
 function pintarAlbaranes() {
   const lista = A.albaranes, clientes = A.cliAlb;
   $('#fa-res').innerHTML = lista.length ? `<div class="scroll"><table class="t" id="fa-tabla"><thead><tr>
-      <th>Fecha</th><th>Nº albarán</th><th>Cliente</th><th>Estado</th><th>WhatsApp</th><th>Correo del firmado</th><th></th></tr></thead><tbody>
+      <th>Fecha</th><th>Nº albarán</th><th>Cliente</th><th>Finca</th><th>Estado</th><th>WhatsApp</th><th>Correo del firmado</th><th></th></tr></thead><tbody>
     ${lista.map((a) => `<tr data-alb="${a.id}">
       <td style="white-space:nowrap">${a.fecha ? fmtFechaCorta(a.fecha + 'T12:00') : '<span class="chip ambar">sin fecha</span>'}</td>
       <td><b>${esc(a.numero)}</b></td>
-      <td>${esc(nomCli(a, clientes))}${!a.cliente_id ? ' <span class="chip ambar" title="No está en el catálogo de clientes">?</span>' : ''}${(a.finca_nombre ?? a.fincas?.nombre) ? `<div class="peq suave">${ic('pin')} ${esc(a.finca_nombre ?? a.fincas.nombre)}</div>` : ''}</td>
+      <td class="corta" title="${esc(nomCli(a, clientes))}">${esc(nomCli(a, clientes))}${!a.cliente_id ? ' <span class="chip ambar" title="No está en el catálogo de clientes">?</span>' : ''}</td>
+      <td class="corta" title="${esc(a.finca_nombre ?? a.fincas?.nombre ?? '')}">${(a.finca_nombre ?? a.fincas?.nombre) ? esc(a.finca_nombre ?? a.fincas.nombre) : '<span class="suave">—</span>'}</td>
       <td>${a.estado === 'nuevo' ? `<span class="chip morado">${ic('parte')} Nuevo · por revisar</span><div class="peq suave" style="margin-top:.25rem">Generado desde un parte${a.detalle?.trabajador ? ' de ' + esc(a.detalle.trabajador) : ''}</div>`
         : `<div class="estados-alb">${ESTADOS_ALB.filter(([k]) => k !== 'nuevo').map(([k, t, c]) => `<label class="est-alb ${c} ${a.estado === k ? 'activo' : ''}"><input type="radio" name="est-${a.id}" value="${k}" data-estado ${a.estado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>`}
         ${a.estado === 'firmado' && a.firmado_en ? `<div class="peq suave" style="margin-top:.25rem">${ic('firma')} Firmado por <b>${esc(a.firma_nombre || '')}</b> el ${fmtFechaHora(a.firmado_en)}</div>` : ''}
@@ -8477,7 +8479,7 @@ function busRefrescar(sel) {
   inp.disabled = sel.disabled;
 }
 function busPreparar(sel) {
-  if (sel._bus || sel.multiple || !BUS_CAMPOS.test(sel.name || '')) return;
+  if (sel._bus || sel._cbx || sel.multiple || !BUS_CAMPOS.test(sel.name || '') || sel.closest('#adm, #m-gen') || (document.getElementById('adm') && !document.getElementById('adm').classList.contains('oculto'))) return; // en el panel ya tiene su propio buscador
   const inp = document.createElement('input');
   Object.assign(inp, { type: 'text', className: 'bus-in', autocomplete: 'off', spellcheck: false });
   inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off');
