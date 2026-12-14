@@ -1329,6 +1329,7 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
     <label class="campo"><span>Horas de la reparación</span><input type="number" name="horas" min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="Ej.: 2,5"></label>
     <label class="campo"><span>MOTIVO REPARACIÓN</span><textarea name="motivo" rows="4" maxlength="1500" placeholder="Describe la avería y la reparación realizada"></textarea></label>
     <button class="btn bloque ambar" type="submit">Guardar parte de taller</button>
+    <p class="peq suave" id="tal-ver" style="text-align:center;margin:.5rem 0 0"></p>
   </form>
 </div>
 
@@ -2027,7 +2028,7 @@ function candidatosMatricula(texto) {
   // placa de dos filas: arriba letras (provincia + VE, a veces mal leído: «GRE», «GRV»…) y abajo solo cifras → agrícola
   for (let i = 0; i + 1 < todas.length; i++) {
     const a = todas[i].replace(/[0-9]/g, (c) => ({ 6: 'G', 0: 'O', 8: 'B', 5: 'S' })[c] || c), b = dig(todas[i + 1]);
-    if (/^[A-Z]{2,4}$/.test(a) && /^\d{4,6}$/.test(b)) add(a.replace(/V?E$|V$/, '').slice(0, 2) + b + 'VE');
+    if (/^[A-Z]{2,5}$/.test(a) && /^\d{4,6}$/.test(b)) add(a.replace(/V?E$|V$/, '').slice(0, 2) + b + 'VE');
   }
   for (const l of lineas) {
     // agrícolas antiguas: provincia + VE + número (en una o dos filas) o provincia + número + VE
@@ -8924,6 +8925,7 @@ function abrirTaller(p = null) {
   $('#tal-foto-txt').classList.remove('oculto');
   talNuevo(false);
   talEstado(p ? (p.foto_ruta ? 'Ya tiene foto. Haz otra solo si quieres cambiarla.' : '') : '');
+  $('#tal-ver').textContent = 'Lector de matrículas v4';
   abrirModal('m-taller');
 }
 // elige el vehículo que encaja con la matrícula; si no hay ninguno, pide el modelo para darlo de alta
@@ -8951,15 +8953,18 @@ fT().foto.addEventListener('change', async (e) => {
   const img = $('#tal-foto-img'); img.src = URL.createObjectURL(archivo); img.classList.remove('oculto'); $('#tal-foto-txt').classList.add('oculto');
   if (!navigator.onLine && !window.Tesseract) { talEstado('Sin cobertura no se puede leer la foto: escribe la matrícula.', 'aviso-txt'); fT().matricula.focus(); return; }
   const n = ++talOcrN;
-  talEstado('<span class="cargando"></span> Leyendo la matrícula…');
+  talEstado('<span class="cargando"></span> Leyendo la matrícula… (unos segundos)');
   try {
     const textos = await leerMatriculaFoto(archivo, (t) => n === talOcrN && buscarVehiculoPorMatricula(t, (S.cat.maquinas || []).filter((m) => m.uso === 'combustible'), { tolerante: true }));
     if (n !== talOcrN) return;
     const todo = textos.join('\n');
-    if (talAplicar(todo, { ocr: true })) return;
-    const cand = candidatosMatricula(todo)[0];
+    const cand = matriculaVotada(textos);
+    if (talAplicar(cand ? cand + '\n' + todo : todo, { ocr: true })) return;
     if (cand) { fT().matricula.value = fmtMatricula(cand); talAplicar(cand); }
-    else { talEstado('No se ha podido leer la matrícula. Escríbela o haz otra foto más cerca y con luz.', 'aviso-txt'); fT().matricula.focus(); }
+    else {
+      const leido = normMatricula(todo).slice(0, 30);
+      talEstado(`No se ha podido leer la matrícula. Escríbela o haz otra foto más cerca, de frente y con luz.${leido ? ` <span class="suave">(leído: ${esc(leido)})</span>` : ''}`, 'aviso-txt'); fT().matricula.focus();
+    }
   } catch (err) {
     console.warn('Lector de matrículas:', err);
     if (n !== talOcrN) return;
@@ -9040,10 +9045,20 @@ function _localizarPlaca(bmp) {
   const ang = Math.abs(mejor.ang) < 0.35 ? mejor.ang : 0; // como mucho unos 20°
   return { cx: mejor.cx / k, cy: mejor.cy / k, w: mejor.bw / k, h: mejor.bh / k, ang };
 }
+// Las fotos del móvil suelen ir giradas con una marca (EXIF): se carga como la ve el usuario
+async function imagenDerecha(archivo) {
+  try { return await createImageBitmap(archivo, { imageOrientation: 'from-image' }); } catch { /* sigue */ }
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
 async function variantesMatricula(archivo) {
-  const bmp = await createImageBitmap(archivo);
+  const bmp = await imagenDerecha(archivo);
   const out = [];
-  const preparar = (lienzo, psms) => {
+  const preparar = (lienzo, psms, placa = false) => {
     const w = lienzo.width, h = lienzo.height, x = lienzo.getContext('2d', { willReadFrequently: true });
     const g = _gris(x, w, h, true), { u, hist } = _otsu(g);
     let acc = 0, lo = 0, hi = 255; const tot = w * h;
@@ -9051,8 +9066,14 @@ async function variantesMatricula(archivo) {
     const kk = 255 / Math.max(1, hi - lo);
     const hacer = (f) => { const o = x.createImageData(w, h); for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = f(g[j]); o.data[i] = o.data[i + 1] = o.data[i + 2] = v; o.data[i + 3] = 255; } const cc = document.createElement('canvas'); cc.width = w; cc.height = h; cc.getContext('2d').putImageData(o, 0, 0); return cc; };
     const contraste = hacer((v) => Math.max(0, Math.min(255, (v - lo) * kk))), byn = hacer((v) => (v > u ? 255 : 0));
-    psms.forEach((psm) => out.push({ img: contraste, psm }));
-    out.push({ img: byn, psm: psms[0] });
+    psms.forEach((psm) => out.push({ img: contraste, psm, placa }));
+    out.push({ img: byn, psm: psms[0], placa });
+    if (placa) {
+      // dos lecturas más para desempatar: más pequeña y con un umbral algo más alto
+      const pe = document.createElement('canvas'); pe.width = Math.round(w * 0.6); pe.height = Math.round(h * 0.6); pe.getContext('2d').drawImage(contraste, 0, 0, pe.width, pe.height);
+      out.push({ img: pe, psm: psms[0], placa });
+      out.push({ img: hacer((v) => (v > Math.min(250, u + 20) ? 255 : 0)), psm: psms[0], placa });
+    }
     return { byn, u };
   };
   // 1) la placa recortada y enderezada (lo más fiable)
@@ -9062,7 +9083,7 @@ async function variantesMatricula(archivo) {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     x.translate(W / 2, H / 2); x.rotate(-pl.ang); x.scale(esc1, esc1); x.drawImage(bmp, -pl.cx, -pl.cy);
-    preparar(c, ['6', '7']); // 6 = varias filas (placas cuadradas), 7 = una sola fila
+    preparar(c, ['6', '7'], true); // 6 = varias filas (placas cuadradas), 7 = una sola fila
   }
   // 2) la foto entera, por si no se ha encontrado la placa
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
@@ -9072,15 +9093,34 @@ async function variantesMatricula(archivo) {
   out.push({ img: inv, psm: '11' }); // placas con letras claras sobre fondo oscuro
   return out;
 }
+// Se leen todas las versiones de la placa recortada y se vota: la matrícula que más se repite gana.
+// Solo si no sale nada se prueba con la foto entera.
 async function leerMatriculaFoto(archivo, encaja) {
   const wk = await workerOCR(), textos = [];
-  for (const { img, psm } of await variantesMatricula(archivo)) {
+  for (const { img, psm, placa } of await variantesMatricula(archivo)) {
+    if (!placa && textos.some((t) => candidatosMatricula(t).length)) break;
     await wk.setParameters({ tessedit_pageseg_mode: psm });
     const { data } = await wk.recognize(img);
     textos.push(data.text || '');
-    if (encaja(textos.join('\n')) || candidatosMatricula(data.text || '').length) break; // ya hay una matrícula completa
+    const r = encaja(textos.join('\n'));
+    if (r && r.exacta) break; // coincide exactamente con un vehículo registrado
   }
   return textos;
+}
+// matrícula más votada entre las lecturas
+// Se agrupan las lecturas por forma (cifras/letras) y, dentro de la forma más votada, se vota letra a letra.
+function matriculaVotada(textos) {
+  const lect = [];
+  textos.forEach((t) => [...new Set(candidatosMatricula(t))].forEach((c, k) => lect.push({ c, p: k === 0 ? 1 : 0.5 })));
+  if (!lect.length) return null;
+  const forma = (c) => c.replace(/\d/g, '9').replace(/[A-Z]/g, 'A');
+  const grupos = new Map();
+  lect.forEach((l) => { const f = forma(l.c); grupos.set(f, (grupos.get(f) || 0) + l.p); });
+  const fGan = [...grupos.entries()].sort((a, b) => b[1] - a[1])[0][0], del = lect.filter((l) => forma(l.c) === fGan);
+  return [...fGan].map((_, i) => {
+    const v = new Map(); del.forEach((l) => v.set(l.c[i], (v.get(l.c[i]) || 0) + l.p));
+    return [...v.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  }).join('');
 }
 
 fT().addEventListener('submit', async (e) => {
