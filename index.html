@@ -2015,6 +2015,8 @@ function fmtMatricula(t) {
   const n = normMatricula(t), m = /^([A-Z]{1,2})VE(\d{3,6})$/.exec(n);
   return m ? `${m[1]}${m[2]}VE` : n; // agrícola antigua: en la placa «GR-VE / 28024», se guarda GR28024VE
 }
+// siglas de provincia de las matrículas antiguas (para descartar lecturas imposibles)
+const _PROV = new Set('A AB AL AV B BA BI BU C CA CC CE CO CR CS CU GC GE GI GR GU H HU IB PM J L LE LO LU M MA ML MU NA O OR OU P PO S SA SE SG SO SS T TE TF TO V VA VI Z ZA'.split(' '));
 // candidatos con forma de matrícula española dentro de un texto leído por OCR
 const _LET = 'BCDFGHJKLMNPRSTVWXYZ';
 const _aDig = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', J: '1', Z: '2', S: '5', B: '8', G: '6', T: '7', A: '4' };
@@ -2028,12 +2030,16 @@ function candidatosMatricula(texto) {
   // placa de dos filas: arriba letras (provincia + VE, a veces mal leído: «GRE», «GRV»…) y abajo solo cifras → agrícola
   for (let i = 0; i + 1 < todas.length; i++) {
     const a = todas[i].replace(/[0-9]/g, (c) => ({ 6: 'G', 0: 'O', 8: 'B', 5: 'S' })[c] || c), b = dig(todas[i + 1]);
-    if (/^[A-Z]{2,5}$/.test(a) && /^\d{4,6}$/.test(b)) add(a.replace(/V?E$|V$/, '').slice(0, 2) + b + 'VE');
+    if (/^[A-Z]{1,5}$/.test(a) && /^\d{4,6}$/.test(b)) {
+      const pr = a.replace(/V?E$|V$/, '') || a, p2 = pr.slice(0, 2), p1 = pr.slice(0, 1);
+      const prov = _PROV.has(p2) ? p2 : _PROV.has(p1) && pr.length === 1 ? p1 : null;
+      if (prov) add(prov + b + 'VE');
+    }
   }
   for (const l of lineas) {
     // agrícolas antiguas: provincia + VE + número (en una o dos filas) o provincia + número + VE
-    for (const m of l.matchAll(/([A-Z0-9]{1,2})VE([0-9OQDUILJZSBGTA]{3,6})(?![0-9])/g)) { const pr = m[1].replace(/6/g, 'G').replace(/0/g, 'O').replace(/8/g, 'B').replace(/5/g, 'S'), nu = dig(m[2]); if (/^[A-Z]{1,2}$/.test(pr) && /^\d{3,6}$/.test(nu)) add(pr + nu + 'VE'); }
-    for (const m of l.matchAll(/([A-Z]{1,2})(\d{3,6})VE/g)) add(m[0]);
+    for (const m of l.matchAll(/([A-Z0-9]{1,2})VE([0-9OQDUILJZSBGTA]{3,6})(?![0-9])/g)) { const pr = m[1].replace(/6/g, 'G').replace(/0/g, 'O').replace(/8/g, 'B').replace(/5/g, 'S'), nu = dig(m[2]); if (_PROV.has(pr) && /^\d{3,6}$/.test(nu)) add(pr + nu + 'VE'); }
+    for (const m of l.matchAll(/([A-Z]{1,2})(\d{3,6})VE/g)) if (_PROV.has(m[1])) add(m[0]);
     // actuales: 4 cifras + 3 consonantes (se admite como mucho una letra/cifra confundida en cada parte)
     for (let i = 0; i + 7 <= l.length; i++) {
       const w = l.slice(i, i + 7), d = [...w.slice(0, 4)].map((c) => _aDig[c] || c).join(''), t = [...w.slice(4)].map((c) => _aLet[c] || c).join('');
@@ -8925,7 +8931,7 @@ function abrirTaller(p = null) {
   $('#tal-foto-txt').classList.remove('oculto');
   talNuevo(false);
   talEstado(p ? (p.foto_ruta ? 'Ya tiene foto. Haz otra solo si quieres cambiarla.' : '') : '');
-  $('#tal-ver').textContent = 'Lector de matrículas v4';
+  $('#tal-ver').textContent = 'Lector de matrículas v5';
   abrirModal('m-taller');
 }
 // elige el vehículo que encaja con la matrícula; si no hay ninguno, pide el modelo para darlo de alta
@@ -9066,6 +9072,34 @@ async function variantesMatricula(archivo) {
     const kk = 255 / Math.max(1, hi - lo);
     const hacer = (f) => { const o = x.createImageData(w, h); for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = f(g[j]); o.data[i] = o.data[i + 1] = o.data[i + 2] = v; o.data[i + 3] = 255; } const cc = document.createElement('canvas'); cc.width = w; cc.height = h; cc.getContext('2d').putImageData(o, 0, 0); return cc; };
     const contraste = hacer((v) => Math.max(0, Math.min(255, (v - lo) * kk))), byn = hacer((v) => (v > u ? 255 : 0));
+    // placa cuadrada (dos filas): cada fila se lee por separado, es lo que mejor funciona
+    if (placa && w / h < 2.3) {
+      const tinta = new Float32Array(h);
+      for (let yy = 0; yy < h; yy++) { let n = 0; for (let xx = Math.round(w * 0.1); xx < w * 0.9; xx++) if (g[yy * w + xx] <= u) n++; tinta[yy] = n; }
+      let corte = Math.round(h / 2), min = Infinity;
+      for (let yy = Math.round(h * 0.35); yy < h * 0.65; yy++) { const v = tinta[yy - 2] + tinta[yy - 1] + tinta[yy] + tinta[yy + 1] + tinta[yy + 2]; if (v < min) { min = v; corte = yy; } }
+      // cada fila se recorta a lo ancho por donde hay tinta, quitando rayas finas de los bordes (se leen como «1»)
+      const fila = (y0, y1, ancho) => {
+        const col = new Uint16Array(w), luz = new Float32Array(w);
+        for (let yy = y0; yy < y1; yy++) for (let xx = 0; xx < w; xx++) { if (g[yy * w + xx] <= u) col[xx]++; luz[xx] += g[yy * w + xx]; }
+        // franjas oscuras pegadas a los lados (borde o sombra de la placa): fuera
+        const med = [...luz].sort((a, b) => a - b)[Math.floor(w / 2)];
+        let ib = 0; while (ib < w * 0.1 && luz[ib] < med * 0.8) ib++;
+        let db = w - 1; while (db > w * 0.9 && luz[db] < med * 0.8) db--;
+        for (let xx = 0; xx < ib; xx++) col[xx] = 0;
+        for (let xx = db + 1; xx < w; xx++) col[xx] = 0;
+        const hay = (xx) => col[xx] > (y1 - y0) * 0.06;
+        const grupos = []; for (let xx = 0; xx < w; xx++) if (hay(xx)) { if (grupos.length && xx - grupos[grupos.length - 1][1] <= 2) grupos[grupos.length - 1][1] = xx; else grupos.push([xx, xx]); }
+        const buenos = grupos.filter(([a, b]) => !((b - a < w * 0.03) && (a < w * 0.12 || b > w * 0.88))); // descarta rayas finas pegadas al borde
+        const fuera = grupos.filter((gr) => !buenos.includes(gr)), pad = Math.round(w * 0.03);
+        const iz = Math.max(0, ...fuera.filter(([, b]) => b < (buenos[0]?.[0] ?? 0)).map(([, b]) => b + 2)), de = Math.min(w, ...fuera.filter(([a]) => a > (buenos[buenos.length - 1]?.[1] ?? w)).map(([a]) => a - 2));
+        const xa = Math.max(iz, ib, (buenos[0]?.[0] ?? w * 0.05) - pad), xb = Math.min(de, db + 1, (buenos[buenos.length - 1]?.[1] ?? w * 0.95) + pad);
+        const c = document.createElement('canvas'); c.width = ancho; c.height = Math.max(20, Math.round((y1 - y0) * ancho / (xb - xa)));
+        const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(contraste, xa, y0, xb - xa, y1 - y0, 0, 0, c.width, c.height); return c;
+      };
+      for (const ancho of [450, 600, 350]) out.push({ filas: [fila(Math.round(h * 0.04), corte, ancho), fila(corte, Math.round(h * 0.97), ancho)], psm: '7', placa });
+      out.push({ img: contraste, psm: '11', placa });
+    }
     psms.forEach((psm) => out.push({ img: contraste, psm, placa }));
     out.push({ img: byn, psm: psms[0], placa });
     if (placa) {
@@ -9079,7 +9113,7 @@ async function variantesMatricula(archivo) {
   // 1) la placa recortada y enderezada (lo más fiable)
   const pl = _localizarPlaca(bmp);
   if (pl) {
-    const esc1 = Math.min(4, 900 / pl.w), W = Math.round(pl.w * 1.06 * esc1), H = Math.round(pl.h * 1.15 * esc1);
+    const esc1 = Math.min(4, 900 / pl.w), W = Math.round(pl.w * 0.96 * esc1), H = Math.round(pl.h * 0.96 * esc1); // un poco por dentro de la placa: sin fondo ni bordes
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     x.translate(W / 2, H / 2); x.rotate(-pl.ang); x.scale(esc1, esc1); x.drawImage(bmp, -pl.cx, -pl.cy);
@@ -9097,13 +9131,22 @@ async function variantesMatricula(archivo) {
 // Solo si no sale nada se prueba con la foto entera.
 async function leerMatriculaFoto(archivo, encaja) {
   const wk = await workerOCR(), textos = [];
-  for (const { img, psm, placa } of await variantesMatricula(archivo)) {
+  for (const { img, filas, psm, placa } of await variantesMatricula(archivo)) {
     if (!placa && textos.some((t) => candidatosMatricula(t).length)) break;
     await wk.setParameters({ tessedit_pageseg_mode: psm });
-    const { data } = await wk.recognize(img);
+    const data = { text: '' };
+    if (filas) {
+      await wk.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-' });
+      data.text += ((await wk.recognize(filas[0])).data.text || '').trim() + '\n';
+      await wk.setParameters({ tessedit_char_whitelist: '0123456789' });
+      data.text += ((await wk.recognize(filas[1])).data.text || '').trim() + '\n';
+      await wk.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-' });
+    } else data.text = (await wk.recognize(img)).data.text || '';
     textos.push(data.text || '');
     const r = encaja(textos.join('\n'));
     if (r && r.exacta) break; // coincide exactamente con un vehículo registrado
+    const primeras = textos.map((t) => candidatosMatricula(t)[0]).filter(Boolean);
+    if (primeras.some((c, i) => primeras.indexOf(c) !== i)) break; // dos lecturas coinciden: suficiente (más rápido en el móvil)
   }
   return textos;
 }
