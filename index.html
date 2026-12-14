@@ -2014,7 +2014,7 @@ function fmtMatricula(t) {
   const n = normMatricula(t); let m;
   if ((m = /^(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]}`;
   if ((m = /^([ER])(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]} ${m[3]}`;
-  if ((m = /^([A-Z]{1,2})(VE)(\d{3,6})$/.exec(n))) return `${m[1]}-${m[2]}-${m[3]}`; // agrícola antigua de dos filas: GR-VE / 28024
+  if ((m = /^([A-Z]{1,2})VE(\d{3,6})$/.exec(n))) return `${m[1]}-${m[2]}-VE`; // agrícola antigua (en la placa, en dos filas: GR-VE / 28024) → GR-28024-VE
   if ((m = /^([A-Z]{1,2})(\d{4,6})([A-Z]{0,3})$/.exec(n))) return [m[1], m[2], m[3]].filter(Boolean).join('-');
   return String(t || '').trim().toUpperCase();
 }
@@ -2031,11 +2031,11 @@ function candidatosMatricula(texto) {
   // placa de dos filas: arriba letras (provincia + VE, a veces mal leído: «GRE», «GRV»…) y abajo solo cifras → agrícola
   for (let i = 0; i + 1 < todas.length; i++) {
     const a = todas[i].replace(/[0-9]/g, (c) => ({ 6: 'G', 0: 'O', 8: 'B', 5: 'S' })[c] || c), b = dig(todas[i + 1]);
-    if (/^[A-Z]{2,4}$/.test(a) && /^\d{4,6}$/.test(b)) add(a.replace(/V?E$|V$/, '').slice(0, 2) + 'VE' + b);
+    if (/^[A-Z]{2,4}$/.test(a) && /^\d{4,6}$/.test(b)) add(a.replace(/V?E$|V$/, '').slice(0, 2) + b + 'VE');
   }
   for (const l of lineas) {
     // agrícolas antiguas: provincia + VE + número (en una o dos filas) o provincia + número + VE
-    for (const m of l.matchAll(/([A-Z0-9]{1,2})VE([0-9OQDUILJZSBGTA]{3,6})(?![0-9])/g)) { const pr = m[1].replace(/6/g, 'G').replace(/0/g, 'O').replace(/8/g, 'B').replace(/5/g, 'S'), nu = dig(m[2]); if (/^[A-Z]{1,2}$/.test(pr) && /^\d{3,6}$/.test(nu)) add(pr + 'VE' + nu); }
+    for (const m of l.matchAll(/([A-Z0-9]{1,2})VE([0-9OQDUILJZSBGTA]{3,6})(?![0-9])/g)) { const pr = m[1].replace(/6/g, 'G').replace(/0/g, 'O').replace(/8/g, 'B').replace(/5/g, 'S'), nu = dig(m[2]); if (/^[A-Z]{1,2}$/.test(pr) && /^\d{3,6}$/.test(nu)) add(pr + nu + 'VE'); }
     for (const m of l.matchAll(/([A-Z]{1,2})(\d{3,6})VE/g)) add(m[0]);
     // actuales: 4 cifras + 3 consonantes (se admite como mucho una letra/cifra confundida en cada parte)
     for (let i = 0; i + 7 <= l.length; i++) {
