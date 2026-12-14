@@ -410,6 +410,17 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
 .bus-op.actual:not(.sel){font-weight:600}
 .bus-op b{font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .bus-vacio{padding:.7rem .8rem;color:#8e8e93}
+/* Parte de taller */
+.tal-foto{display:flex;align-items:center;justify-content:center;min-height:120px;border:1.5px dashed var(--borde);border-radius:14px;background:#fafafa;cursor:pointer;overflow:hidden;position:relative}
+.tal-foto img{display:block;width:100%;max-height:240px;object-fit:contain;background:#111}
+.tal-foto-txt{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:1rem;text-align:center;color:var(--suave)}
+.tal-foto-txt b{color:var(--texto)}
+.tal-foto-txt small{font-size:.78rem}
+#tal-ocr{margin-top:.45rem;min-height:1.1em}
+#tal-ocr.ok-txt{color:#1f7a3d}
+#tal-ocr.aviso-txt{color:#a15c00}
+.item .ico.taller{background:#fff1dc;color:#b45f06}
+.matri{display:inline-block;font:600 .78rem/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border:1.5px solid #1d1d1f;border-left:6px solid #1d4ed8;border-radius:4px;padding:.05rem .35rem;margin-left:.25rem;vertical-align:1px;background:#fff;color:#1d1d1f}
 
 
   /* Panel de administración · estilo macOS */
@@ -834,6 +845,7 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
   <symbol id="i-hoja" viewBox="0 0 150 120"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></symbol>
   <symbol id="i-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-camara" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></symbol><symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.4-.4-2.3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="currentColor"/></symbol>
 </svg>
 
@@ -1012,9 +1024,9 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
 
   <!-- PARTES -->
   <main class="vista oculto" id="v-partes">
-    <div class="fila" style="justify-content:space-between;margin-bottom:.8rem">
+    <div class="fila" style="justify-content:space-between;margin-bottom:.8rem;flex-wrap:wrap;gap:.5rem">
       <h2 style="margin:0">Partes de trabajo</h2>
-      <span class="fila" style="gap:.4rem"><button class="btn mini borde" id="b-informe-horas">Informe de horas</button><button class="btn mini" id="b-nuevo-parte">+ Nuevo parte</button></span>
+      <span class="fila" style="gap:.4rem;flex-wrap:wrap;white-space:nowrap"><button class="btn mini borde" id="b-informe-horas">Informe de horas</button><button class="btn mini" id="b-nuevo-parte">+ Nuevo parte</button><button class="btn mini ambar oculto" id="b-nuevo-taller">+ Parte de taller</button></span>
     </div>
     <div id="lista-partes" class="lista"></div>
   </main>
@@ -1286,6 +1298,33 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
   </form>
 </div>
 
+<!-- MODAL: parte de taller (mecánicos) -->
+<div class="modal oculto" id="m-taller">
+  <form class="hoja" id="f-taller" novalidate>
+    <div class="cab"><h2 id="tal-titulo">Parte de taller</h2><button type="button" class="cerrar" data-cerrar>×</button></div>
+    <label class="campo"><span>Fecha</span><input type="date" name="fecha" required></label>
+    <div class="campo"><span>Foto de la matrícula</span>
+      <label class="tal-foto" id="tal-foto-caja">
+        <input type="file" name="foto" accept="image/*" capture="environment" hidden>
+        <img id="tal-foto-img" alt="" class="oculto">
+        <span class="tal-foto-txt" id="tal-foto-txt"><svg width="26" height="26"><use href="#i-camara"/></svg><b>Hacer foto de la matrícula</b><small>Acércate para que la matrícula ocupe casi toda la foto</small></span>
+      </label>
+      <div id="tal-ocr" class="peq" aria-live="polite"></div>
+    </div>
+    <label class="campo"><span>Matrícula</span><input type="text" name="matricula" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="15" placeholder="Se rellena con la foto o escríbela"></label>
+    <label class="campo"><span>Vehículo / máquina</span><select name="maquina_id"></select></label>
+    <div id="tal-nuevo" class="aviso ambar oculto">
+      <b>Esta matrícula no está registrada.</b> Indica el modelo y se añadirá a la lista de vehículos.
+      <div class="grid2" style="margin-top:.6rem">
+        <label class="campo"><span>Modelo</span><input type="text" name="modelo" maxlength="60" placeholder="Ej.: John Deere 6120M"></label>
+        <label class="campo"><span>Tipo</span><select name="tipo"><option>Tractor/maquinaria</option><option>Camión</option><option>Coche</option></select></label>
+      </div>
+    </div>
+    <label class="campo"><span>MOTIVO REPARACIÓN</span><textarea name="motivo" rows="4" maxlength="1500" placeholder="Describe la avería y la reparación realizada"></textarea></label>
+    <button class="btn bloque ambar" type="submit">Guardar parte de taller</button>
+  </form>
+</div>
+
 <!-- MODAL: mi cuenta -->
 <div class="modal oculto" id="m-perfil">
   <div class="hoja">
@@ -1302,7 +1341,7 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
 
 
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:var(--menos,#ff3b30);stroke:none"/><path d="M7.2 12h9.6" style="stroke:var(--menos-l,#fff);stroke-width:2.6;stroke-linecap:round;fill:none"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:var(--menos,#ff3b30);stroke:none"/><path d="M7.2 12h9.6" style="stroke:var(--menos-l,#fff);stroke-width:2.6;stroke-linecap:round;fill:none"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-llave" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.4-.4-2.3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
@@ -1385,6 +1424,8 @@ const CONFIG = {
   XLSX_LIB: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
   // Para descargar varias nóminas juntas en un ZIP
   JSZIP_LIB: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+  // Lectura de matrículas (OCR en el propio móvil) para los partes de taller
+  OCR_LIB: 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js',
 };
 // Utilidades compartidas por la app del trabajador y el panel de administración
 
@@ -1946,7 +1987,74 @@ async function generarInformeHorasPartes({ emp = {}, trab = {}, desde, hasta, fi
   return doc.save();
 }
 
-window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, incrustarImagen, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_OBLIG, EPIS_DEF, generarEntregaEpis, generarInformeHorasPartes };
+// =====================================================================
+//  MATRÍCULAS: lectura por OCR (en el propio móvil) y comparación con las registradas
+// =====================================================================
+const normMatricula = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+// confusiones típicas del OCR (O/0, I/1, B/8…): se comparan en una forma «canónica»
+const _OCR_CANON = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', J: '1', T: '7', Z: '2', S: '5', B: '8', G: '6', A: '4' };
+const _canon = (s) => [...s].map((c) => _OCR_CANON[c] || c).join('');
+function _lev(a, b) {
+  const v = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = v[0]; v[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = v[j]; v[j] = Math.min(v[j] + 1, v[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return v[b.length];
+}
+// formato legible: 1234BCD → 1234 BCD · E1234BCD → E 1234 BCD · resto tal cual
+function fmtMatricula(t) {
+  const n = normMatricula(t); let m;
+  if ((m = /^(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]}`;
+  if ((m = /^([ER])(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]} ${m[3]}`;
+  if ((m = /^([A-Z]{1,2})(\d{4,6})([A-Z]{0,3})$/.exec(n))) return [m[1], m[2], m[3]].filter(Boolean).join('-');
+  return String(t || '').trim().toUpperCase();
+}
+// candidatos con forma de matrícula española dentro de un texto leído por OCR
+const _LET = 'BCDFGHJKLMNPRSTVWXYZ';
+const _aDig = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', J: '1', Z: '2', S: '5', B: '8', G: '6', T: '7', A: '4' };
+const _aLet = { 0: 'D', 8: 'B', 5: 'S', 2: 'Z', 6: 'G', 1: 'J', 7: 'T', 4: 'H' };
+function candidatosMatricula(texto) {
+  const lineas = String(texto || '').toUpperCase().split(/\n+/).map(normMatricula).filter((x) => x.length >= 6);
+  const res = [];
+  const add = (x) => { if (!res.includes(x)) res.push(x); };
+  for (const l of [...lineas, lineas.join('')]) {
+    for (let i = 0; i + 7 <= l.length; i++) {
+      const w = l.slice(i, i + 7), d = [...w.slice(0, 4)].map((c) => _aDig[c] || c).join(''), t = [...w.slice(4)].map((c) => _aLet[c] || c).join('');
+      if (/^\d{4}$/.test(d) && [...t].every((c) => _LET.includes(c))) add((l[i - 1] === 'E' || l[i - 1] === 'R' ? l[i - 1] : '') + d + t);
+    }
+    for (const m of l.matchAll(/([A-Z]{1,2})(\d{4,6})([A-Z]{1,3})?/g)) if (!/^\d{4}[A-Z]{3}$/.test(m[2] + (m[3] || ''))) add(m[0]);
+  }
+  return res;
+}
+// Busca el vehículo registrado que mejor encaja con un texto (OCR o escrito a mano).
+// Devuelve { maquina, exacta } o null. Con OCR admite 1 error (2 si la matrícula es larga).
+function buscarVehiculoPorMatricula(texto, vehiculos, { tolerante = true } = {}) {
+  const txt = String(texto || '').toUpperCase(), plano = normMatricula(txt);
+  if (plano.length < 4) return null;
+  const lineas = [plano, ...txt.split(/\n+/).map(normMatricula).filter(Boolean)];
+  let mejor = null, empate = false;
+  for (const v of vehiculos) {
+    const p = normMatricula(v.matricula); if (p.length < 4) continue;
+    let d = lineas.some((l) => l.includes(p)) || plano === p ? 0 : Infinity;
+    if (d && tolerante) {
+      const cp = _canon(p);
+      for (const l of lineas) {
+        const cl = _canon(l);
+        if (cl.includes(cp)) { d = Math.min(d, 0.5); continue; }
+        for (let n = p.length - 1; n <= p.length + 1; n++) for (let i = 0; i + n <= cl.length; i++) d = Math.min(d, _lev(cl.slice(i, i + n), cp));
+      }
+    } else if (d) d = _lev(plano, p) === 0 ? 0 : Infinity;
+    const max = !tolerante ? 0 : p.length >= 7 ? 2 : p.length >= 5 ? 1 : 0.5;
+    if (d > max) continue;
+    if (!mejor || d < mejor.d) { mejor = { maquina: v, d }; empate = false; }
+    else if (d === mejor.d && mejor.maquina.id !== v.id) empate = true;
+  }
+  if (!mejor || (empate && mejor.d > 0)) return null;
+  return { maquina: mejor.maquina, exacta: mejor.d === 0 };
+}
+
+window.__C = { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, estampar, blobADataURL, dataURLABlob, descargarCSV, configurado, cargarReconocimiento, cargarDetector, detectarCara, analizarCara, distanciaCaras, imagenDesdeBlob, incrustarImagen, cargarPdfLibC, sellarAlbaran, M145_DISC, M145_URL, generarModelo145, EPIS_OBLIG, EPIS_DEF, generarEntregaEpis, generarInformeHorasPartes, normMatricula, fmtMatricula, candidatosMatricula, buscarVehiculoPorMatricula };
 </script>
 <script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, configurado, analizarCara, sellarAlbaran, generarModelo145, generarEntregaEpis, EPIS_DEF, EPIS_OBLIG, incrustarImagen, imagenDesdeBlob, comprimirImagen, cargarReconocimiento, cargarPdfLibC } = window.__C;
 // =====================================================================
@@ -2238,7 +2346,7 @@ function aplicarSecciones() {
 $('#adm-empresa').addEventListener('change', (e) => { A.empresaId = e.target.value; localStorage.setItem('adm_empresa', A.empresaId); aplicarSecciones(); ir(seccionVisible(A.sec) ? A.sec : 'fichajes'); });
 
 const SECCIONES = {
-  fichajes: ['Registro de jornada', verFichajes], partes: ['Partes de trabajo', verPartes],
+  fichajes: ['Registro de jornada', verFichajes], partes: ['Partes de trabajo', () => (subDef('partes', A.sub.partes) || subDef('partes', 'partes'))[4]()],
   combustible: ['Combustible · contadores', verCombustible],
   albaranes: ['Albaranes', verAlbaranes],
   nominas: ['Nóminas y contratos', verNominas],
@@ -2258,6 +2366,10 @@ const SUBS = {
     ['maquinas', 'tractor', 'Maquinaria', 'Configuración · maquinaria · partes', () => verCatalogos('maquinas'), 'Maquinaria de los partes y vehículos de combustible', null, 'Maquinaria partes'],
     ['maqcomb', 'gasoil', 'Maquinaria combustible', 'Configuración · maquinaria · combustible', () => verCatalogos('maqcomb'), '', 'maquinas'],
     ['importar', 'importar', 'Importar Excel', 'Configuración · importar desde Excel', () => verImportar(), 'Carga masiva con la plantilla'],
+  ],
+  partes: [
+    ['partes', 'parte', 'Partes de trabajo', 'Partes de trabajo', () => verPartes(), ''],
+    ['taller', 'llave', 'Taller', 'Partes de trabajo · taller', () => verTaller(), '', 'partes'],
   ],
   docs: [
     ['recibidos', 'bandeja', 'Recibidos', 'Buzón · recibidos de los trabajadores', () => verRecibidos(), ''],
@@ -2683,6 +2795,7 @@ function fichajeManual({ uid = '', dia = hoyISO(), tipo = 'entrada', motivo = ''
 //  PARTES DE TRABAJO
 // =====================================================================
 async function verPartes() {
+  subnav('partes', 'partes');
   const f = A.filtPar ||= { desde: ayerISO(), hasta: ayerISO(), usuario: '', cliente: '', estado: '' }; // por defecto, el día anterior
   const { data: clientes } = await sb.from('clientes').select('id,nombre').eq('empresa_id', A.empresaId).order('nombre');
   $('#sec').innerHTML = `
@@ -4426,7 +4539,7 @@ const CATS = {
   tareas: { t: 'Tareas', campos: [['pt', 'PT (puesto)', 'pt'], ['nombre', 'Tarea', 'req'], ['unidad', 'Unidad de cantidad (ha, kg, h, cajas…)'], ['activo', 'Activa', 'bool']] },
   puestos: { t: 'Puestos de trabajo', global: true, campos: [['nombre', 'Puesto de trabajo', 'req'], ['_tareas', 'Tareas', 'ptareas'], ['_trab', 'Trabajadores', 'ptrab'], ['activo', 'Activo', 'bool']] },
   maquinas: { t: 'Maquinaria partes', tabla: 'maquinas', uso: 'partes', campos: [['nombre', 'Nombre', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activa', 'bool']] },
-  maqcomb: { t: 'Maquinaria combustible', tabla: 'maquinas', uso: 'combustible', campos: [['nombre', 'Vehículo', 'req'], ['matricula', 'Matrícula'], ['activo', 'Activo', 'bool']] },
+  maqcomb: { t: 'Maquinaria combustible', tabla: 'maquinas', uso: 'combustible', campos: [['nombre', 'Vehículo', 'req'], ['matricula', 'Matrícula', 'matri'], ['activo', 'Activo', 'bool']] },
 };
 
 // Ficha del cliente: datos del cliente y sus fincas (cada finca con su encargado y teléfono para los albaranes)
@@ -4566,6 +4679,7 @@ async function verCatalogos(cat) {
   const val = (r, [k, , tipo]) => tipo === 'bool' ? (r[k] ? '<span class="chip verde">Sí</span>' : '<span class="chip">No</span>')
     : tipo === 'logo' ? (r[k] ? `<img src="${r[k]}" alt="" style="height:38px;max-width:150px;object-fit:contain;display:block">` : '<span class="suave peq">sin imagen</span>')
     : tipo === 'nfincas' ? (fincasDe(r.id).length ? `${fincasDe(r.id).length}${fincasDe(r.id).some((x) => !x.encargado_telefono) ? ' <span class="chip ambar" title="Hay fincas sin teléfono del encargado">sin tel.</span>' : ''}` : '<span class="suave">—</span>')
+    : tipo === 'matri' ? `${esc(r[k] || '')}${r.alta_taller ? ` <span class="chip ambar" title="Lo dio de alta ${esc(nomTrab(r.creado_por) || 'un mecánico')} desde un parte de taller">añadido por el taller</span>` : ''}`
     : tipo === 'pt' ? (nomPT(r[k]) || '<span class="suave">Todos</span>')
     : tipo === 'ptareas' ? (tareasPT.filter((x) => x.pt === r.codigo).map((x) => `<span class="chip" style="margin:.1rem .15rem .1rem 0${x.activo === false ? ';opacity:.5' : ''}">${nomTareaPT(x)}</span>`).join('') || '<span class="suave peq">Sin tareas</span>')
     : tipo === 'ptrab' ? String(A.perfiles.filter((x) => x.rol !== 'admin' && puestosDe(x).includes(r.codigo)).length)
@@ -6160,8 +6274,135 @@ function correoAlbaran(a) {
     toast(`Se enviará a ${email} en un minuto`);
   };
 }
+
+
+// =====================================================================
+//  PARTES DE TALLER (mecánicos): fecha, vehículo, foto de la matrícula y motivo
+// =====================================================================
+async function verTaller() {
+  subnav('partes', 'taller');
+  const f = A.filtTal ||= { desde: ayerISO(), hasta: ayerISO(), usuario: '', maquina: '' }; // como Partes: por defecto, el día anterior
+  const { data: maqs } = await sb.from('maquinas').select('id,nombre,matricula,alta_taller,activo').eq('empresa_id', A.empresaId).eq('uso', 'combustible').order('nombre');
+  A.maqTaller = maqs || [];
+  const mecanicos = A.perfiles.filter((p) => p.rol !== 'admin' && puestosDe(p).includes('MECANICO'));
+  $('#sec').innerHTML = `
+    <div class="filtros">
+      <label>Desde<input type="date" id="ft-desde" value="${f.desde}"></label>
+      <label>Hasta<input type="date" id="ft-hasta" value="${f.hasta}"></label>
+      <label>Mecánico<select id="ft-usu"><option value="">Todos</option>${mecanicos.map((p) => `<option value="${p.id}" ${p.id === f.usuario ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
+      <label>Vehículo<select id="ft-maq"><option value="">Todos</option>${A.maqTaller.map((m) => `<option value="${m.id}" ${m.id === f.maquina ? 'selected' : ''}>${esc(m.nombre)}${m.matricula ? ' · ' + esc(m.matricula) : ''}</option>`).join('')}</select></label>
+      <button class="btn mini" id="ft-ver">Consultar</button><span class="crecer"></span>
+      <button class="btn mini borde" id="ft-pdf">${ic('doc')} Informe PDF</button>
+    </div>
+    ${mecanicos.length ? '' : '<div class="aviso" style="margin-bottom:.8rem">Ningún trabajador tiene el puesto <b>Mecánico</b>. Márcalo en su ficha (Configuración › Trabajadores) para que le aparezca «Parte de taller» en la app.</div>'}
+    <div id="ft-res">${cargando()}</div>`;
+  enlazarDesdeHasta('#ft-desde', '#ft-hasta');
+  $('#ft-ver').onclick = () => { Object.assign(f, { desde: $('#ft-desde').value, hasta: $('#ft-hasta').value, usuario: $('#ft-usu').value, maquina: $('#ft-maq').value }); verTaller(); };
+  let lista;
+  try {
+    lista = await todo(() => {
+      let q = sb.from('partes_taller').select('*, maquinas(nombre,matricula,alta_taller)').eq('empresa_id', A.empresaId)
+        .order('fecha', { ascending: false }).order('creado', { ascending: false });
+      if (f.desde) q = q.gte('fecha', f.desde);
+      if (f.hasta) q = q.lte('fecha', f.hasta);
+      if (f.usuario) q = q.eq('usuario_id', f.usuario);
+      if (f.maquina) q = q.eq('maquina_id', f.maquina);
+      return q;
+    });
+  } catch (x) {
+    $('#ft-res').innerHTML = /partes_taller|schema cache|does not exist/i.test(x.message || '') ? '<div class="aviso">Falta ejecutar la actualización de base de datos de los partes de taller (actualizacion-2026-12-14.sql).</div>' : err(x);
+    return;
+  }
+  A.partesTaller = lista;
+  $('#ft-pdf').onclick = () => informeTallerPDF(lista, f);
+  const nm = (t) => String(t || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  $('#ft-res').innerHTML = lista.length ? `<div class="scroll"><table class="t t-acc-fija"><thead><tr>
+      <th>Fecha</th><th>Mecánico</th><th>Vehículo / máquina</th><th>Matrícula</th><th>Motivo reparación</th><th></th></tr></thead><tbody>
+    ${lista.map((p) => `<tr data-tal="${p.id}">
+      <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td>
+      <td class="corta" title="${esc(nomTrab(p.usuario_id))}">${esc(nomTrab(p.usuario_id))}</td>
+      <td class="corta" title="${esc(p.maquinas?.nombre || '')}">${esc(p.maquinas?.nombre || '—')}${p.maquinas?.alta_taller ? ' <span class="chip ambar" title="Vehículo añadido desde el taller">nuevo</span>' : ''}</td>
+      <td style="white-space:nowrap">${esc(p.maquinas?.matricula || p.matricula || '')}${p.matricula && p.maquinas?.matricula && nm(p.matricula) !== nm(p.maquinas.matricula) ? ` <span class="chip ambar" title="Matrícula anotada por el mecánico: ${esc(p.matricula)}">≠</span>` : ''}</td>
+      <td style="min-width:260px;max-width:520px;white-space:pre-line">${esc(p.motivo)}</td>
+      <td class="acc"><span class="acc-ic">${p.foto_ruta ? botonIc('camara', 'data-tal-foto', 'Ver foto de la matrícula') : ''}${botonIc('lapiz', 'data-tal-ed', 'Editar')}${botonIc('papelera', 'data-tal-del', 'Eliminar', true)}</span></td></tr>`).join('')}
+    </tbody></table></div><p class="suave peq">${lista.length} parte(s) de taller.</p>`
+    : '<div class="vacio">No hay partes de taller con estos filtros. Los hacen desde la app los trabajadores con el puesto Mecánico.</div>';
+  $('#ft-res').onclick = async (e) => {
+    const tr = e.target.closest('[data-tal]'); if (!tr) return;
+    const p = lista.find((x) => x.id === tr.dataset.tal);
+    if (e.target.closest('[data-tal-foto]')) {
+      modal(`${cabModal('Foto de la matrícula')}<div id="fz">${cargando()}</div>`);
+      try { $('#fz').innerHTML = `<img class="foto-grande" src="${await urlFirmada('combustible', p.foto_ruta)}">`; } catch (x) { $('#fz').innerHTML = err(x); }
+    }
+    if (e.target.closest('[data-tal-ed]')) editarTaller(p);
+    if (e.target.closest('[data-tal-del]')) {
+      if (!confirm(`¿Eliminar el parte de taller del ${fmtFechaCorta(p.fecha + 'T12:00')} (${p.maquinas?.nombre || ''})?`)) return;
+      const { error } = await sb.from('partes_taller').delete().eq('id', p.id);
+      if (error) return toast(msgError(error), 'error');
+      if (p.foto_ruta) sb.storage.from('combustible').remove([p.foto_ruta]);
+      toast('Parte de taller eliminado'); verTaller();
+    }
+  };
+}
+function editarTaller(p) {
+  modal(`${cabModal('Parte de taller · ' + esc(nomTrab(p.usuario_id)))}
+    <form id="f-tal-adm">
+      <div class="grid2">
+        <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${p.fecha}" required></label>
+        <label class="campo"><span>Vehículo / máquina</span><select name="maquina_id" required>${(A.maqTaller || []).map((m) => `<option value="${m.id}" ${m.id === p.maquina_id ? 'selected' : ''}>${esc(m.nombre)}${m.matricula ? ' · ' + esc(m.matricula) : ''}</option>`).join('')}</select></label>
+      </div>
+      <label class="campo"><span>MOTIVO REPARACIÓN</span><textarea name="motivo" rows="5" required>${esc(p.motivo)}</textarea></label>
+      <div class="fila" style="justify-content:flex-end;gap:.5rem;margin-top:.6rem"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="ftal-guardar">Guardar cambios</button></div>
+    </form>`);
+  $('#f-tal-adm').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target;
+    if (!f.motivo.value.trim()) return toast('El motivo no puede quedar vacío', 'error');
+    const { error } = await sb.from('partes_taller').update({ fecha: f.fecha.value, maquina_id: f.maquina_id.value, motivo: f.motivo.value.trim() }).eq('id', p.id);
+    if (error) return toast(msgError(error), 'error');
+    cerrar(); toast('Parte de taller actualizado'); verTaller();
+  };
+}
+async function informeTallerPDF(lista, f) {
+  if (!lista.length) return toast('No hay partes que incluir', 'error');
+  await cargarPdfLib();
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const doc = await PDFDocument.create(), fn = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const emp = A.empresas.find((x) => x.id === A.empresaId) || {};
+  const W = 842, H = 595, M = 36; let pg, y;
+  const t = (s) => String(s ?? '').replace(/[^\x20-\x7E -ÿ]/g, '');
+  const cols = [['Fecha', 62], ['Mecánico', 150], ['Vehículo', 150], ['Matrícula', 80], ['Motivo reparación', W - 2 * M - 442]];
+  const partir = (txt, w, font, size) => {
+    const out = [];
+    for (const par of t(txt).split('\n')) {
+      let l = '';
+      for (const pal of par.split(' ')) { const c = l ? l + ' ' + pal : pal; if (font.widthOfTextAtSize(c, size) > w && l) { out.push(l); l = pal; } else l = c; }
+      out.push(l);
+    }
+    return out;
+  };
+  const cab = () => {
+    pg = doc.addPage([W, H]); y = H - M;
+    pg.drawText(t(`Partes de taller · ${emp.nombre || ''}`), { x: M, y, size: 14, font: fb }); y -= 16;
+    pg.drawText(t(`Del ${f.desde ? fmtFechaCorta(f.desde + 'T12:00') : '...'} al ${f.hasta ? fmtFechaCorta(f.hasta + 'T12:00') : '...'}`), { x: M, y, size: 9, font: fn, color: rgb(0.4, 0.4, 0.4) }); y -= 20;
+    let x = M; cols.forEach(([n, w]) => { pg.drawText(t(n), { x, y, size: 8.5, font: fb }); x += w; }); y -= 5;
+    pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.6, color: rgb(0.6, 0.6, 0.6) }); y -= 12;
+  };
+  cab();
+  for (const p of lista) {
+    const vals = [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.maquinas?.nombre || '', p.maquinas?.matricula || p.matricula || '', p.motivo];
+    const lineas = vals.map((v, i) => partir(v, cols[i][1] - 8, fn, 8.5));
+    const alto = Math.max(...lineas.map((l) => l.length)) * 11 + 4;
+    if (y - alto < M) cab();
+    let x = M;
+    lineas.forEach((ls, i) => { ls.forEach((l, k) => pg.drawText(l, { x, y: y - k * 11, size: 8.5, font: fn })); x += cols[i][1]; });
+    y -= alto; pg.drawLine({ start: { x: M, y: y + 6 }, end: { x: W - M, y: y + 6 }, thickness: 0.3, color: rgb(0.85, 0.85, 0.85) });
+  }
+  const bytes = await doc.save();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  a.download = `Partes_taller_${f.desde || ''}_${f.hasta || ''}.pdf`; a.click();
+}
 </script>
-<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, generarModelo145, generarEntregaEpis, generarInformeHorasPartes, cargarPdfLibC, cargarDetector, detectarCara } = window.__C;
+<script type="module">const { CONFIG, sb, $, $$, esc, MESES, fmtFecha, fmtFechaCorta, fmtFechaHora, fmtHora, fmtNum, hoyISO, diaLocal, fmtDuracion, uuid, toast, msgError, esErrorRed, comprimirImagen, blobADataURL, dataURLABlob, configurado, cargarReconocimiento, analizarCara, distanciaCaras, imagenDesdeBlob, sellarAlbaran, generarModelo145, generarEntregaEpis, generarInformeHorasPartes, cargarPdfLibC, cargarDetector, detectarCara, normMatricula, fmtMatricula, candidatosMatricula, buscarVehiculoPorMatricula } = window.__C;
 // =====================================================================
 //  PORTAL DEL TRABAJADOR · app móvil
 // =====================================================================
@@ -7879,10 +8120,24 @@ async function verPartes() {
     if (r.error) throw r.error; data = r.data;
   } catch (e) { if (!pend.length) { cont.innerHTML = `<div class="aviso rojo">${esc(msgError(e))}</div>`; return; } }
   S.partes = data;
-  const todos = [...pend, ...data];
+  // partes de taller (solo mecánicos)
+  $('#b-nuevo-taller').classList.toggle('oculto', !esMecanico());
+  let taller = [];
+  if (esMecanico()) {
+    const pt = leerCola().filter((c) => c.tabla === 'partes_taller' && c.datos.empresa_id === S.empresaId).map((c) => ({ ...c.datos, pendiente: true, _taller: true }));
+    try {
+      const r = await sb.from('partes_taller').select('*, maquinas(nombre,matricula)').eq('empresa_id', S.empresaId).eq('usuario_id', S.user.id)
+        .gte('fecha', diaLocal(desde)).order('fecha', { ascending: false }).order('creado', { ascending: false }).limit(150);
+      if (r.error) throw r.error;
+      S.partesTaller = r.data || [];
+    } catch { S.partesTaller = []; }
+    taller = [...pt, ...S.partesTaller.map((x) => ({ ...x, _taller: true }))];
+  }
+  const todos = [...pend, ...data, ...taller].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.creado || '').localeCompare(String(a.creado || '')));
   const avisoAuto = S.perfil.parte_auto?.empresa_id === S.empresaId ? '<div class="aviso peq" style="margin-bottom:.7rem">Tu parte se hace <b>automáticamente</b> cada día con las horas que fichas. Si un día haces otro trabajo, añade su parte: esas horas se descuentan del automático.</div>' : '';
   if (!todos.length) { cont.innerHTML = avisoAuto + '<div class="vacio">No tienes partes en los últimos 60 días.<br>Pulsa «+ Nuevo parte» para crear uno.</div>'; return; }
   cont.innerHTML = avisoAuto + todos.map((p) => {
+    if (p._taller) return itemTaller(p);
     const cli = p.clientes?.nombre || nombreDe('clientes', p.cliente_id), fin = p.fincas?.nombre || nombreDe('fincas', p.finca_id);
     const tar = p.tareas?.nombre || nombreDe('tareas', p.tarea_id), uni = p.tareas?.unidad || '';
     return `<div class="item" style="align-items:flex-start">
@@ -8572,6 +8827,249 @@ window.visualViewport?.addEventListener('scroll', busColocar);
 const busRevisar = (r) => (r.matches?.('select') ? [r] : [...(r.querySelectorAll?.('select') || [])]).forEach(busPreparar);
 new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) busRevisar(n); }))).observe(document.body, { childList: true, subtree: true });
 busRevisar(document.body);
+
+
+// =====================================================================
+//  PARTE DE TALLER (mecánicos): foto de la matrícula → vehículo → motivo
+// =====================================================================
+const esMecanico = () => (S.perfil?.puestos || []).includes('MECANICO');
+function itemTaller(p) {
+  const v = p.maquinas || (S.cat.maquinas || []).find((m) => m.id === p.maquina_id) || {};
+  const editable = !p.pendiente && p.fecha >= diaLocal(new Date(Date.now() - 7 * 864e5));
+  return `<div class="item" style="align-items:flex-start">
+    <div class="ico taller"><svg width="22" height="22"><use href="#i-llave"/></svg></div>
+    <div class="txt"><b>Taller · ${esc(v.nombre || 'Vehículo')}${v.matricula ? ` <span class="matri">${esc(fmtMatricula(v.matricula))}</span>` : ''}</b>
+      <div class="peq suave"><span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span></div>
+      <div class="peq" style="margin-top:.2rem;white-space:pre-line">${esc(p.motivo || '')}</div>
+      <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : '<span class="chip">Parte de taller</span>'}
+        ${editable ? `<button class="enlace peq" data-tal-editar="${p.id}">Editar</button><button class="enlace peq" style="color:var(--rojo)" data-tal-borrar="${p.id}">Borrar</button>` : ''}</div>
+    </div></div>`;
+}
+$('#lista-partes').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-tal-editar]'), bo = e.target.closest('[data-tal-borrar]');
+  if (ed) abrirTaller((S.partesTaller || []).find((x) => x.id === ed.dataset.talEditar));
+  if (bo && confirm('¿Borrar este parte de taller?')) {
+    const { error } = await sb.from('partes_taller').delete().eq('id', bo.dataset.talBorrar);
+    if (error) return toast(msgError(error), 'error');
+    toast('Parte de taller borrado'); verPartes();
+  }
+});
+$('#b-nuevo-taller').addEventListener('click', () => abrirTaller());
+
+const fT = () => $('#f-taller');
+let talFoto = null, talEditando = null, talOcrN = 0;
+function talEstado(html, cls = '') { const el = $('#tal-ocr'); el.className = `peq ${cls}`; el.innerHTML = html; }
+function talVehiculos(sel) {
+  const lista = (S.cat.maquinas || []).filter((m) => m.uso === 'combustible' && m.activo !== false);
+  fT().maquina_id.innerHTML = `<option value="">${lista.length ? 'Elige vehículo…' : 'No hay vehículos registrados'}</option>` +
+    lista.map((m) => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.nombre)}${m.matricula ? ' · ' + esc(fmtMatricula(m.matricula)) : ''}</option>`).join('');
+}
+function talNuevo(ver) {
+  $('#tal-nuevo').classList.toggle('oculto', !ver);
+  if (ver && !fT().modelo.value) setTimeout(() => fT().modelo.focus(), 50);
+}
+function abrirTaller(p = null) {
+  const f = fT(); f.reset(); talFoto = null; talEditando = p; talOcrN++;
+  $('#tal-titulo').textContent = p ? 'Editar parte de taller' : 'Parte de taller';
+  f.fecha.value = p?.fecha || hoyISO(); f.fecha.max = hoyISO();
+  talVehiculos(p?.maquina_id || null);
+  f.matricula.value = p?.matricula ? fmtMatricula(p.matricula) : '';
+  f.motivo.value = p?.motivo || '';
+  $('#tal-foto-img').classList.add('oculto'); $('#tal-foto-img').removeAttribute('src');
+  $('#tal-foto-txt').classList.remove('oculto');
+  talNuevo(false);
+  talEstado(p ? (p.foto_ruta ? 'Ya tiene foto. Haz otra solo si quieres cambiarla.' : '') : '');
+  abrirModal('m-taller');
+}
+// elige el vehículo que encaja con la matrícula; si no hay ninguno, pide el modelo para darlo de alta
+function talAplicar(texto, { ocr = false } = {}) {
+  const f = fT(), lista = (S.cat.maquinas || []).filter((m) => m.uso === 'combustible' && m.activo !== false);
+  const r = buscarVehiculoPorMatricula(texto, lista, { tolerante: ocr });
+  if (r) {
+    f.maquina_id.value = r.maquina.id;
+    f.matricula.value = fmtMatricula(r.maquina.matricula);
+    talNuevo(false);
+    talEstado(`✓ ${r.exacta ? 'Matrícula reconocida' : 'Matrícula reconocida (revísala)'}: <b>${esc(r.maquina.nombre)}</b>`, 'ok-txt');
+    return true;
+  }
+  const n = normMatricula(f.matricula.value);
+  if (n.length >= 4) {
+    f.maquina_id.value = '';
+    talNuevo(true);
+    talEstado(`La matrícula <b>${esc(fmtMatricula(n))}</b> no está entre los vehículos registrados. Revisa que esté bien escrita o indica el modelo para añadirlo.`, 'aviso-txt');
+  }
+  return false;
+}
+fT().foto.addEventListener('change', async (e) => {
+  const archivo = e.target.files[0]; if (!archivo) return;
+  talFoto = archivo;
+  const img = $('#tal-foto-img'); img.src = URL.createObjectURL(archivo); img.classList.remove('oculto'); $('#tal-foto-txt').classList.add('oculto');
+  if (!navigator.onLine && !window.Tesseract) { talEstado('Sin cobertura no se puede leer la foto: escribe la matrícula.', 'aviso-txt'); fT().matricula.focus(); return; }
+  const n = ++talOcrN;
+  talEstado('<span class="cargando"></span> Leyendo la matrícula…');
+  try {
+    const textos = await leerMatriculaFoto(archivo, (t) => n === talOcrN && buscarVehiculoPorMatricula(t, (S.cat.maquinas || []).filter((m) => m.uso === 'combustible'), { tolerante: true }));
+    if (n !== talOcrN) return;
+    const todo = textos.join('\n');
+    if (talAplicar(todo, { ocr: true })) return;
+    const cand = candidatosMatricula(todo)[0];
+    if (cand) { fT().matricula.value = fmtMatricula(cand); talAplicar(cand); }
+    else { talEstado('No se ha podido leer la matrícula. Escríbela o haz otra foto más cerca y con luz.', 'aviso-txt'); fT().matricula.focus(); }
+  } catch (err) {
+    console.warn('Lector de matrículas:', err);
+    if (n !== talOcrN) return;
+    talEstado('No se ha podido leer la foto. Escribe la matrícula.', 'aviso-txt');
+  }
+});
+fT().matricula.addEventListener('change', () => { const f = fT(); f.matricula.value = fmtMatricula(f.matricula.value); if (!talAplicar(f.matricula.value) && normMatricula(f.matricula.value).length < 4) { talNuevo(false); talEstado(''); } });
+fT().maquina_id.addEventListener('change', () => {
+  const f = fT(), m = (S.cat.maquinas || []).find((x) => x.id === f.maquina_id.value);
+  if (!m) return;
+  talNuevo(false);
+  if (m.matricula) f.matricula.value = fmtMatricula(m.matricula);
+  talEstado(`Vehículo: <b>${esc(m.nombre)}</b>`, 'ok-txt');
+});
+
+// --- OCR en el móvil (Tesseract): se carga solo al hacer la primera foto ---
+let _ocrWorker = null;
+function cargarScriptApp(src) {
+  return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => ko(new Error('No se ha podido cargar el lector de matrículas')); document.head.appendChild(sc); });
+}
+async function workerOCR() {
+  if (!window.Tesseract) await cargarScriptApp(CONFIG.OCR_LIB);
+  if (!_ocrWorker) {
+    _ocrWorker = await window.Tesseract.createWorker('eng', 1);
+    await _ocrWorker.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', preserve_interword_spaces: '1' });
+  }
+  return _ocrWorker;
+}
+// Prepara la foto: localiza la placa (rectángulo claro y alargado), la endereza y la recorta;
+// después se prueban varias versiones (contraste, blanco y negro) hasta que una encaja.
+function _gris(ctx, w, h) {
+  const d = ctx.getImageData(0, 0, w, h).data, g = new Uint8ClampedArray(w * h);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+  return g;
+}
+function _otsu(g) {
+  const hist = new Uint32Array(256); g.forEach((v) => hist[v]++);
+  let sum = 0; for (let v = 0; v < 256; v++) sum += v * hist[v];
+  let sB = 0, wB = 0, mx = 0, u = 128; const tot = g.length;
+  for (let v = 0; v < 256; v++) { wB += hist[v]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += v * hist[v]; const b = wB * wF * (sB / wB - (sum - sB) / wF) ** 2; if (b > mx) { mx = b; u = v; } }
+  return { u, hist };
+}
+// busca la placa en una versión pequeña de la foto (componentes claros con forma de matrícula)
+function _localizarPlaca(bmp) {
+  const k = Math.min(1, 480 / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
+  const g = _gris(x, w, h), { u } = _otsu(g), vis = new Uint8Array(w * h), pila = new Int32Array(w * h);
+  let mejor = null;
+  for (let p0 = 0; p0 < g.length; p0++) {
+    if (vis[p0] || g[p0] <= u) continue;
+    let n = 0, sp = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    pila[sp++] = p0; vis[p0] = 1;
+    while (sp) {
+      const q = pila[--sp], qx = q % w, qy = (q / w) | 0; n++;
+      sx += qx; sy += qy; sxx += qx * qx; syy += qy * qy; sxy += qx * qy;
+      if (qx < x0) x0 = qx; if (qx > x1) x1 = qx; if (qy < y0) y0 = qy; if (qy > y1) y1 = qy;
+      for (const r of [q - 1, q + 1, q - w, q + w]) if (r >= 0 && r < g.length && !vis[r] && g[r] > u && Math.abs((r % w) - qx) <= 1) { vis[r] = 1; pila[sp++] = r; }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1, asp = bw / bh, fill = n / (bw * bh);
+    if (n < w * h * 0.01 || asp < 1.8 || asp > 7 || fill < 0.4 || bw > w * 0.98) continue;
+    if (!mejor || n > mejor.n) {
+      const mx = sx / n, my = sy / n, mu20 = sxx / n - mx * mx, mu02 = syy / n - my * my, mu11 = sxy / n - mx * my;
+      mejor = { n, x0, y0, bw, bh, cx: mx, cy: my, ang: 0.5 * Math.atan2(2 * mu11, mu20 - mu02) };
+    }
+  }
+  if (!mejor) return null;
+  const ang = Math.abs(mejor.ang) < 0.35 ? mejor.ang : 0; // como mucho unos 20°
+  return { cx: mejor.cx / k, cy: mejor.cy / k, w: mejor.bw / k, h: mejor.bh / k, ang };
+}
+async function variantesMatricula(archivo) {
+  const bmp = await createImageBitmap(archivo);
+  const out = [];
+  const preparar = (lienzo, psms) => {
+    const w = lienzo.width, h = lienzo.height, x = lienzo.getContext('2d', { willReadFrequently: true });
+    const g = _gris(x, w, h), { u, hist } = _otsu(g);
+    let acc = 0, lo = 0, hi = 255; const tot = w * h;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc < tot * 0.02) lo = v; if (acc < tot * 0.98) hi = v; }
+    const kk = 255 / Math.max(1, hi - lo);
+    const hacer = (f) => { const o = x.createImageData(w, h); for (let j = 0, i = 0; j < g.length; j++, i += 4) { const v = f(g[j]); o.data[i] = o.data[i + 1] = o.data[i + 2] = v; o.data[i + 3] = 255; } const cc = document.createElement('canvas'); cc.width = w; cc.height = h; cc.getContext('2d').putImageData(o, 0, 0); return cc; };
+    const contraste = hacer((v) => Math.max(0, Math.min(255, (v - lo) * kk))), byn = hacer((v) => (v > u ? 255 : 0));
+    psms.forEach((psm) => out.push({ img: contraste, psm }));
+    out.push({ img: byn, psm: psms[0] });
+    return { byn, u };
+  };
+  // 1) la placa recortada y enderezada (lo más fiable)
+  const pl = _localizarPlaca(bmp);
+  if (pl) {
+    const esc1 = Math.min(3, 900 / pl.w), W = Math.round(pl.w * 1.06 * esc1), H = Math.round(pl.h * 1.25 * esc1);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    x.translate(W / 2, H / 2); x.rotate(-pl.ang); x.scale(esc1, esc1); x.drawImage(bmp, -pl.cx, -pl.cy);
+    preparar(c, ['7', '6']);
+  }
+  // 2) la foto entera, por si no se ha encontrado la placa
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; c2.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const { byn } = preparar(c2, ['6', '11']);
+  const inv = document.createElement('canvas'); inv.width = w; inv.height = h; const xi = inv.getContext('2d'); xi.filter = 'invert(1)'; xi.drawImage(byn, 0, 0);
+  out.push({ img: inv, psm: '11' }); // placas con letras claras sobre fondo oscuro
+  return out;
+}
+async function leerMatriculaFoto(archivo, encaja) {
+  const wk = await workerOCR(), textos = [];
+  for (const { img, psm } of await variantesMatricula(archivo)) {
+    await wk.setParameters({ tessedit_pageseg_mode: psm });
+    const { data } = await wk.recognize(img);
+    textos.push(data.text || '');
+    if (encaja(textos.join('\n')) || candidatosMatricula(data.text || '').length) break; // ya hay una matrícula completa
+  }
+  return textos;
+}
+
+fT().addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, b = f.querySelector('button[type=submit]');
+  const nuevo = !$('#tal-nuevo').classList.contains('oculto');
+  if (!f.fecha.value) return toast('Indica la fecha', 'error');
+  if (!talFoto && !talEditando?.foto_ruta) return toast('Falta la foto de la matrícula', 'error');
+  if (nuevo) {
+    if (normMatricula(f.matricula.value).length < 4) { f.matricula.focus(); return toast('Escribe la matrícula', 'error'); }
+    if (!f.modelo.value.trim()) { f.modelo.focus(); return toast('Indica el modelo del vehículo', 'error'); }
+  } else if (!f.maquina_id.value) return toast('Elige el vehículo o escribe su matrícula', 'error');
+  if (!f.motivo.value.trim()) { f.motivo.focus(); return toast('Describe el motivo de la reparación', 'error'); }
+  b.disabled = true;
+  const id = talEditando?.id || uuid();
+  let maquinaId = f.maquina_id.value, maqNueva = null;
+  if (nuevo) {
+    maqNueva = { id: uuid(), empresa_id: S.empresaId, nombre: f.modelo.value.trim(), matricula: fmtMatricula(f.matricula.value), tipo: f.tipo.value, uso: 'combustible' };
+    maquinaId = maqNueva.id;
+  }
+  const datos = { id, empresa_id: S.empresaId, fecha: f.fecha.value, maquina_id: maquinaId, matricula: fmtMatricula(f.matricula.value) || null, motivo: f.motivo.value.trim() };
+  const blob = talFoto ? await comprimirImagen(talFoto, 1400, 0.75) : null;
+  const ruta = `${S.user.id}/taller/${datos.fecha}/${id}-${Date.now()}.jpg`;
+  try {
+    if (!navigator.onLine) throw new Error('Failed to fetch');
+    if (maqNueva) {
+      const { error } = await sb.from('maquinas').insert(maqNueva); if (error) throw error;
+      (S.cat.maquinas ||= []).push({ ...maqNueva, activo: true, alta_taller: true });
+    }
+    if (blob) { const { error: eu } = await sb.storage.from('combustible').upload(ruta, blob, { contentType: 'image/jpeg', upsert: true }); if (eu) throw eu; datos.foto_ruta = ruta; }
+    const { error } = talEditando ? await sb.from('partes_taller').update(datos).eq('id', id) : await sb.from('partes_taller').insert(datos);
+    if (error) throw error;
+    toast(maqNueva ? `Parte guardado y vehículo ${maqNueva.matricula} añadido` : 'Parte de taller guardado');
+  } catch (err) {
+    if (!esErrorRed(err) || talEditando) { b.disabled = false; return toast(msgError(err), 'error', 6000); }
+    if (maqNueva && !(S.cat.maquinas || []).some((m) => m.id === maqNueva.id)) {
+      encolar({ tabla: 'maquinas', etiqueta: `Vehículo ${maqNueva.matricula}`, datos: maqNueva });
+      (S.cat.maquinas ||= []).push({ ...maqNueva, activo: true, alta_taller: true });
+    }
+    delete datos.foto_ruta;
+    encolar({ tabla: 'partes_taller', bucket: 'combustible', ruta, foto: blob ? await blobADataURL(blob) : null, etiqueta: `Parte de taller ${datos.matricula || ''}`.trim(), datos: { ...datos, sin_conexion: true } });
+    toast('Sin cobertura: parte de taller guardado en el móvil. Se enviará solo.', 'ok', 5000);
+  }
+  b.disabled = false; cerrarModal('m-taller'); verPartes();
+});
 </script>
 <script>// ===== Solo en la versión con servidor: formulario de conexión y diagnóstico =====
 (() => {
