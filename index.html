@@ -2028,6 +2028,11 @@ function candidatosMatricula(texto) {
   const res = [];
   const add = (x) => { if (!res.includes(x)) res.push(x); };
   const dig = (x) => [...x].map((c) => _aDig[c] || c).join('');
+  // placa de dos filas: arriba letras (provincia + VE, a veces mal leído: «GRE», «GRV»…) y abajo solo cifras → agrícola
+  for (let i = 0; i + 1 < todas.length; i++) {
+    const a = todas[i].replace(/[0-9]/g, (c) => ({ 6: 'G', 0: 'O', 8: 'B', 5: 'S' })[c] || c), b = dig(todas[i + 1]);
+    if (/^[A-Z]{2,4}$/.test(a) && /^\d{4,6}$/.test(b)) add(a.replace(/V?E$|V$/, '').slice(0, 2) + 'VE' + b);
+  }
   for (const l of lineas) {
     // agrícolas antiguas: provincia + VE + número (en una o dos filas) o provincia + número + VE
     for (const m of l.matchAll(/([A-Z0-9]{1,2})VE([0-9OQDUILJZSBGTA]{3,6})(?![0-9])/g)) { const pr = m[1].replace(/6/g, 'G').replace(/0/g, 'O').replace(/8/g, 'B').replace(/5/g, 'S'), nu = dig(m[2]); if (/^[A-Z]{1,2}$/.test(pr) && /^\d{3,6}$/.test(nu)) add(pr + 'VE' + nu); }
@@ -8984,7 +8989,7 @@ async function workerOCR() {
   if (!window.Tesseract) await cargarScriptApp(CONFIG.OCR_LIB);
   if (!_ocrWorker) {
     _ocrWorker = await window.Tesseract.createWorker('eng', 1);
-    await _ocrWorker.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', preserve_interword_spaces: '1' });
+    await _ocrWorker.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', preserve_interword_spaces: '1' });
   }
   return _ocrWorker;
 }
