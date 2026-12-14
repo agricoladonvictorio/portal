@@ -2425,6 +2425,7 @@ async function verFichajes() {
       <button class="btn mini borde" id="ff-pdf">${ic('doc')} Informe PDF</button>
     </div><div id="ff-res">${cargando()}</div><div id="ff-sinfichar" style="margin-top:1rem"></div>`;
   pintarSinFichar();
+  enlazarDesdeHasta('#ff-desde', '#ff-hasta');
   $('#ff-ver').onclick = () => { Object.assign(f, { desde: $('#ff-desde').value, hasta: $('#ff-hasta').value, usuario: $('#ff-usu').value }); verFichajes(); };
   $('#ff-manual').onclick = () => fichajeManual({ uid: f.usuario || '' });
 
@@ -2698,6 +2699,7 @@ async function verPartes() {
       <button class="btn mini borde" id="fp-pdf">${ic('doc')} Informe PDF</button>
     </div><div id="fp-res">${cargando()}</div>`;
   $('#fp-nuevo').onclick = () => editarParteAdmin(null, () => verPartes());
+  enlazarDesdeHasta('#fp-desde', '#fp-hasta');
   $('#fp-ver').onclick = () => { Object.assign(f, { desde: $('#fp-desde').value, hasta: $('#fp-hasta').value, usuario: $('#fp-usu').value, cliente: $('#fp-cli').value, estado: $('#fp-est').value }); verPartes(); };
 
   const datos = await todo(() => {
@@ -3605,6 +3607,11 @@ async function cargarPdfjs() {
 // Mismas reglas que el publicador del servidor (servidor/publicar-nominas.py):
 // carpeta = «APELLIDOS, NOMBRE» del trabajador · subcarpeta = empresa · NOMINAS/**/Nomina_AAAA-MM.pdf (13 y 14 = pagas extra)
 const RE_NOMINA = /^nomina[ _-](\d{4})[ _-](\d{1,2})\.pdf$/i;
+// al elegir «Desde», «Hasta» toma la misma fecha (se puede cambiar después)
+function enlazarDesdeHasta(desde, hasta) {
+  const d = $(desde), h = $(hasta); if (!d || !h) return;
+  d.addEventListener('change', () => { if (d.value && h.value !== d.value) h.value = d.value; });
+}
 const ayerISO = () => { const d = new Date(); d.setDate(d.getDate() - 1); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const normEmpresa = (s) => norm(s).split(' ').filter((w) => !['S', 'L', 'SL', 'SLU', 'SA', 'U', 'A', 'SAT', 'CB'].includes(w)).map((w) => (['AGRICOLA', 'AGRIC'].includes(w) ? 'AGR' : w)).join(' ');
 function idbCarpeta(op, valor, clave = 'carpeta_trabajadores') {
