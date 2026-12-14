@@ -2009,14 +2009,10 @@ function _lev(a, b) {
   }
   return v[b.length];
 }
-// formato legible: 1234BCD → 1234 BCD · E1234BCD → E 1234 BCD · resto tal cual
+// formato con el que se guardan las matrículas: todo junto, sin espacios ni guiones (1234BCD, E1234BCD, GR28024VE)
 function fmtMatricula(t) {
-  const n = normMatricula(t); let m;
-  if ((m = /^(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]}`;
-  if ((m = /^([ER])(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]} ${m[3]}`;
-  if ((m = /^([A-Z]{1,2})VE(\d{3,6})$/.exec(n))) return `${m[1]}-${m[2]}-VE`; // agrícola antigua (en la placa, en dos filas: GR-VE / 28024) → GR-28024-VE
-  if ((m = /^([A-Z]{1,2})(\d{4,6})([A-Z]{0,3})$/.exec(n))) return [m[1], m[2], m[3]].filter(Boolean).join('-');
-  return String(t || '').trim().toUpperCase();
+  const n = normMatricula(t), m = /^([A-Z]{1,2})VE(\d{3,6})$/.exec(n);
+  return m ? `${m[1]}${m[2]}VE` : n; // agrícola antigua: en la placa «GR-VE / 28024», se guarda GR28024VE
 }
 // candidatos con forma de matrícula española dentro de un texto leído por OCR
 const _LET = 'BCDFGHJKLMNPRSTVWXYZ';
