@@ -1320,6 +1320,7 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
         <label class="campo"><span>Tipo</span><select name="tipo"><option>Tractor/maquinaria</option><option>Camión</option><option>Coche</option></select></label>
       </div>
     </div>
+    <label class="campo"><span>Horas de la reparación</span><input type="number" name="horas" min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="Ej.: 2,5"></label>
     <label class="campo"><span>MOTIVO REPARACIÓN</span><textarea name="motivo" rows="4" maxlength="1500" placeholder="Describe la avería y la reparación realizada"></textarea></label>
     <button class="btn bloque ambar" type="submit">Guardar parte de taller</button>
   </form>
@@ -6317,15 +6318,16 @@ async function verTaller() {
   $('#ft-pdf').onclick = () => informeTallerPDF(lista, f);
   const nm = (t) => String(t || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
   $('#ft-res').innerHTML = lista.length ? `<div class="scroll"><table class="t t-acc-fija"><thead><tr>
-      <th>Fecha</th><th>Mecánico</th><th>Vehículo / máquina</th><th>Matrícula</th><th>Motivo reparación</th><th></th></tr></thead><tbody>
+      <th>Fecha</th><th>Mecánico</th><th>Vehículo / máquina</th><th>Matrícula</th><th>Horas</th><th>Motivo reparación</th><th></th></tr></thead><tbody>
     ${lista.map((p) => `<tr data-tal="${p.id}">
       <td style="white-space:nowrap">${fmtFechaCorta(p.fecha + 'T12:00')}</td>
       <td class="corta" title="${esc(nomTrab(p.usuario_id))}">${esc(nomTrab(p.usuario_id))}</td>
       <td class="corta" title="${esc(p.maquinas?.nombre || '')}">${esc(p.maquinas?.nombre || '—')}${p.maquinas?.alta_taller ? ' <span class="chip ambar" title="Vehículo añadido desde el taller">nuevo</span>' : ''}</td>
       <td style="white-space:nowrap">${esc(p.maquinas?.matricula || p.matricula || '')}${p.matricula && p.maquinas?.matricula && nm(p.matricula) !== nm(p.maquinas.matricula) ? ` <span class="chip ambar" title="Matrícula anotada por el mecánico: ${esc(p.matricula)}">≠</span>` : ''}</td>
+      <td style="white-space:nowrap">${p.horas != null ? fmtNum(p.horas) + ' h' : '<span class="suave">—</span>'}</td>
       <td style="min-width:260px;max-width:520px;white-space:pre-line">${esc(p.motivo)}</td>
       <td class="acc"><span class="acc-ic">${p.foto_ruta ? botonIc('camara', 'data-tal-foto', 'Ver foto de la matrícula') : ''}${botonIc('lapiz', 'data-tal-ed', 'Editar')}${botonIc('papelera', 'data-tal-del', 'Eliminar', true)}</span></td></tr>`).join('')}
-    </tbody></table></div><p class="suave peq">${lista.length} parte(s) de taller.</p>`
+    </tbody></table></div><p class="suave peq">${lista.length} parte(s) de taller · <b>${fmtNum(lista.reduce((t, p) => t + (Number(p.horas) || 0), 0))} h</b> en total.</p>`
     : '<div class="vacio">No hay partes de taller con estos filtros. Los hacen desde la app los trabajadores con el puesto Mecánico.</div>';
   $('#ft-res').onclick = async (e) => {
     const tr = e.target.closest('[data-tal]'); if (!tr) return;
@@ -6351,13 +6353,16 @@ function editarTaller(p) {
         <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${p.fecha}" required></label>
         <label class="campo"><span>Vehículo / máquina</span><select name="maquina_id" required>${(A.maqTaller || []).map((m) => `<option value="${m.id}" ${m.id === p.maquina_id ? 'selected' : ''}>${esc(m.nombre)}${m.matricula ? ' · ' + esc(m.matricula) : ''}</option>`).join('')}</select></label>
       </div>
+      <label class="campo" style="max-width:220px"><span>Horas de la reparación</span><input type="number" name="horas" min="0.25" max="24" step="0.25" value="${p.horas ?? ''}"></label>
       <label class="campo"><span>MOTIVO REPARACIÓN</span><textarea name="motivo" rows="5" required>${esc(p.motivo)}</textarea></label>
       <div class="fila" style="justify-content:flex-end;gap:.5rem;margin-top:.6rem"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="ftal-guardar">Guardar cambios</button></div>
     </form>`);
   $('#f-tal-adm').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target;
     if (!f.motivo.value.trim()) return toast('El motivo no puede quedar vacío', 'error');
-    const { error } = await sb.from('partes_taller').update({ fecha: f.fecha.value, maquina_id: f.maquina_id.value, motivo: f.motivo.value.trim() }).eq('id', p.id);
+    const horas = f.horas.value === '' ? null : Number(f.horas.value);
+    if (horas != null && !(horas > 0 && horas <= 24)) return toast('Las horas deben estar entre 0,25 y 24', 'error');
+    const { error } = await sb.from('partes_taller').update({ fecha: f.fecha.value, maquina_id: f.maquina_id.value, horas, motivo: f.motivo.value.trim() }).eq('id', p.id);
     if (error) return toast(msgError(error), 'error');
     cerrar(); toast('Parte de taller actualizado'); verTaller();
   };
@@ -6370,7 +6375,7 @@ async function informeTallerPDF(lista, f) {
   const emp = A.empresas.find((x) => x.id === A.empresaId) || {};
   const W = 842, H = 595, M = 36; let pg, y;
   const t = (s) => String(s ?? '').replace(/[^\x20-\x7E -ÿ]/g, '');
-  const cols = [['Fecha', 62], ['Mecánico', 150], ['Vehículo', 150], ['Matrícula', 80], ['Motivo reparación', W - 2 * M - 442]];
+  const cols = [['Fecha', 62], ['Mecánico', 140], ['Vehículo', 140], ['Matrícula', 75], ['Horas', 42], ['Motivo reparación', W - 2 * M - 459]];
   const partir = (txt, w, font, size) => {
     const out = [];
     for (const par of t(txt).split('\n')) {
@@ -6389,7 +6394,7 @@ async function informeTallerPDF(lista, f) {
   };
   cab();
   for (const p of lista) {
-    const vals = [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.maquinas?.nombre || '', p.maquinas?.matricula || p.matricula || '', p.motivo];
+    const vals = [fmtFechaCorta(p.fecha + 'T12:00'), nomTrab(p.usuario_id), p.maquinas?.nombre || '', p.maquinas?.matricula || p.matricula || '', p.horas != null ? fmtNum(p.horas) : '', p.motivo];
     const lineas = vals.map((v, i) => partir(v, cols[i][1] - 8, fn, 8.5));
     const alto = Math.max(...lineas.map((l) => l.length)) * 11 + 4;
     if (y - alto < M) cab();
@@ -6397,6 +6402,8 @@ async function informeTallerPDF(lista, f) {
     lineas.forEach((ls, i) => { ls.forEach((l, k) => pg.drawText(l, { x, y: y - k * 11, size: 8.5, font: fn })); x += cols[i][1]; });
     y -= alto; pg.drawLine({ start: { x: M, y: y + 6 }, end: { x: W - M, y: y + 6 }, thickness: 0.3, color: rgb(0.85, 0.85, 0.85) });
   }
+  if (y - 20 < M) cab();
+  pg.drawText(t(`${lista.length} parte(s) · Total horas: ${fmtNum(lista.reduce((s, p) => s + (Number(p.horas) || 0), 0))}`), { x: M, y: y - 8, size: 9.5, font: fb });
   const bytes = await doc.save();
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   a.download = `Partes_taller_${f.desde || ''}_${f.hasta || ''}.pdf`; a.click();
@@ -8839,7 +8846,7 @@ function itemTaller(p) {
   return `<div class="item" style="align-items:flex-start">
     <div class="ico taller"><svg width="22" height="22"><use href="#i-llave"/></svg></div>
     <div class="txt"><b>Taller · ${esc(v.nombre || 'Vehículo')}${v.matricula ? ` <span class="matri">${esc(fmtMatricula(v.matricula))}</span>` : ''}</b>
-      <div class="peq suave"><span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span></div>
+      <div class="peq suave"><span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}</div>
       <div class="peq" style="margin-top:.2rem;white-space:pre-line">${esc(p.motivo || '')}</div>
       <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : '<span class="chip">Parte de taller</span>'}
         ${editable ? `<button class="enlace peq" data-tal-editar="${p.id}">Editar</button><button class="enlace peq" style="color:var(--rojo)" data-tal-borrar="${p.id}">Borrar</button>` : ''}</div>
@@ -8875,6 +8882,7 @@ function abrirTaller(p = null) {
   talVehiculos(p?.maquina_id || null);
   f.matricula.value = p?.matricula ? fmtMatricula(p.matricula) : '';
   f.motivo.value = p?.motivo || '';
+  f.horas.value = p?.horas ?? '';
   $('#tal-foto-img').classList.add('oculto'); $('#tal-foto-img').removeAttribute('src');
   $('#tal-foto-txt').classList.remove('oculto');
   talNuevo(false);
@@ -9037,6 +9045,8 @@ fT().addEventListener('submit', async (e) => {
     if (normMatricula(f.matricula.value).length < 4) { f.matricula.focus(); return toast('Escribe la matrícula', 'error'); }
     if (!f.modelo.value.trim()) { f.modelo.focus(); return toast('Indica el modelo del vehículo', 'error'); }
   } else if (!f.maquina_id.value) return toast('Elige el vehículo o escribe su matrícula', 'error');
+  const horas = Number(String(f.horas.value).replace(',', '.'));
+  if (!(horas > 0 && horas <= 24)) { f.horas.focus(); return toast('Indica las horas de la reparación (entre 0,25 y 24)', 'error'); }
   if (!f.motivo.value.trim()) { f.motivo.focus(); return toast('Describe el motivo de la reparación', 'error'); }
   b.disabled = true;
   const id = talEditando?.id || uuid();
@@ -9045,7 +9055,7 @@ fT().addEventListener('submit', async (e) => {
     maqNueva = { id: uuid(), empresa_id: S.empresaId, nombre: f.modelo.value.trim(), matricula: fmtMatricula(f.matricula.value), tipo: f.tipo.value, uso: 'combustible' };
     maquinaId = maqNueva.id;
   }
-  const datos = { id, empresa_id: S.empresaId, fecha: f.fecha.value, maquina_id: maquinaId, matricula: fmtMatricula(f.matricula.value) || null, motivo: f.motivo.value.trim() };
+  const datos = { id, empresa_id: S.empresaId, fecha: f.fecha.value, maquina_id: maquinaId, matricula: fmtMatricula(f.matricula.value) || null, horas, motivo: f.motivo.value.trim() };
   const blob = talFoto ? await comprimirImagen(talFoto, 1400, 0.75) : null;
   const ruta = `${S.user.id}/taller/${datos.fecha}/${id}-${Date.now()}.jpg`;
   try {
