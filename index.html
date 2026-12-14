@@ -2014,6 +2014,7 @@ function fmtMatricula(t) {
   const n = normMatricula(t); let m;
   if ((m = /^(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]}`;
   if ((m = /^([ER])(\d{4})([A-Z]{3})$/.exec(n))) return `${m[1]} ${m[2]} ${m[3]}`;
+  if ((m = /^([A-Z]{1,2})(VE)(\d{3,6})$/.exec(n))) return `${m[1]}-${m[2]}-${m[3]}`; // agrícola antigua de dos filas: GR-VE / 28024
   if ((m = /^([A-Z]{1,2})(\d{4,6})([A-Z]{0,3})$/.exec(n))) return [m[1], m[2], m[3]].filter(Boolean).join('-');
   return String(t || '').trim().toUpperCase();
 }
@@ -2022,13 +2023,20 @@ const _LET = 'BCDFGHJKLMNPRSTVWXYZ';
 const _aDig = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', J: '1', Z: '2', S: '5', B: '8', G: '6', T: '7', A: '4' };
 const _aLet = { 0: 'D', 8: 'B', 5: 'S', 2: 'Z', 6: 'G', 1: 'J', 7: 'T', 4: 'H' };
 function candidatosMatricula(texto) {
-  const lineas = String(texto || '').toUpperCase().split(/\n+/).map(normMatricula).filter((x) => x.length >= 6);
+  const todas = String(texto || '').toUpperCase().split(/\n+/).map(normMatricula).filter(Boolean);
+  const lineas = [...todas.filter((x) => x.length >= 6), ...todas.slice(0, -1).map((x, i) => x + todas[i + 1]), todas.join('')]; // también placas de dos filas
   const res = [];
   const add = (x) => { if (!res.includes(x)) res.push(x); };
-  for (const l of [...lineas, lineas.join('')]) {
+  const dig = (x) => [...x].map((c) => _aDig[c] || c).join('');
+  for (const l of lineas) {
+    // agrícolas antiguas: provincia + VE + número (en una o dos filas) o provincia + número + VE
+    for (const m of l.matchAll(/([A-Z0-9]{1,2})VE([0-9OQDUILJZSBGTA]{3,6})(?![0-9])/g)) { const pr = m[1].replace(/6/g, 'G').replace(/0/g, 'O').replace(/8/g, 'B').replace(/5/g, 'S'), nu = dig(m[2]); if (/^[A-Z]{1,2}$/.test(pr) && /^\d{3,6}$/.test(nu)) add(pr + 'VE' + nu); }
+    for (const m of l.matchAll(/([A-Z]{1,2})(\d{3,6})VE/g)) add(m[0]);
+    // actuales: 4 cifras + 3 consonantes (se admite como mucho una letra/cifra confundida en cada parte)
     for (let i = 0; i + 7 <= l.length; i++) {
       const w = l.slice(i, i + 7), d = [...w.slice(0, 4)].map((c) => _aDig[c] || c).join(''), t = [...w.slice(4)].map((c) => _aLet[c] || c).join('');
-      if (/^\d{4}$/.test(d) && [...t].every((c) => _LET.includes(c))) add((l[i - 1] === 'E' || l[i - 1] === 'R' ? l[i - 1] : '') + d + t);
+      const camb = [...w].filter((c, k) => c !== (d + t)[k]).length, cambD = [...w.slice(0, 4)].filter((c, k) => c !== d[k]).length;
+      if (/^\d{4}$/.test(d) && [...t].every((c) => _LET.includes(c)) && cambD <= 1 && camb - cambD <= 1) add((l[i - 1] === 'E' || l[i - 1] === 'R' ? l[i - 1] : '') + d + t);
     }
     for (const m of l.matchAll(/([A-Z]{1,2})(\d{4,6})([A-Z]{1,3})?/g)) if (!/^\d{4}[A-Z]{3}$/.test(m[2] + (m[3] || ''))) add(m[0]);
   }
@@ -2043,15 +2051,21 @@ function buscarVehiculoPorMatricula(texto, vehiculos, { tolerante = true } = {})
   let mejor = null, empate = false;
   for (const v of vehiculos) {
     const p = normMatricula(v.matricula); if (p.length < 4) continue;
-    let d = lineas.some((l) => l.includes(p)) || plano === p ? 0 : Infinity;
+    // las agrícolas antiguas se escriben de dos formas: GR-28024-VE o GR-VE-28024 (dos filas)
+    let mm; const formas = [p];
+    if ((mm = /^([A-Z]{1,2})(\d{3,6})VE$/.exec(p))) formas.push(`${mm[1]}VE${mm[2]}`);
+    if ((mm = /^([A-Z]{1,2})VE(\d{3,6})$/.exec(p))) formas.push(`${mm[1]}${mm[2]}VE`);
+    let d = formas.some((f) => lineas.some((l) => l.includes(f)) || plano === f) ? 0 : Infinity;
     if (d && tolerante) {
-      const cp = _canon(p);
-      for (const l of lineas) {
-        const cl = _canon(l);
-        if (cl.includes(cp)) { d = Math.min(d, 0.5); continue; }
-        for (let n = p.length - 1; n <= p.length + 1; n++) for (let i = 0; i + n <= cl.length; i++) d = Math.min(d, _lev(cl.slice(i, i + n), cp));
+      for (const f of formas) {
+        const cp = _canon(f);
+        for (const l of lineas) {
+          const cl = _canon(l);
+          if (cl.includes(cp)) { d = Math.min(d, 0.5); continue; }
+          for (let n = f.length - 1; n <= f.length + 1; n++) for (let i = 0; i + n <= cl.length; i++) d = Math.min(d, _lev(cl.slice(i, i + n), cp));
+        }
       }
-    } else if (d) d = _lev(plano, p) === 0 ? 0 : Infinity;
+    } else if (d) d = formas.some((f) => _lev(plano, f) === 0) ? 0 : Infinity;
     const max = !tolerante ? 0 : p.length >= 7 ? 2 : p.length >= 5 ? 1 : 0.5;
     if (d > max) continue;
     if (!mejor || d < mejor.d) { mejor = { maquina: v, d }; empate = false; }
@@ -8976,9 +8990,10 @@ async function workerOCR() {
 }
 // Prepara la foto: localiza la placa (rectángulo claro y alargado), la endereza y la recorta;
 // después se prueban varias versiones (contraste, blanco y negro) hasta que una encaja.
-function _gris(ctx, w, h) {
+// tinta oscura = el canal más bajo: así las letras rojas (placas agrícolas) salen tan oscuras como las negras
+function _gris(ctx, w, h, tinta = false) {
   const d = ctx.getImageData(0, 0, w, h).data, g = new Uint8ClampedArray(w * h);
-  for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = tinta ? Math.min(d[i], d[i + 1], d[i + 2]) : (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
   return g;
 }
 function _otsu(g) {
@@ -8992,23 +9007,32 @@ function _otsu(g) {
 function _localizarPlaca(bmp) {
   const k = Math.min(1, 480 / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
-  const g = _gris(x, w, h), { u } = _otsu(g), vis = new Uint8Array(w * h), pila = new Int32Array(w * h);
+  const g = _gris(x, w, h), { u: otsu, hist } = _otsu(g);
+  // se prueban varios umbrales (Otsu y percentiles altos): con fondos oscuros o muy claros uno solo no basta
+  const pct = (q) => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= g.length * q) return v; } return 255; };
+  const umbrales = [...new Set([otsu, pct(0.6), pct(0.75), pct(0.85), pct(0.92)])];
+  const vis = new Uint8Array(w * h), pila = new Int32Array(w * h);
   let mejor = null;
-  for (let p0 = 0; p0 < g.length; p0++) {
-    if (vis[p0] || g[p0] <= u) continue;
-    let n = 0, sp = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
-    pila[sp++] = p0; vis[p0] = 1;
-    while (sp) {
-      const q = pila[--sp], qx = q % w, qy = (q / w) | 0; n++;
-      sx += qx; sy += qy; sxx += qx * qx; syy += qy * qy; sxy += qx * qy;
-      if (qx < x0) x0 = qx; if (qx > x1) x1 = qx; if (qy < y0) y0 = qy; if (qy > y1) y1 = qy;
-      for (const r of [q - 1, q + 1, q - w, q + w]) if (r >= 0 && r < g.length && !vis[r] && g[r] > u && Math.abs((r % w) - qx) <= 1) { vis[r] = 1; pila[sp++] = r; }
-    }
-    const bw = x1 - x0 + 1, bh = y1 - y0 + 1, asp = bw / bh, fill = n / (bw * bh);
-    if (n < w * h * 0.01 || asp < 1.8 || asp > 7 || fill < 0.4 || bw > w * 0.98) continue;
-    if (!mejor || n > mejor.n) {
-      const mx = sx / n, my = sy / n, mu20 = sxx / n - mx * mx, mu02 = syy / n - my * my, mu11 = sxy / n - mx * my;
-      mejor = { n, x0, y0, bw, bh, cx: mx, cy: my, ang: 0.5 * Math.atan2(2 * mu11, mu20 - mu02) };
+  for (const u of umbrales) {
+    vis.fill(0);
+    for (let p0 = 0; p0 < g.length; p0++) {
+      if (vis[p0] || g[p0] <= u) continue;
+      let n = 0, sp = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      pila[sp++] = p0; vis[p0] = 1;
+      while (sp) {
+        const q = pila[--sp], qx = q % w, qy = (q / w) | 0; n++;
+        sx += qx; sy += qy; sxx += qx * qx; syy += qy * qy; sxy += qx * qy;
+        if (qx < x0) x0 = qx; if (qx > x1) x1 = qx; if (qy < y0) y0 = qy; if (qy > y1) y1 = qy;
+        for (const r of [q - 1, q + 1, q - w, q + w]) if (r >= 0 && r < g.length && !vis[r] && g[r] > u && Math.abs((r % w) - qx) <= 1) { vis[r] = 1; pila[sp++] = r; }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, asp = bw / bh, fill = n / (bw * bh);
+      if (n < w * h * 0.008 || asp < 1.15 || asp > 7 || fill < 0.45 || bw > w * 0.95 || bh > h * 0.9) continue; // también placas de dos filas (más cuadradas)
+      if (x0 === 0 || y0 === 0 || x1 === w - 1 || y1 === h - 1) continue; // la placa no toca el borde de la foto
+      const nota = n * fill;
+      if (!mejor || nota > mejor.nota) {
+        const mx = sx / n, my = sy / n, mu20 = sxx / n - mx * mx, mu02 = syy / n - my * my, mu11 = sxy / n - mx * my;
+        mejor = { nota, n, bw, bh, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, ang: 0.5 * Math.atan2(2 * mu11, mu20 - mu02) };
+      }
     }
   }
   if (!mejor) return null;
@@ -9020,7 +9044,7 @@ async function variantesMatricula(archivo) {
   const out = [];
   const preparar = (lienzo, psms) => {
     const w = lienzo.width, h = lienzo.height, x = lienzo.getContext('2d', { willReadFrequently: true });
-    const g = _gris(x, w, h), { u, hist } = _otsu(g);
+    const g = _gris(x, w, h, true), { u, hist } = _otsu(g);
     let acc = 0, lo = 0, hi = 255; const tot = w * h;
     for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc < tot * 0.02) lo = v; if (acc < tot * 0.98) hi = v; }
     const kk = 255 / Math.max(1, hi - lo);
@@ -9033,11 +9057,11 @@ async function variantesMatricula(archivo) {
   // 1) la placa recortada y enderezada (lo más fiable)
   const pl = _localizarPlaca(bmp);
   if (pl) {
-    const esc1 = Math.min(3, 900 / pl.w), W = Math.round(pl.w * 1.06 * esc1), H = Math.round(pl.h * 1.25 * esc1);
+    const esc1 = Math.min(4, 900 / pl.w), W = Math.round(pl.w * 1.06 * esc1), H = Math.round(pl.h * 1.15 * esc1);
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     x.translate(W / 2, H / 2); x.rotate(-pl.ang); x.scale(esc1, esc1); x.drawImage(bmp, -pl.cx, -pl.cy);
-    preparar(c, ['7', '6']);
+    preparar(c, ['6', '7']); // 6 = varias filas (placas cuadradas), 7 = una sola fila
   }
   // 2) la foto entera, por si no se ha encontrado la placa
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
