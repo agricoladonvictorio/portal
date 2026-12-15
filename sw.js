@@ -1,6 +1,6 @@
 // Service worker del Portal del Trabajador (versión GitHub Pages).
 // Guarda la app para que abra aunque no haya cobertura. Los datos van siempre al servidor.
-const VERSION = 'portal-202612151411';
+const VERSION = 'portal-202612151416';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-apple-180.png', './icons/fondo-admin.webp', './icons/modelo145.pdf', './icons/inter-latin.woff2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' })))
@@ -23,7 +23,9 @@ self.addEventListener('fetch', (e) => {
   // La app abre al instante desde lo guardado y se actualiza por detrás (la versión nueva se ve al volver a abrir)
   e.respondWith(caches.open(VERSION).then(async (c) => {
     const guardado = await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await c.match('./index.html') : null);
-    const red = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; });
+    // «no-cache»: se pregunta siempre al servidor si hay versión nueva (GitHub deja la página 10 min en la caché del navegador)
+    const red = (e.request.mode === 'navigate' ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request, { cache: 'no-cache' }))
+      .then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; });
     if (guardado) { e.waitUntil(red.catch(() => {})); return guardado; }
     return red.catch(() => c.match('./index.html'));
   }));
