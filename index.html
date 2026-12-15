@@ -7382,9 +7382,11 @@ async function verificarCara(origen) {
   if (d <= CONFIG.FACE_UMBRAL) {
     C.verif = { verificacion: 'ok', distancia_facial: C.ultimaDist };
     ev.className = 'peq suave'; ev.innerHTML = '';
-    notificar(`<b>Identidad verificada</b><span>${C.para ? esc(C.para.nombre) + ' · ya' : 'Ya'} puedes confirmar el fichaje</span>`);
+    notificar(`<b>Identidad verificada</b><span>${C.para ? esc(C.para.nombre) + ' · fichando…' : 'Fichando…'}</span>`);
     conf.disabled = false;
-    conf.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // cara reconocida: se ficha solo, sin tener que pulsar «Confirmar fichaje»
+    const blob = C.blob;
+    setTimeout(() => { if (C.blob === blob && !conf.disabled && !$('#m-camara').classList.contains('oculto')) conf.click(); }, 700);
   } else {
     C.intentos++; ev.className = 'aviso rojo';
     ev.innerHTML = `<b>La cara no coincide con la foto de ${C.para ? 'su' : 'tu'} ficha.</b> Repite la foto mirando de frente, con buena luz.` + botonForzar();
