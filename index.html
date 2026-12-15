@@ -7283,7 +7283,7 @@ async function abrirCamara(tipo, para = null) {
   } else if (para) ev.innerHTML = para.biometria ? '⚠ Este trabajador no tiene foto de ficha: no se podrá comprobar su identidad.' : 'Sin reconocimiento facial (no lo ha aceptado): se guardará la foto para la oficina.';
   $('#cam-titulo').textContent = (tipo === 'entrada' ? 'Fichar entrada' : 'Fichar salida') + (para ? ` · ${para.nombre}` : '');
   $('#cam-foto').classList.add('oculto'); $('#cam-video').classList.remove('oculto'); $('#cam-marco').classList.remove('oculto');
-  $('#cam-repetir').disabled = true; $('#cam-disparar').disabled = false; $('#cam-confirmar').disabled = true;
+  $('#cam-repetir').disabled = true; $('#cam-disparar').disabled = false; $('#cam-confirmar').disabled = true; verConfirmar(!tieneRef);
   $('#cam-sin-camara').classList.add('oculto'); $('#cam-caja').classList.remove('oculto');
   $('#cam-gps').innerHTML = '<span class="cargando"></span> Obteniendo ubicación…';
   abrirModal('m-camara');
@@ -7356,7 +7356,9 @@ async function fotoLista(blob) {
   $('#cam-video').classList.add('oculto'); $('#cam-marco').classList.add('oculto');
   $('#cam-repetir').disabled = false; $('#cam-disparar').disabled = true;
   $('#cam-confirmar').disabled = Array.isArray(refDesc()); // con foto de ficha, se habilita tras comprobar
+  verConfirmar(!Array.isArray(refDesc())); // con foto de ficha, el botón solo sale si hace falta confirmar a mano
 }
+function verConfirmar(si) { $('#cam-confirmar').classList.toggle('oculto', !si); }
 
 // Aviso arriba de la pantalla, como una notificación del móvil
 function notificar(html, ms = 3500) {
@@ -7375,7 +7377,7 @@ function botonForzar() {
 }
 async function verificarCara(origen) {
   const ref = refDesc(), ev = $('#cam-verif'), conf = $('#cam-confirmar');
-  if (!Array.isArray(ref)) { C.verif = { verificacion: sinConsentimiento() ? 'sin_consentimiento' : 'sin_referencia', distancia_facial: null }; conf.disabled = false; return; }
+  if (!Array.isArray(ref)) { C.verif = { verificacion: sinConsentimiento() ? 'sin_consentimiento' : 'sin_referencia', distancia_facial: null }; conf.disabled = false; verConfirmar(true); return; }
   conf.disabled = true; ev.className = 'peq suave'; ev.innerHTML = '';
   const pista = $('#cam-pista'); pista.classList.remove('oculto'); pista.innerHTML = `<span class="cargando"></span> ${C.para ? 'Comprobando su identidad…' : 'Comprobando que eres tú…'}`;
   const finPista = () => pista.classList.add('oculto');
@@ -7386,7 +7388,7 @@ async function verificarCara(origen) {
     finPista();
     C.verif = { verificacion: 'no_comprobada', distancia_facial: null };
     ev.className = 'aviso'; ev.innerHTML = '⚠ No se ha podido comprobar la identidad (sin conexión o el móvil va lento). Puedes fichar; la oficina lo revisará.';
-    conf.disabled = false; return;
+    conf.disabled = false; verConfirmar(true); return;
   }
   finPista();
   if (!a.caras) {
@@ -7399,10 +7401,10 @@ async function verificarCara(origen) {
     C.verif = { verificacion: 'ok', distancia_facial: C.ultimaDist };
     ev.className = 'peq suave'; ev.innerHTML = '';
     notificar(`<b>Identidad verificada</b><span>${C.para ? esc(C.para.nombre) + ' · fichando…' : 'Fichando…'}</span>`);
-    conf.disabled = false;
-    // cara reconocida: se ficha solo, sin tener que pulsar «Confirmar fichaje»
-    const blob = C.blob;
-    setTimeout(() => { if (C.blob === blob && !conf.disabled && !$('#m-camara').classList.contains('oculto')) conf.click(); }, 700);
+    // cara reconocida: se ficha solo, sin botón «Confirmar fichaje»
+    ev.className = 'peq'; ev.innerHTML = '<span class="cargando"></span> Identidad verificada · registrando el fichaje…';
+    conf.disabled = false; verConfirmar(false);
+    if (C.blob && !$('#m-camara').classList.contains('oculto')) conf.click();
   } else {
     C.intentos++; ev.className = 'aviso rojo';
     ev.innerHTML = `<b>La cara no coincide con la foto de ${C.para ? 'su' : 'tu'} ficha.</b> Repite la foto mirando de frente, con buena luz.` + botonForzar();
@@ -7412,7 +7414,7 @@ document.addEventListener('click', (e) => {
   if (e.target.id !== 'cam-forzar') return;
   C.verif = { verificacion: 'fallida', distancia_facial: C.ultimaDist };
   $('#cam-verif').className = 'aviso'; $('#cam-verif').innerHTML = 'Se fichará marcado como <b>«cara no coincide»</b> para que lo revise la oficina.';
-  $('#cam-confirmar').disabled = false;
+  $('#cam-confirmar').disabled = false; verConfirmar(true);
 });
 
 document.addEventListener('click', (e) => { if (e.target.closest('[data-ver-permisos]')) { cerrarModal('m-camara'); abrirPermisos(); } });
@@ -7443,7 +7445,7 @@ $('#cam-repetir').addEventListener('click', () => {
   C.blob = null;
   if (C.stream) { $('#cam-foto').classList.add('oculto'); $('#cam-video').classList.remove('oculto'); $('#cam-marco').classList.remove('oculto'); $('#cam-disparar').disabled = false; fotoAutomatica(); }
   else { $('#cam-file').value = ''; $('#cam-caja').classList.add('oculto'); }
-  $('#cam-confirmar').disabled = true; $('#cam-repetir').disabled = true;
+  $('#cam-confirmar').disabled = true; $('#cam-repetir').disabled = true; verConfirmar(!Array.isArray(refDesc()));
   if (C.verif?.verificacion !== 'fallida' || C.intentos < CONFIG.FACE_INTENTOS) C.verif = null;
   const ev = $('#cam-verif'); ev.className = 'peq suave';
   ev.innerHTML = C.intentos && Array.isArray(refDesc())
@@ -7472,7 +7474,7 @@ $('#cam-confirmar').addEventListener('click', async () => {
     if (error) throw error;
     toast(`${C.tipo === 'entrada' ? 'Entrada' : 'Salida'}${C.para ? ' de ' + C.para.nombre : ''} registrada a las ${fmtHora(new Date())}`);
   } catch (e) {
-    if (!esErrorRed(e)) { b.disabled = false; b.textContent = 'Confirmar fichaje'; return toast(msgError(e), 'error', 6000); }
+    if (!esErrorRed(e)) { b.disabled = false; b.textContent = 'Confirmar fichaje'; verConfirmar(true); return toast(msgError(e), 'error', 6000); }
     encolar({ tabla: 'fichajes', bucket: 'fichajes', ruta, foto: await blobADataURL(C.blob),
       etiqueta: `Fichaje de ${C.tipo}${C.para ? ' de ' + C.para.nombre : ''} ${fmtFechaHora(C.momento)}`, datos: { ...datos, sin_conexion: true } });
     toast('Sin cobertura: fichaje guardado en el móvil. Se enviará solo.', 'ok', 5000);
