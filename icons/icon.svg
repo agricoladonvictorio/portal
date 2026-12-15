@@ -6,22 +6,21 @@
   <g transform="translate(61.44 51.2) scale(0.88)" filter="url(#sombra-icono)">
     <g clip-path="url(#redondo)">
   <defs>
-    <radialGradient id="m1" cx=".15" cy=".1" r=".9"><stop offset="0" stop-color="#d9f99d"/><stop offset=".5" stop-color="#4ade80" stop-opacity=".9"/><stop offset="1" stop-color="#4ade80" stop-opacity="0"/></radialGradient>
-    <radialGradient id="m2" cx=".9" cy=".95" r=".9"><stop offset="0" stop-color="#065f46"/><stop offset="1" stop-color="#065f46" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
-    <linearGradient id="vidrio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>
-    <filter id="s"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#053b2a" flood-opacity=".35"/></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf7e6"/></linearGradient>
+    <linearGradient id="h1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0f7d40"/><stop offset="1" stop-color="#36b862"/></linearGradient>
+    <linearGradient id="h2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7cc23a"/><stop offset="1" stop-color="#c3e86a"/></linearGradient>
+    <linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fae5a"/><stop offset="1" stop-color="#1f8a44"/></linearGradient>
+    <linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c7a3d"/><stop offset="1" stop-color="#0e5a2c"/></linearGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#m1)"/>
-  <rect width="1024" height="1024" fill="url(#m2)"/>
-  <g filter="url(#s)">
-    <path d="M512 250 C680 330 760 470 700 640 C650 780 560 820 512 830 C464 820 374 780 324 640 C264 470 344 330 512 250 Z" fill="url(#vidrio)"/>
+  <path d="M0 700 C230 610 430 640 600 690 C760 735 900 720 1024 660 L1024 1024 L0 1024 Z" fill="url(#t1)"/>
+  <path d="M0 820 C250 760 470 790 660 840 C820 880 930 870 1024 830 L1024 1024 L0 1024 Z" fill="url(#t2)"/>
+  <g stroke="#ffffff" stroke-opacity=".28" stroke-width="10" fill="none" stroke-linecap="round">
+    <path d="M60 880 C300 830 520 860 760 905"/><path d="M40 960 C300 915 560 945 840 990"/>
   </g>
-  <path d="M512 330 L512 790" stroke="#16a34a" stroke-width="26" stroke-linecap="round"/>
-  <g stroke="#16a34a" stroke-width="20" stroke-linecap="round" fill="none">
-    <path d="M512 470 L420 400"/><path d="M512 470 L604 400"/><path d="M512 590 L404 510"/><path d="M512 590 L620 510"/><path d="M512 705 L420 640"/><path d="M512 705 L604 640"/>
-  </g>
+  <path d="M500 640 C380 610 300 490 320 320 C432 365 505 470 500 640 Z" fill="url(#h1)"/>
+  <path d="M524 640 C530 480 610 355 742 300 C762 468 672 606 524 640 Z" fill="url(#h2)"/>
+  <path d="M512 680 C512 545 555 432 640 350" fill="none" stroke="#5b3a1a" stroke-width="20" stroke-linecap="round"/>
 
     </g>
   </g>
