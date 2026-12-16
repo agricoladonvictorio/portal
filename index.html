@@ -443,6 +443,12 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
 .tal-foto-txt b{color:var(--texto)}
 .tal-foto-txt small{font-size:.78rem}
 #tal-ocr{margin-top:.45rem;min-height:1.1em}
+.tal-rep{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:.45rem;margin-bottom:.5rem}
+.tal-rep:empty{display:none}
+.tal-rep .rep{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#eee}
+.tal-rep .rep img{width:100%;height:100%;object-fit:cover;display:block}
+.tal-rep .rep button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.tal-clip{gap:.4rem}
 .tal-lectura{display:flex;gap:.5rem}
 .tal-lectura input{flex:1;min-width:0}
 .tal-lectura select{flex:0 0 7.5rem}
@@ -850,6 +856,8 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
   @media(prefers-reduced-motion:reduce){.aviso-banner{transition:opacity .2s!important;transform:none!important}}
   .md-item .insignia{vertical-align:1px;margin-left:.25rem}
   #menu [data-sec=config] .insignia{margin-left:.3rem}
+  .galeria-rep{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.6rem}
+  .galeria-rep img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
 
 .demo-caja{margin-top:1.1rem;border-top:1px dashed var(--borde);padding-top:.9rem}
 .demo-caja p{margin:.1rem 0 .55rem;font-size:.82rem;color:var(--suave);text-align:center}
@@ -872,6 +880,7 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-hoja" viewBox="0 0 150 120"><path d="M73 80 C46 72 32 48 36 18 C58 30 72 52 73 80 Z" fill="#1e8c46"/><path d="M77 80 C80 52 96 28 120 16 C126 48 106 72 77 80 Z" fill="#8dc63f"/><path d="M75 86 C76 62 86 40 102 26" fill="none" stroke="#5b3a1a" stroke-width="3.5" stroke-linecap="round"/><path d="M16 94 Q75 82 134 94" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M28 105 Q75 95 122 105" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/><path d="M42 115 Q75 108 108 115" fill="none" stroke="#5b3a1a" stroke-width="6" stroke-linecap="round"/></symbol>
   <symbol id="i-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/></symbol>
   <symbol id="i-camara" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></symbol><symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-llave" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.4-.4-2.3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="currentColor"/></symbol>
@@ -1354,6 +1363,10 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
         <select name="unidad" aria-label="Unidad"><option value="km">km</option><option value="h">horas</option></select></div></div>
     <label class="campo"><span>Horas de la reparación</span><input type="number" name="horas" min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="Ej.: 2,5"></label>
     <label class="campo"><span>MOTIVO REPARACIÓN</span><textarea name="motivo" rows="4" maxlength="1500" placeholder="Describe la avería y la reparación realizada"></textarea></label>
+    <div class="campo"><span>Fotos de los repuestos <small class="suave">(opcional, hasta 10)</small></span>
+      <div class="tal-rep" id="tal-rep"></div>
+      <label class="btn borde bloque tal-clip"><input type="file" name="repuestos" accept="image/*" multiple hidden><svg width="20" height="20"><use href="#i-clip"/></svg> Añadir fotos de repuestos</label>
+    </div>
     <button class="btn bloque ambar" type="submit">Guardar parte de taller</button>
     <p class="peq suave" id="tal-ver" style="text-align:center;margin:.5rem 0 0"></p>
   </form>
@@ -1375,7 +1388,7 @@ input.bus-in:disabled{background-color:#f2f2f5;color:#8e8e93}
 
 
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:var(--menos,#ff3b30);stroke:none"/><path d="M7.2 12h9.6" style="stroke:var(--menos-l,#fff);stroke-width:2.6;stroke-linecap:round;fill:none"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-llave" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.4-.4-2.3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="a-enviar" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol><symbol id="a-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="a-sobre" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.8 6.5 12 12.5l8.2-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-lapiz" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol><symbol id="a-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="a-parte" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></symbol><symbol id="a-gasoil" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol><symbol id="a-recibo" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3.5"/></symbol><symbol id="a-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="a-bandeja" viewBox="0 0 24 24"><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/><path d="M5.5 5h13l2.5 8.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5.5z"/></symbol><symbol id="a-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="a-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="a-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20"/></symbol><symbol id="a-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="a-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="a-tareas" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol><symbol id="a-tractor" viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M5 12.3V5.5h6l2.5 6.5H19a2 2 0 0 1 2 2v1.6M11 16.5h4.5M8.5 5.5V12"/></symbol><symbol id="a-empresa" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01M9 13h.01M15 13h.01"/></symbol><symbol id="a-maletin" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="a-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-descargar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol><symbol id="a-papelera" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" style="fill:var(--menos,#ff3b30);stroke:none"/><path d="M7.2 12h9.6" style="stroke:var(--menos-l,#fff);stroke-width:2.6;stroke-linecap:round;fill:none"/></symbol><symbol id="a-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="a-firma" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3M13 20h7"/></symbol><symbol id="a-correo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></symbol><symbol id="a-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol><symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="a-imagen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></symbol><symbol id="a-recargar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol><symbol id="a-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="a-alerta" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol><symbol id="a-clip" viewBox="0 0 24 24"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="a-llave" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.4-.4-2.3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol><symbol id="a-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="a-brote" viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5zM12 11c0-4 3-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/></symbol><symbol id="a-mano" viewBox="0 0 24 24"><path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5V4a1.5 1.5 0 0 1 3 0v6M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 11.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L4 15.5a1.5 1.5 0 0 1 2.5-1.7L7 14.5V11"/></symbol></svg>
 
 <section id="pant-adm-login" class="oculto">
   <form class="acceso" id="f-adm-login">
@@ -6402,7 +6415,7 @@ async function verTaller() {
       <td style="white-space:nowrap">${lecturaTaller(p) || '<span class="suave">—</span>'}</td>
       <td style="white-space:nowrap">${p.horas != null ? fmtNum(p.horas) + ' h' : '<span class="suave">—</span>'}</td>
       <td style="min-width:260px;max-width:520px;white-space:pre-line">${esc(p.motivo)}</td>
-      <td class="acc"><span class="acc-ic">${p.foto_ruta ? botonIc('camara', 'data-tal-foto', 'Ver foto de la matrícula') : ''}${botonIc('lapiz', 'data-tal-ed', 'Editar')}${botonIc('papelera', 'data-tal-del', 'Eliminar', true)}</span></td></tr>`).join('')}
+      <td class="acc"><span class="acc-ic">${(p.fotos_repuestos || []).length ? `<button type="button" class="btn mini borde" data-tal-rep title="Ver fotos de los repuestos" style="padding:.2rem .5rem">${ic('clip')} ${p.fotos_repuestos.length}</button>` : ''}${p.foto_ruta ? botonIc('camara', 'data-tal-foto', 'Ver foto de la matrícula') : ''}${botonIc('lapiz', 'data-tal-ed', 'Editar')}${botonIc('papelera', 'data-tal-del', 'Eliminar', true)}</span></td></tr>`).join('')}
     </tbody></table></div><p class="suave peq">${lista.length} parte(s) de taller · <b>${fmtNum(lista.reduce((t, p) => t + (Number(p.horas) || 0), 0))} h</b> en total.</p>`
     : '<div class="vacio">No hay partes de taller con estos filtros. Los hacen desde la app los trabajadores con el puesto Mecánico.</div>';
   $('#ft-res').onclick = async (e) => {
@@ -6412,12 +6425,19 @@ async function verTaller() {
       modal(`${cabModal('Foto de la matrícula')}<div id="fz">${cargando()}</div>`);
       try { $('#fz').innerHTML = `<img class="foto-grande" src="${await urlFirmada('combustible', p.foto_ruta)}">`; } catch (x) { $('#fz').innerHTML = err(x); }
     }
+    if (e.target.closest('[data-tal-rep]')) {
+      modal(`${cabModal('Repuestos · ' + esc(p.maquinas?.nombre || '') + ' · ' + fmtFechaCorta(p.fecha + 'T12:00'))}<div id="fz" class="galeria-rep">${cargando()}</div>`);
+      try {
+        const urls = await Promise.all(p.fotos_repuestos.map((r) => urlFirmada('combustible', r)));
+        $('#fz').innerHTML = urls.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" title="Abrir en grande"><img src="${u}" alt="Repuesto ${i + 1}"></a>`).join('');
+      } catch (x) { $('#fz').innerHTML = err(x); }
+    }
     if (e.target.closest('[data-tal-ed]')) editarTaller(p);
     if (e.target.closest('[data-tal-del]')) {
       if (!confirm(`¿Eliminar el parte de taller del ${fmtFechaCorta(p.fecha + 'T12:00')} (${p.maquinas?.nombre || ''})?`)) return;
       const { error } = await sb.from('partes_taller').delete().eq('id', p.id);
       if (error) return toast(msgError(error), 'error');
-      if (p.foto_ruta) sb.storage.from('combustible').remove([p.foto_ruta]);
+      const fotos = [p.foto_ruta, ...(p.fotos_repuestos || [])].filter(Boolean); if (fotos.length) sb.storage.from('combustible').remove(fotos);
       toast('Parte de taller eliminado'); verTaller();
     }
   };
@@ -6654,6 +6674,10 @@ async function vaciarCola() {
           const { error: eu } = await sb.storage.from(it.bucket).upload(it.ruta, await dataURLABlob(it.foto), { contentType: 'image/jpeg', upsert: true });
           if (eu) throw eu;
           datos.foto_ruta = it.ruta;
+        }
+        for (const x of it.fotosExtra || []) { // p. ej. fotos de los repuestos del parte de taller
+          const { error: ex } = await sb.storage.from(it.bucket).upload(x.ruta, await dataURLABlob(x.foto), { contentType: 'image/jpeg', upsert: true });
+          if (ex) throw ex;
         }
         const { error } = await sb.from(it.tabla).insert(datos);
         if (error && error.code !== '23505') throw error; // 23505 = ya existía (reintento)
@@ -9047,7 +9071,7 @@ function itemTaller(p) {
   return `<div class="item" style="align-items:flex-start">
     <div class="ico taller"><svg width="22" height="22"><use href="#i-llave"/></svg></div>
     <div class="txt"><b>Taller · ${esc(v.nombre || 'Vehículo')}${v.matricula ? ` <span class="matri">${esc(fmtMatricula(v.matricula))}</span>` : ''}</b>
-      <div class="peq suave"><span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.km != null ? ` · ${fmtNum(p.km)} km` : ''}${p.horas_motor != null ? ` · ${fmtNum(p.horas_motor)} h motor` : ''}</div>
+      <div class="peq suave"><span style="text-transform:capitalize">${fmtFecha(p.fecha + 'T12:00')}</span>${p.horas != null ? ` · <b>${fmtNum(p.horas)} h</b>` : ''}${p.km != null ? ` · ${fmtNum(p.km)} km` : ''}${p.horas_motor != null ? ` · ${fmtNum(p.horas_motor)} h motor` : ''}${(p.fotos_repuestos || []).length ? ` · 📎 ${p.fotos_repuestos.length} foto(s) de repuestos` : ''}</div>
       <div class="peq" style="margin-top:.2rem;white-space:pre-line">${esc(p.motivo || '')}</div>
       <div style="margin-top:.35rem">${p.pendiente ? '<span class="chip azul">Pendiente de enviar</span>' : '<span class="chip">Parte de taller</span>'}
         ${editable ? `<button class="enlace peq" data-tal-editar="${p.id}">Editar</button><button class="enlace peq" style="color:var(--rojo)" data-tal-borrar="${p.id}">Borrar</button>` : ''}</div>
@@ -9065,7 +9089,7 @@ $('#lista-partes').addEventListener('click', async (e) => {
 $('#b-nuevo-taller').addEventListener('click', () => abrirTaller());
 
 const fT = () => $('#f-taller');
-let talFoto = null, talEditando = null, talOcrN = 0;
+let talFoto = null, talEditando = null, talOcrN = 0, talRep = []; // talRep: [{ ruta } ya subidas | { blob, url } nuevas]
 function talEstado(html, cls = '') { const el = $('#tal-ocr'); el.className = `peq ${cls}`; el.innerHTML = html; }
 function talVehiculos(sel) {
   const lista = (S.cat.maquinas || []).filter((m) => m.uso === 'combustible' && m.activo !== false);
@@ -9089,6 +9113,8 @@ function abrirTaller(p = null) {
   talVehiculos(p?.maquina_id || null);
   f.matricula.value = p?.matricula ? fmtMatricula(p.matricula) : '';
   f.motivo.value = p?.motivo || '';
+  talRep = (p?.fotos_repuestos || []).map((ruta) => ({ ruta }));
+  pintarRepuestos();
   f.horas.value = p?.horas ?? '';
   f.lectura.value = p?.horas_motor ?? p?.km ?? '';
   talUnidad(p ? (p.horas_motor != null ? 'h' : p.km != null ? 'km' : null) : null);
@@ -9118,6 +9144,31 @@ function talAplicar(texto, { ocr = false } = {}) {
   }
   return false;
 }
+// --- fotos de los repuestos (clip) ---
+const MAX_REP = 10;
+async function pintarRepuestos() {
+  const cont = $('#tal-rep');
+  cont.innerHTML = talRep.map((r, i) => `<div class="rep"><img alt="Repuesto ${i + 1}" ${r.url ? `src="${r.url}"` : ''} data-rep-i="${i}"><button type="button" data-rep-quitar="${i}" aria-label="Quitar foto">×</button></div>`).join('');
+  // las ya guardadas se cargan con un enlace temporal
+  for (const [i, r] of talRep.entries()) if (r.ruta && !r.url) {
+    try { const { data } = await sb.storage.from('combustible').createSignedUrl(r.ruta, 3600); r.url = data?.signedUrl; const im = cont.querySelector(`[data-rep-i="${i}"]`); if (im && r.url) im.src = r.url; } catch { /* sin conexión */ }
+  }
+  document.querySelector('.tal-clip').classList.toggle('oculto', talRep.length >= MAX_REP);
+}
+$('#tal-rep').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rep-quitar]'); if (!b) return;
+  talRep.splice(Number(b.dataset.repQuitar), 1); pintarRepuestos();
+});
+fT().repuestos.addEventListener('change', async (e) => {
+  const files = [...e.target.files]; e.target.value = '';
+  const sitio = MAX_REP - talRep.length;
+  if (files.length > sitio) toast(`Como máximo ${MAX_REP} fotos de repuestos`, 'error');
+  for (const fi of files.slice(0, Math.max(0, sitio))) {
+    const blob = await comprimirImagen(fi, 1280, 0.72);
+    talRep.push({ blob, url: URL.createObjectURL(blob) });
+  }
+  pintarRepuestos();
+});
 fT().foto.addEventListener('change', async (e) => {
   const archivo = e.target.files[0]; if (!archivo) return;
   talFoto = archivo;
@@ -9364,6 +9415,14 @@ fT().addEventListener('submit', async (e) => {
       (S.cat.maquinas ||= []).push({ ...maqNueva, activo: true, alta_taller: true });
     }
     if (blob) { const { error: eu } = await sb.storage.from('combustible').upload(ruta, blob, { contentType: 'image/jpeg', upsert: true }); if (eu) throw eu; datos.foto_ruta = ruta; }
+    datos.fotos_repuestos = [];
+    for (const [i, r] of talRep.entries()) {
+      if (r.ruta) { datos.fotos_repuestos.push(r.ruta); continue; }
+      const rr = `${S.user.id}/taller/${datos.fecha}/${id}-repuesto-${Date.now()}-${i + 1}.jpg`;
+      const { error: er } = await sb.storage.from('combustible').upload(rr, r.blob, { contentType: 'image/jpeg', upsert: true }); if (er) throw er;
+      r.ruta = rr; datos.fotos_repuestos.push(rr);
+    }
+    if (talEditando) (talEditando.fotos_repuestos || []).filter((x) => !datos.fotos_repuestos.includes(x)).forEach((x) => sb.storage.from('combustible').remove([x]).catch(() => {}));
     const { error } = talEditando ? await sb.from('partes_taller').update(datos).eq('id', id) : await sb.from('partes_taller').insert(datos);
     if (error) throw error;
     toast(maqNueva ? `Parte guardado y vehículo ${maqNueva.matricula} añadido` : 'Parte de taller guardado');
@@ -9374,7 +9433,14 @@ fT().addEventListener('submit', async (e) => {
       (S.cat.maquinas ||= []).push({ ...maqNueva, activo: true, alta_taller: true });
     }
     delete datos.foto_ruta;
-    encolar({ tabla: 'partes_taller', bucket: 'combustible', ruta, foto: blob ? await blobADataURL(blob) : null, etiqueta: `Parte de taller ${datos.matricula || ''}`.trim(), datos: { ...datos, sin_conexion: true } });
+    const fotosExtra = [];
+    datos.fotos_repuestos = [];
+    for (const [i, r] of talRep.entries()) {
+      const rr = r.ruta || `${S.user.id}/taller/${datos.fecha}/${id}-repuesto-${Date.now()}-${i + 1}.jpg`;
+      if (!r.ruta) fotosExtra.push({ ruta: rr, foto: await blobADataURL(r.blob) });
+      datos.fotos_repuestos.push(rr);
+    }
+    encolar({ tabla: 'partes_taller', bucket: 'combustible', ruta, foto: blob ? await blobADataURL(blob) : null, fotosExtra, etiqueta: `Parte de taller ${datos.matricula || ''}`.trim(), datos: { ...datos, sin_conexion: true } });
     toast('Sin cobertura: parte de taller guardado en el móvil. Se enviará solo.', 'ok', 5000);
   }
   b.disabled = false; cerrarModal('m-taller'); verPartes();
