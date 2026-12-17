@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="redondo"><rect x="0" y="0" width="1024" height="1024" rx="230" ry="230"/></clipPath>
+    <filter id="sombra-icono" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".22"/></filter>
+  </defs>
+  <g transform="translate(61.44 51.2) scale(0.88)" filter="url(#sombra-icono)">
+    <g clip-path="url(#redondo)">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf7e6"/></linearGradient>
+    <linearGradient id="h1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0f7d40"/><stop offset="1" stop-color="#36b862"/></linearGradient>
+    <linearGradient id="h2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7cc23a"/><stop offset="1" stop-color="#c3e86a"/></linearGradient>
+    <linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fae5a"/><stop offset="1" stop-color="#1f8a44"/></linearGradient>
+    <linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c7a3d"/><stop offset="1" stop-color="#0e5a2c"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <path d="M0 700 C230 610 430 640 600 690 C760 735 900 720 1024 660 L1024 1024 L0 1024 Z" fill="url(#t1)"/>
+  <path d="M0 820 C250 760 470 790 660 840 C820 880 930 870 1024 830 L1024 1024 L0 1024 Z" fill="url(#t2)"/>
+  <g stroke="#ffffff" stroke-opacity=".28" stroke-width="10" fill="none" stroke-linecap="round">
+    <path d="M60 880 C300 830 520 860 760 905"/><path d="M40 960 C300 915 560 945 840 990"/>
+  </g>
+  <path d="M500 640 C380 610 300 490 320 320 C432 365 505 470 500 640 Z" fill="url(#h1)"/>
+  <path d="M524 640 C530 480 610 355 742 300 C762 468 672 606 524 640 Z" fill="url(#h2)"/>
+  <path d="M512 680 C512 545 555 432 640 350" fill="none" stroke="#5b3a1a" stroke-width="20" stroke-linecap="round"/>
+
+    </g>
+  </g>
+</svg>

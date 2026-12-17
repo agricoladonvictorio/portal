@@ -1,7 +1,7 @@
 // Service worker del Fichamec (versión GitHub Pages).
 // Guarda la app para que abra aunque no haya cobertura. Los datos van siempre al servidor.
-const VERSION = 'portal-202612171057';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/icon-apple-180.png', './icons/fondo-admin.webp', './icons/modelo145.pdf', './icons/inter-latin.woff2'];
+const VERSION = 'portal-202612171111';
+const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/icon-maskable-512-v2.png', './icons/icon-apple-180-v2.png', './icons/fondo-admin.webp', './icons/modelo145.pdf', './icons/inter-latin.woff2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' })))
     .then(() => c.add(new Request('./config.js', { cache: 'reload' })).catch(() => {}))).then(() => self.skipWaiting())); // siempre lo último del servidor
